@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    >
+    <title>PYTHON SNAKE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=39">
+</head>
+<body>
+    
+    <section id="nexusIntro" aria-label="Entrada NEXUS">
+        <div class="nexus-grid"></div>
+        <div class="nexus-orb"></div>
+
+        <div class="nexus-intro-content">
+            <span class="nexus-status">
+                <span class="nexus-status-dot"></span>
+                SISTEMA ONLINE
+            </span>
+
+            <p class="nexus-overline">PYTHON SNAKE APRESENTA</p>
+            <h1 class="nexus-logo">NEXUS</h1>
+            <p class="nexus-subtitle">BEYOND THE GRID</p>
+
+            <div class="nexus-divider"></div>
+
+            <p class="nexus-description">
+                A realidade está prestes a mudar.
+            </p>
+
+            <button
+                id="nexusEnter"
+                onclick="document.getElementById('nexusIntro').classList.add('nexus-intro-out'); setTimeout(() => { document.getElementById('nexusIntro')?.remove(); document.body.classList.add('nexus-aberto'); document.getElementById('nexusCommand').hidden = false; }, 450)"
+            >
+                <span>INICIAR SISTEMA</span>
+                <span class="nexus-arrow">→</span>
+            </button>
+
+            <span class="nexus-footer">NEXUS PROTOCOL // 001</span>
+        </div>
+    </section>
+
+    <section id="nexusCommand" class="nexus-command" aria-label="Central de Comando NEXUS" hidden>
+    <div class="nexus-command-grid"></div>
+    <div class="nexus-command-glow"></div>
+
+    <header class="nexus-command-header">
+        <div>
+            <span class="nexus-command-label">NEXUS NETWORK</span>
+            <h2>CENTRAL DE COMANDO</h2>
+        </div>
+        <span class="nexus-command-status">
+            <span class="nexus-status-dot"></span>
+            SISTEMA ATIVO
+        </span>
+    </header>
+
+    <div class="nexus-command-layout">
+        <button id="nexusCommandStory" class="nexus-command-card nexus-story-card">
+            <span class="nexus-card-icon">⌘</span>
+            <span class="nexus-card-title">MODO HISTÓRIA</span>
+            <span class="nexus-card-description">Continue sua jornada por 20 fases.</span>
+        </button>
+
+        <button id="nexusCommandPlay" class="nexus-command-card nexus-play-card">
+            <span class="nexus-card-icon">▶</span>
+            <span class="nexus-card-title">ACESSAR JOGO</span>
+            <span class="nexus-card-description">Entrar no Python Snake</span>
+        </button>
+
+        <div id="nexusNotesSlot" class="nexus-notes-slot">
+            <button id="abrirNotas" type="button" class="btnNotas nexus-abrir-notas" hidden>
+            ⊕ ATUALIZAÇÕES
+            </button>
+            <div class="nexus-notes-heading">
+                <span class="nexus-card-icon">📋</span>
+                <span class="nexus-card-title">ATUALIZAÇÕES</span>
+                <span class="nexus-card-description">Novidades do sistema</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="nexus-command-footer">
+        <span>BEYOND THE GRID</span>
+        <span>NEXUS CORE // 001</span>
+        <span>CONNECTION ESTABLISHED</span>
+    </div>
+</section>
+
+    <div class="app" style="display: none;">
+        <header>
+            <b id="tituloHeader">🐍 Feito Por Diego</b>
+            <span>
+                <button id="menu">☰</button>
+                <button id="pause">Ⅱ</button>
+            </span>
+        </header>
+
+        <!-- MENU PRINCIPAL -->
+        <section id="home" class="screen hide">
+            <h1>PYTHON SNAKE</h1>
+            <p>Obrigado por jogar! Divirta-se!</p>
+            <div class="statusBar">
+                <span>🪙 <b id="homeCoins">0</b></span>
+                <span>⭐ Nível <b id="homeLevel">1</b></span>
+            </div>
+            <input
+                id="name"
+                maxlength="12"
+                placeholder="Nome do jogador"
+            >
+            <div id="authLoggedOut" class="authBox">
+                <button id="openLogin" class="btnLogin">🔐 Entrar com conta</button>
+            </div>
+            <div id="authLoggedIn" class="authBox hide">
+                <span id="authAvatar" class="authAvatar"></span>
+                <span id="authNomeUsuario" class="authNomeUsuario"></span>
+                <button id="btnLogout" class="btnLogout">Sair</button>
+            </div>
+            <div class="navRow">
+                <button id="openSkins">💎 Skins</button>
+                <button id="rank">🏆 Ranking</button>
+            </div>
+              
+            <button id="backToNexus" type="button">⌂ CENTRAL NEXUS</button>
+            
+            <div class="optionGroup">
+                <label>Tema</label>
+                <div id="listaTemas" class="temaGrid"></div>
+            </div>
+            <div class="optionGroup">
+                <label>Dificuldade</label>
+                <div id="listaDificuldades" class="listaOpcoes pillGridInline"></div>
+            </div>
+            <div class="optionGroup">
+                <label>Modo de mapa</label>
+                <div id="listaModos" class="listaOpcoes pillGridInline"></div>
+            </div>
+            <button id="play">▶ PLAY</button>
+            <small id="dicaControles">
+                Deslize ou use as setas para controlar a cobra
+            </small>
+        </section>
+        
+        <aside id="notasAtualizacao">
+
+            <h3>📋 REGISTRO NEXUS</h3>
+            <p class="notasSub">Evolução do sistema e atualizações recentes</p>
+
+            <div class="notaItem">
+                <span class="notaTag">NEXUS</span>
+                <strong>Nova identidade visual</strong>
+                <p>Início da transformação do Python Snake em uma experiência futurista, com identidade visual própria.</p>
+            </div>
+
+            <div class="notaItem">
+                <span class="notaTag">CENTRAL</span>
+                <strong>Central de Comando</strong>
+                <p>Nova tela inicial do NEXUS, com acesso ao jogo e ao Modo História.</p>
+            </div>
+
+            <div class="notaItem">
+                <span class="notaTag">SISTEMA</span>
+                <strong>Navegação integrada</strong>
+                <p>Adicionada a possibilidade de retornar à Central de Comando pelo menu principal e pelas fases da história.</p>
+            </div>
+
+            <div class="notaItem">
+                <span class="notaTag">CORREÇÃO</span>
+                <strong>Inicialização do jogo</strong>
+                <p>Ajustes na exibição das telas para evitar que o menu do jogo apareça antes da Central de Comando.</p>
+            </div>
+
+            <div class="notaItem">
+                <span class="notaTag">HISTÓRIA</span>
+                <strong>Modo História integrado</strong>
+                <p>Acesso às fases da história diretamente pela Central de Comando.</p>
+            </div>
+
+            <div class="notaItem">
+                <span class="notaTag">BASE</span>
+                <strong>Python Snake preservado</strong>
+                <p>O projeto original continua sendo a base do jogo, mantendo espaço para novas funcionalidades e efeitos NEXUS.</p>
+            </div>
+        </aside>
+
+        <!-- MENU: SKINS -->
+        <!-- MODO HISTÓRIA: SELEÇÃO DE FASES -->
+        <section id="historiaNiveis" class="screen hide">
+            <h2>📖 MODO HISTÓRIA</h2>
+            <p id="historiaProgressoTexto" class="historiaProgresso">0 / 20 fases concluídas</p>
+            <div id="historiaNiveisLista" class="historiaNiveisGrid"></div>
+            <button id="historiaResetar">↻ RESETAR HISTÓRIA</button>
+            <button id="historiaVoltarHome">← MENU</button>
+        </section>
+
+        <!-- MODO HISTÓRIA: CUTSCENE -->
+        <section id="historiaCutscene" class="screen hide">
+            <div class="cutsceneCard">
+                <canvas id="historiaCutsceneCanvas" class="cutsceneCanvas" width="380" height="90"></canvas>
+                <h2 id="historiaCutsceneTitulo">Fase 1</h2>
+                <p id="historiaCutsceneTexto" class="cutsceneTexto"></p>
+                <p id="historiaCutsceneObjetivo" class="cutsceneObjetivo"></p>
+                <label class="cutsceneLabelDificuldade">Dificuldade</label>
+                <div id="historiaCutsceneDificuldade" class="listaOpcoes pillGridInline cutsceneDificuldade"></div>
+                <button id="historiaCutsceneComecar">▶ COMEÇAR FASE</button>
+                <button id="historiaCutsceneVoltar" class="btnFecharNick">← Voltar às fases</button>
+            </div>
+        </section>
+
+        <!-- MODO HISTÓRIA: EPÍLOGO -->
+        <section id="historiaEpilogo" class="screen hide">
+            <div class="cutsceneCard">
+                <div class="cutsceneCobrinha">🏡</div>
+                <h2>Fim da Jornada</h2>
+                <p class="cutsceneTexto">A cobrinha finalmente cruza a última fronteira e encontra seu ninho, girando devagar entre as estrelas do Cosmos. A tempestade que a separou de casa já não importa mais — o caminho de volta valeu cada fase. Obrigado por jogar até aqui!</p>
+                <button id="historiaEpilogoVoltar">📖 VOLTAR ÀS FASES</button>
+            </div>
+        </section>
+
+        <!-- MODO DEV (privado) -->
+        <section id="devPanel" class="screen hide">
+            <h2>🛠 MODO DESENVOLVEDOR</h2>
+            <p class="devAviso">Com o modo dev <b>ativo</b>, a partida é não oficial: <b>não entra no ranking</b>, não soma moedas/XP e não salva progresso da História.</p>
+            <label class="devToggle"><input type="checkbox" id="devAtivo"> <span>Ativar essas configurações nas partidas</span></label>
+            <div id="devCampos" class="devCampos"></div>
+            <label class="devToggle"><input type="checkbox" id="devSemEncolher"> <span>Mapa nunca encolhe</span></label>
+            <label class="devToggle"><input type="checkbox" id="devDesbloquearFases"> <span>Liberar todas as fases da História</span></label>
+            <button id="devRestaurar">↺ Restaurar padrões</button>
+            <button id="devSair">🔒 Sair do modo dev</button>
+            <button id="devVoltar">← VOLTAR</button>
+        </section>
+
+        <section id="menuSkins" class="screen hide">
+            <h2>💎 SKINS</h2>
+            <div class="statusBar">
+                <span>🪙 <b id="skinsCoins">0</b></span>
+                <span>⭐ Nível <b id="skinsLevel">1</b></span>
+            </div>
+            <div id="listaSkins" class="listaSkinsContainer"></div>
+            <div id="previaGrande">
+                <canvas id="previaGrandeCanvas" width="400" height="600"></canvas>
+                <b id="previaGrandeNome"></b>
+                <span id="previaGrandeStatus"></span>
+            </div>
+            <button id="alternarPrevia" class="btnNotas">👁 Mostrar prévia</button>
+            <button class="voltarMenu">← VOLTAR</button>
+        </section>
+        <section id="ranking" class="screen hide">
+            <h2>🏆 RANKING</h2>
+            <select id="rankModoSelect" class="seletorModo"></select>
+            <div id="scores"></div>
+            <button id="back">← VOLTAR</button>
+        </section>
+
+        <!-- JOGO -->
+        <section id="game" class="hide">
+            <div class="hud">
+                <span>
+                    Pontos:
+                    <b id="score">0</b>
+                </span>
+                <span>
+                    Tempo:
+                    <b id="time">0s</b>
+                </span>
+                
+                <span id="historiaObjetivoHUD" class="hide">
+                    🎯 Missão: <b id="historiaObjetivoTexto">—</b>
+                </span>
+
+                <span id="lvl">
+                    Nível 1
+                </span>
+                <span id="dh">
+                    Normal
+                </span>
+            </div>
+            <div id="wrap">
+                <canvas id="canvas"></canvas>
+                <label>
+                    MAPA 60×60
+                </label>
+                <div id="toastEvento" class="hide"></div>
+                <div id="contagem" class="hide"></div>
+            </div>
+            <!-- D-PAD DE SETAS -->
+            <div id="dpad">
+                <div class="dpadRow">
+                    <button id="dpadUp" class="dpadBtn" aria-label="Cima">▲</button>
+                </div>
+                <div class="dpadRow">
+                    <button id="dpadLeft" class="dpadBtn" aria-label="Esquerda">◀</button>
+                    <button id="dpadDown" class="dpadBtn" aria-label="Baixo">▼</button>
+                    <button id="dpadRight" class="dpadBtn" aria-label="Direita">▶</button>
+                </div>
+            </div>
+        </section>
+
+        <div id="overlay" class="hide">
+            <div>
+                <h2>PAUSADO</h2>
+                <button id="cont">
+                    ▶ CONTINUAR
+                </button>
+                <button id="reset">
+                    ↻ RESET
+                </button>
+                <button id="tomenu">
+                    ☰ MENU
+                </button>
+            </div>
+        </div>
+        <!-- LOGIN -->
+        <div id="modalLogin" class="hide">
+            <div>
+                <h2>🔐 ENTRAR</h2>
+                <p class="loginSub">Salve seu progresso e dispute o ranking global</p>
+                <button id="btnGoogle" class="btnSocial btnGoogle">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 5.04c1.62 0 3.06.56 4.2 1.64l3.12-3.12C17.46 1.8 14.96.75 12 .75 7.62.75 3.84 3.27 2.04 6.86l3.66 2.84C6.55 7.03 9.03 5.04 12 5.04z"/><path fill="#4285F4" d="M23.25 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.32c-.27 1.48-1.11 2.72-2.37 3.56l3.62 2.81c2.12-1.96 3.68-4.85 3.68-8.61z"/><path fill="#FBBC05" d="M5.7 14.3c-.25-.74-.39-1.52-.39-2.3s.14-1.56.38-2.3L2.04 6.86C1.27 8.43.84 10.17.84 12s.43 3.57 1.2 5.14l3.66-2.84z"/><path fill="#34A853" d="M12 23.25c3.04 0 5.6-1 7.46-2.72l-3.62-2.81c-1 .68-2.29 1.08-3.84 1.08-2.97 0-5.45-1.99-6.29-4.66l-3.66 2.84c1.8 3.6 5.58 6.27 9.95 6.27z"/></svg>
+                    Entrar com Google
+                </button>
+                <button id="btnFacebook" class="btnSocial btnFacebook">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#fff" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.09 24 18.1 24 12.07z"/></svg>
+                    Entrar com Facebook
+                </button>
+                <div class="divisorLogin"><span>ou</span></div>
+                <input id="loginEmail" type="email" placeholder="Seu email" autocomplete="email">
+                <button id="btnEmail" class="btnEmail">✉ Receber link de acesso</button>
+                <p id="loginMensagem" class="loginMensagem hide"></p>
+                <button id="fecharLogin" class="btnFecharLogin">← VOLTAR</button>
+            </div>
+        </div>
+    </div>
+    <div id="modalNick" class="hide">
+        <div>
+            <h2>✍ SEU NICK</h2>
+            <p class="loginSub">⚠️ <b>Atenção:</b> você só pode escolher seu nick <b>uma vez</b>.<br>Depois não dá mais para mudar!</p>
+            <input id="nickEscolha" maxlength="12" placeholder="Digite seu nick" autocomplete="off">
+            <button id="btnConfirmarNick" class="btnEmail">✔ Confirmar nick</button>
+            <button id="pularNick" class="btnFecharNick">Escolher depois</button>
+        </div>
+    </div>
+    <div id="modalDev" class="hide">
+        <div>
+            <h2>🛠 DEV</h2>
+            <p class="loginSub">Área restrita. Digite a senha.</p>
+            <input id="devSenha" type="password" placeholder="Senha" autocomplete="off">
+            <p id="devMensagem" class="loginMensagem erro hide"></p>
+            <button id="devEntrar" class="btnEmail">Entrar</button>
+            <button id="devCancelar" class="btnFecharNick">Cancelar</button>
+        </div>
+    </div>
+    <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js?v=39"></script>
+</body>
+</html>
+    
