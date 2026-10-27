@@ -7,11 +7,13 @@ const SUPABASE_KEY = 'sb_publishable_5kL_MJ5oYHzD0X5OCecCmQ_TZ5h-HiI';
 /* =========================================================
    DETECÇÃO DE PLATAFORMA (PC x Mobile)
 ========================================================= */
-const temToque = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-const userAgentMovel = /Android|iPhone|iPad|iPod|Mobile|webOS/i.test(navigator.userAgent);
-const ehMobile = temToque || userAgentMovel;
+const userAgentMovel = /Android|iPhone|iPod|Mobile|webOS/i.test(navigator.userAgent);
+const ehMobile = userAgentMovel;
 const ehPC = !ehMobile;
+
+document.body.classList.remove('plataforma-mobile', 'plataforma-pc');
 document.body.classList.add(ehMobile ? 'plataforma-mobile' : 'plataforma-pc');
+
 
 function vibrar(padrao) {
     if (ehMobile && navigator.vibrate) {
@@ -2028,6 +2030,7 @@ function move() {
     if (idxComida !== -1) {
         criarExplosaoNexus();
         ativarPulsoComidaNexus();
+        criarOndasNexus();
         const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
         score += devVal('valorMaca') ?? ptsBase;
         grow += devVal('crescimento') ?? ptsBase;
@@ -2044,7 +2047,7 @@ function move() {
     if (rgbOn && rgb && celulasHead.some(c => c.x === rgb.x && c.y === rgb.y)) {
         criarExplosaoNexus();
         ativarPulsoComidaNexus();
-        
+
         const ptsBaseRgb = D[diff][1] * MULTIPLICADOR_MACA;
         const multRgb = devVal('multRgb') ?? 5;
         score += Math.round(multRgb * (devVal('valorMaca') ?? ptsBaseRgb));
@@ -2416,6 +2419,39 @@ function desenharPulsoComidaNexus(px, py, cell, agora) {
 }
 
 
+function desenharClarãoDimensionalNexus(area, agora) {
+    if (pulsoComidaNexus === 0) return;
+
+    const idade = agora - pulsoComidaNexus;
+    const duracao = 250;
+
+    if (idade >= duracao) return;
+
+    const intensidade = 1 - idade / duracao;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = intensidade * 0.08;
+
+    const gradiente = ctx.createRadialGradient(
+        area.x + area.size / 2,
+        area.y + area.size / 2,
+        0,
+        area.x + area.size / 2,
+        area.y + area.size / 2,
+        area.size * 0.75
+    );
+
+    gradiente.addColorStop(0, '#38eaff');
+    gradiente.addColorStop(0.55, '#bc75ff');
+    gradiente.addColorStop(1, 'rgba(188, 117, 255, 0)');
+
+    ctx.fillStyle = gradiente;
+    ctx.fillRect(area.x, area.y, area.size, area.size);
+
+    ctx.restore();
+}
+
 
 function desenharCampoEletricoNexus(px, py, cell, i, agora) {
     const cx = px + cell / 2;
@@ -2575,9 +2611,120 @@ function criarExplosaoNexus() {
 }
 
 
+function criarOndasNexus() {
+    const agora = performance.now();
+
+    explosoesNexus.forEach(explosao => {
+        if (!explosao.ondasCriadas) {
+            explosao.ondasCriadas = true;
+            explosao.ondas = [
+                { tempo: agora, cor: '#38eaff' },
+                { tempo: agora + 70, cor: '#bc75ff' }
+            ];
+        }
+    });
+}
+
+
+
+function desenharDistorcaoNexus(area, cell, agora) {
+    const pontos = 48;
+
+    for (const explosao of explosoesNexus) {
+        const idade = agora - explosao.tempo;
+        const duracao = 800;
+
+        if (idade < 0 || idade >= duracao) continue;
+
+        const progresso = idade / duracao;
+        const expansao = 1 - progresso;
+
+        const raioBase = cell * (0.8 + progresso * 4.2);
+        const cx = area.x + (explosao.x + 0.5) * cell;
+        const cy = area.y + (explosao.y + 0.5) * cell;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = expansao;
+
+        // Borda irregular da ruptura
+        ctx.beginPath();
+
+        for (let i = 0; i <= pontos; i++) {
+            const angulo = (i / pontos) * Math.PI * 2;
+
+            const irregularidade =
+                Math.sin(angulo * 7 + idade * 0.018) * 0.16 +
+                Math.sin(angulo * 13 - idade * 0.025) * 0.08;
+
+            const raio = raioBase * (1 + irregularidade);
+            const x = cx + Math.cos(angulo) * raio;
+            const y = cy + Math.sin(angulo) * raio;
+
+            if (i === 0) {
+                ctx.moveTo(x, y);
+            } else {
+                ctx.lineTo(x, y);
+            }
+        }
+
+        ctx.closePath();
+
+        ctx.strokeStyle = '#38eaff';
+        ctx.shadowColor = '#38eaff';
+        ctx.shadowBlur = 24;
+        ctx.lineWidth = Math.max(1, cell * 0.09 * expansao);
+        ctx.stroke();
+
+        // Brilho dimensional roxo
+        ctx.strokeStyle = '#bc75ff';
+        ctx.shadowColor = '#bc75ff';
+        ctx.shadowBlur = 18;
+        ctx.globalAlpha = expansao * 0.75;
+        ctx.lineWidth = Math.max(1, cell * 0.045 * expansao);
+        ctx.stroke();
+
+        // Pequenas rachaduras saindo da borda
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = Math.max(1, cell * 0.055 * expansao);
+
+        for (let i = 0; i < 8; i++) {
+            const angulo = (i / 8) * Math.PI * 2 +
+                Math.sin(idade * 0.006 + i) * 0.12;
+
+            const inicio = raioBase * 0.82;
+            const fim = raioBase * (
+                1.15 + Math.sin(i * 4 + idade * 0.015) * 0.18
+            );
+
+            const meio = (inicio + fim) / 2;
+
+            ctx.strokeStyle = i % 2 === 0 ? '#38eaff' : '#bc75ff';
+
+            ctx.beginPath();
+            ctx.moveTo(
+                cx + Math.cos(angulo) * inicio,
+                cy + Math.sin(angulo) * inicio
+            );
+
+            ctx.lineTo(
+                cx + Math.cos(angulo + 0.12) * meio,
+                cy + Math.sin(angulo + 0.12) * meio
+            );
+
+            ctx.lineTo(
+                cx + Math.cos(angulo - 0.08) * fim,
+                cy + Math.sin(angulo - 0.08) * fim
+            );
+
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+}
+
 const nexusParticulas = [];
-const nexusRastro = [];
-const NEXUS_LIMITE_RASTRO = 100;
 
 function iniciarParticulasNexus() {
     nexusParticulas.length = 0;
@@ -2644,54 +2791,6 @@ function draw() {
     if (rgbOn && rgb) {
         desenharMaca(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, performance.now(), false, (performance.now() / 6) % 360);
     }
-
-    if (run && !paused && s.length > 0) {
-    const cabeca = s[0];
-    const ultimo = nexusRastro[nexusRastro.length - 1];
-
-    if (!ultimo || ultimo.x !== cabeca.x || ultimo.y !== cabeca.y) {
-        nexusRastro.push({
-            x: cabeca.x,
-            y: cabeca.y,
-            tempo: performance.now()
-        });
-    }
-}
-
-while (nexusRastro.length > NEXUS_LIMITE_RASTRO) {
-    nexusRastro.shift();
-}
-
-    
-    const agoraRastro = performance.now();
-
-ctx.save();
-ctx.lineCap = 'round';
-
-for (let i = 1; i < nexusRastro.length; i++) {
-    const a = nexusRastro[i - 1];
-    const b = nexusRastro[i];
-    const opacidade = Math.max(0, 1 - (agoraRastro - b.tempo) / 1200);
-
-    if (opacidade <= 0) continue;
-
-    ctx.globalAlpha = opacidade;
-    ctx.strokeStyle = '#38eaff';
-    ctx.lineWidth = Math.max(2, cell * 0.35);
-    ctx.shadowColor = '#38eaff';
-    ctx.shadowBlur = 12;
-
-    ctx.beginPath();
-    ctx.moveTo(area.x + (a.x + 0.5) * cell, area.y + (a.y + 0.5) * cell);
-    ctx.lineTo(area.x + (b.x + 0.5) * cell, area.y + (b.y + 0.5) * cell);
-    ctx.stroke();
-}
-
-ctx.restore();
-
-while (nexusRastro.length && agoraRastro - nexusRastro[0].tempo >= 1200) {
-    nexusRastro.shift();
-}
 
     const LIMITE_DETALHE = 9999;
     s.forEach((p, i) => {
@@ -2825,8 +2924,43 @@ for (let e = explosoesNexus.length - 1; e >= 0; e--) {
 
 ctx.restore();
 
+const agoraOndas = performance.now();
 
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+
+for (const explosao of explosoesNexus) {
+    if (!explosao.ondas) continue;
+
+    const cx = area.x + (explosao.x + 0.5) * cell;
+    const cy = area.y + (explosao.y + 0.5) * cell;
+
+    for (const onda of explosao.ondas) {
+        const idade = agoraOndas - onda.tempo;
+
+        if (idade < 0 || idade >= 450) continue;
+
+        const progresso = idade / 450;
+        const raio = cell * (0.5 + progresso * 4);
+
+        ctx.globalAlpha = (1 - progresso) * 0.65;
+        ctx.strokeStyle = onda.cor;
+        ctx.shadowColor = onda.cor;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = Math.max(1, cell * 0.12 * (1 - progresso));
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+}
+
+ctx.restore();
+
+    desenharClarãoDimensionalNexus(area, performance.now());
+    desenharDistorcaoNexus(area, cell, performance.now());
     if (historiaAtiva) desenharInimigosHistoria(area, cell);
+    
 }
 
 
