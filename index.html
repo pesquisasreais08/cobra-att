@@ -15,6 +15,7 @@
     
     <section id="nexusIntro" aria-label="Entrada NEXUS">
         <div class="nexus-grid"></div>
+        <div class="nexus-city"></div>
         <div class="nexus-orb"></div>
         <div class="nexus-particles"></div> 
 
@@ -49,6 +50,7 @@
     <section id="nexusCommand" class="nexus-command" aria-label="Central de Comando NEXUS" hidden>
     <div class="nexus-command-grid"></div>
     <div class="nexus-command-glow"></div>
+    <div class="nexus-city"></div>
 
     <header class="nexus-command-header">
         <div>
@@ -117,7 +119,7 @@
             >
             <div id="authLoggedOut" class="authBox">
                 <button id="openLogin" class="btnLogin">🔐 Entrar com conta</button>
-            </div>
+            </div> 
             <div id="authLoggedIn" class="authBox hide">
                 <span id="authAvatar" class="authAvatar"></span>
                 <span id="authNomeUsuario" class="authNomeUsuario"></span>
@@ -358,6 +360,9 @@
         </div>
     </div>
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
+    <div id="nexusFPS" aria-label="Desempenho do jogo">
+        FPS <span id="nexusFPSValor">--</span>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js?v=39"></script>
 </body>
