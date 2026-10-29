@@ -105,7 +105,7 @@ header{
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
-    position: relative;
+    position: relative; 
 }
 header::after{
     content: "";
@@ -579,7 +579,7 @@ header button{
 body.plataforma-mobile #alternarPrevia{ display: none; }
 #previaGrande{
     display: none;
-    position: fixed;
+    position: absolute;
     left: 5vw;
     top: 50%;
     transform: translateY(-50%);
@@ -588,6 +588,8 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
     gap: 8px;
     pointer-events: none;
     z-index: 5;
+    bottom: 0;
+    height: 100vh;
 }
 #previaGrande canvas{
     width: min(26vw, 340px);
@@ -1748,7 +1750,7 @@ header > b{
         nexusOrbRotate 24s linear infinite;
 }
 
-#nexusIntro::before {
+#nexusCommand::before {
     content: "";
     position: absolute;
     left: 0;
@@ -1774,18 +1776,25 @@ header > b{
         top: -30%;
         opacity: 0;
     }
+
     10% {
         opacity: 1;
     }
+
+    50% {
+        top: 110%;
+        opacity: 1;
+    }
+
     90% {
         opacity: 1;
     }
+
     100% {
-        top: 110%;
+        top: -30%;
         opacity: 0;
     }
 }
-
 
 #nexusIntro .nexus-intro-content {
     position: relative;
@@ -3266,11 +3275,10 @@ body.nexus-aberto .app {
 }
 
 #nexusIntro .nexus-orb {
-    background-size: 200% 200%;
+    background-size: 100% 100%;
     animation:
         nexusOrbPulse 4s ease-in-out infinite,
-        nexusOrbRotate 24s linear infinite,
-        nexusLightShift 8s linear infinite;
+        nexusOrbRotate 24s linear infinite;
 }
 
 @keyframes nexusLightShift {
@@ -3281,29 +3289,133 @@ body.nexus-aberto .app {
 #nexusIntro h1.nexus-logo {
     background-image: linear-gradient(
         90deg,
-        #00ffff,
-        #ffffff,
-        #bc75ff,
-        #00ffff
+        #20c9e8,
+        #e2e5f0,
+        #9854d6,
+        #20c9e8
     ) !important;
-    background-size: 300% 100% !important;
-    background-position: 0% center;
-    background-clip: text !important;
+
+    background-size: 400% 100% !important;
+    background-position: 0% 50%;
+
     -webkit-background-clip: text !important;
-    color: transparent !important;
+    background-clip: text !important;
     -webkit-text-fill-color: transparent !important;
-    animation: nexusRGB 3s linear infinite !important;
+    color: transparent !important;
+
+    animation: rgbFluxo 10s linear infinite reverse !important;
+
     filter:
-    drop-shadow(0 0 8px #38eaffaa)
-    drop-shadow(0 0 22px #bc75ff88)
-    drop-shadow(0 0 40px #38eaff55) !important;
+        drop-shadow(0 0 8px #38eaffaa)
+        drop-shadow(0 0 22px #bc75ff88)
+        drop-shadow(0 0 40px #38eaff55) !important;
 }
 
-@keyframes nexusRGB {
-    from {
-        background-position: 100% center;
-    }
-    to {
-        background-position: 0% center;
-    }
+/* NEXUS — contador compacto de FPS */
+#nexusFPS {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 99999;
+    padding: 5px 8px;
+    border: 1px solid #38eaff55;
+    border-radius: 5px;
+    background: #07111bd9;
+    color: #38eaff;
+    font: 600 10px "Space Grotesk", sans-serif;
+    letter-spacing: 1px;
+    pointer-events: none;
+    user-select: none;
+}
+
+#nexusFPSValor {
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+/* NEXUS — cidade holográfica */
+#nexusIntro .nexus-city {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.8;
+
+    background:
+        linear-gradient(to top, #020611 0%, transparent 75%),
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 24px,
+            #38eaff18 25px 27px,
+            transparent 28px 48px
+        );
+
+    -webkit-mask-image: linear-gradient(
+        to top,
+        #000 0%,
+        #000 35%,
+        transparent 75%
+    );
+    mask-image: linear-gradient(
+        to top,
+        #000 0%,
+        #000 35%,
+        transparent 75%
+    );
+}
+
+
+/* NEXUS — silhueta dos prédios */
+#nexusIntro .nexus-city::before {
+    content: "";
+    position: absolute;
+    inset: 18% 0 0;
+
+    background:
+        linear-gradient(to top, #071326 0%, #09101f 65%, transparent 100%);
+
+    clip-path: polygon(
+        0 100%, 0 55%, 5% 55%, 5% 40%, 9% 40%,
+        9% 62%, 14% 62%, 14% 30%, 19% 30%,
+        19% 48%, 23% 48%, 23% 20%, 28% 20%,
+        28% 58%, 33% 58%, 33% 38%, 38% 38%,
+        38% 50%, 43% 50%, 43% 12%, 48% 12%,
+        48% 45%, 53% 45%, 53% 32%, 58% 32%,
+        58% 60%, 63% 60%, 63% 25%, 68% 25%,
+        68% 47%, 73% 47%, 73% 36%, 78% 36%,
+        78% 55%, 83% 55%, 83% 18%, 88% 18%,
+        88% 48%, 94% 48%, 94% 38%, 100% 38%,
+        100% 100%
+    );
+
+    opacity: 0.85;
+    filter: drop-shadow(0 0 8px #38eaff30);
+}
+
+/* Luzes da cidade */
+#nexusIntro .nexus-city::after {
+    content: "";
+    position: absolute;
+    inset: 35% 0 0;
+
+    background:
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 3.2%,
+            #38eaff 3.3% 3.45%,
+            transparent 3.55% 5.5%,
+            #bc75ff 5.6% 5.75%,
+            transparent 5.85% 8%
+        );
+
+    opacity: 0.3;
+    mix-blend-mode: screen;
+    clip-path: polygon(
+        0 100%, 0 45%, 9% 45%, 9% 60%,
+        19% 60%, 19% 30%, 28% 30%, 28% 58%,
+        38% 58%, 38% 25%, 48% 25%, 48% 55%,
+        58% 55%, 58% 35%, 68% 35%, 68% 58%,
+        78% 58%, 78% 28%, 88% 28%, 88% 50%,
+        100% 50%, 100% 100%
+    );
 }
