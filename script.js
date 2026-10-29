@@ -4455,3 +4455,32 @@ if (sb) {
 } else {
     atualizarUIAuth();
 }
+
+
+(() => {
+    const elementoFPS = document.getElementById("nexusFPSValor");
+
+    if (!elementoFPS) return;
+
+    let quadros = 0;
+    let ultimoTempo = performance.now();
+
+    function medirFPS(agora) {
+        quadros++;
+
+        const intervalo = agora - ultimoTempo;
+
+        if (intervalo >= 500) {
+            const fps = Math.round((quadros * 1000) / intervalo);
+
+            elementoFPS.textContent = fps;
+
+            quadros = 0;
+            ultimoTempo = agora;
+        }
+
+        requestAnimationFrame(medirFPS);
+    }
+
+    requestAnimationFrame(medirFPS);
+})();
