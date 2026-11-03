@@ -15,7 +15,6 @@
     
     <section id="nexusIntro" aria-label="Entrada NEXUS">
         <div class="nexus-grid"></div>
-        <div class="nexus-city"></div>
         <div class="nexus-orb"></div>
         <div class="nexus-particles"></div> 
 
@@ -29,15 +28,14 @@
             <h1 class="nexus-logo">NEXUS</h1>
             <p class="nexus-subtitle">BEYOND THE GRID</p>
 
-            <div class="nexus-divider"></div>
+            <div class="nexus-divider"></div>  
 
             <p class="nexus-description">
                 A realidade está prestes a mudar.
             </p>
-
             <button
                 id="nexusEnter"
-                onclick="document.getElementById('nexusIntro').classList.add('nexus-intro-out'); setTimeout(() => { document.getElementById('nexusIntro')?.remove(); document.body.classList.add('nexus-aberto'); document.getElementById('nexusCommand').hidden = false; }, 450)"
+                onclick="document.getElementById('nexusIntro').classList.add('nexus-intro-out'); setTimeout(() => { document.getElementById('nexusIntro')?.remove(); document.body.classList.add('nexus-aberto'); const cidade = document.querySelector('#nexusCommand .nexus-city'); if (cidade) { cidade.style.clipPath = 'inset(100% 0 0 0)'; document.getElementById('nexusCommand').hidden = false; requestAnimationFrame(() => animarConstrucaoCidadeNexus()); } }, 450)"
             >
                 <span>INICIAR SISTEMA</span>
                 <span class="nexus-arrow">→</span>
@@ -50,7 +48,11 @@
     <section id="nexusCommand" class="nexus-command" aria-label="Central de Comando NEXUS" hidden>
     <div class="nexus-command-grid"></div>
     <div class="nexus-command-glow"></div>
-    <div class="nexus-city"></div>
+    <div class="nexus-city">
+        <div class="nexus-city-layer nexus-city-back"></div>
+        <div class="nexus-city-layer nexus-city-mid"></div>
+        <div class="nexus-city-layer nexus-city-front"></div>
+    </div>
 
     <header class="nexus-command-header">
         <div>
