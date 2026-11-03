@@ -1770,6 +1770,91 @@ function apply() {
 }
 apply();
 
+/* =========================================================
+   NEXUS — CONSTRUÇÃO DA CIDADE
+========================================================= */
+function construirCidadeNexus() {
+    const camadas = [
+        { classe: 'nexus-city-back', quantidade: 18 },
+        { classe: 'nexus-city-mid', quantidade: 14 },
+        { classe: 'nexus-city-front', quantidade: 10 }
+    ];
+
+    camadas.forEach(camada => {
+        const container = document.querySelector(
+            `#nexusCommand .${camada.classe}`
+        );
+
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        for (let i = 0; i < camada.quantidade; i++) {
+            const predio = document.createElement('div');
+            predio.className = 'nexus-building';
+
+            const largura = 35 + Math.random() * 55;
+            const altura = 100 + Math.random() * 300;
+
+            predio.style.setProperty('--largura', `${largura}px`);
+            predio.style.setProperty('--altura', `${altura}px`);
+
+            container.appendChild(predio);
+        }
+    });
+}
+
+construirCidadeNexus();
+
+const cidadeNexus = document.querySelector('#nexusCommand .nexus-city');
+
+function atualizarConstrucaoCidadeNexus(progresso) {
+    cidadeNexus.style.clipPath = `inset(${100 - progresso}% 0 0 0)`;
+}
+
+function animarConstrucaoCidadeNexus() {
+    const inicio = performance.now();
+    const duracao = 7000;
+
+    function animar(agora) {
+        const tempo = ((agora - inicio) % duracao) / duracao;
+
+        let posicaoFeixe;
+
+        if (tempo < 0.5) {
+            posicaoFeixe = -30 + 140 * (tempo / 0.5);
+        } else if (tempo < 0.9) {
+            posicaoFeixe = 110 - 140 * ((tempo - 0.5) / 0.4);
+        } else {
+            posicaoFeixe = -30;
+        }
+
+        const alturaFeixe = 22;
+
+        let limite;
+
+        if (tempo < 0.5) {
+            limite = posicaoFeixe + alturaFeixe;
+        } else {
+            limite = posicaoFeixe;
+        }
+
+        const revelacao = Math.max(0, Math.min(100, limite));
+
+        atualizarConstrucaoCidadeNexus(revelacao);
+
+        requestAnimationFrame(animar);
+    }
+
+    requestAnimationFrame(animar);
+}
+
+
+console.log(
+    'Prédios NEXUS:',
+    document.querySelectorAll('#nexusCommand .nexus-building').length
+);
+
 function resize() {
     const r = cv.getBoundingClientRect();
     const d = Math.min(devicePixelRatio || 1, 2);
@@ -3822,11 +3907,16 @@ function sairHistoriaParaHome() {
     const nexusCommand = document.getElementById('nexusCommand');
 
     if (nexusCommand) {
-        document.querySelector('.app')?.classList.remove('nexus-returning');
-        nexusCommand.hidden = false;
-    } else {
-        home();
-    }
+    document.querySelector('.app')?.classList.remove('nexus-returning');
+    nexusCommand.hidden = false;
+
+    requestAnimationFrame(() => {
+        cidadeNexus.style.clipPath = 'inset(100% 0 0 0)';
+        animarConstrucaoCidadeNexus();
+    });
+} else {
+    home();
+}
 }
 
 ligarBotaoHistoriaInicial();
@@ -4301,6 +4391,7 @@ function desenharMiniEstatica(cnv) {
     color = corOrig;
 }
 let ultimoFramePrevias = 0;
+
 function animarPreviasSkins() {
     const aberta = !$('menuSkins').classList.contains('hide');
     document.body.classList.toggle('mostrandoSkins', aberta && (window.innerWidth >= 900 || document.body.classList.contains('previaLigada')));
@@ -4380,6 +4471,7 @@ function animarPreviasSkins() {
     }
     previaAnimRaf = requestAnimationFrame(animarPreviasSkins);
 }
+
 function renderSkins() {
     $('skinsCoins').textContent = coins;
     $('skinsLevel').textContent = playerLevel();
