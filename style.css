@@ -140,7 +140,7 @@ header button{
    TELAS
 ========================================================= */
 @keyframes fadeIn{
-    from{ opacity: 0; transform: translateY(6px); }
+    from{ opacity: 1; transform: translateY(6px); }
     to{ opacity: 1; transform: translateY(0); }
 }
 #home:not(.hide),#menuSkins:not(.hide),#ranking:not(.hide),#game:not(.hide),#historiaNiveis:not(.hide),#historiaCutscene:not(.hide),#historiaEpilogo:not(.hide),#devPanel:not(.hide){
@@ -1758,7 +1758,7 @@ header > b{
     width: 100%;
     height: 22%;
     pointer-events: none;
-    z-index: 1;
+    z-index: 3;
     background: linear-gradient(
         180deg,
         transparent,
@@ -1787,6 +1787,7 @@ header > b{
     }
 
     90% {
+        top: -30%;
         opacity: 1;
     }
 
@@ -2900,7 +2901,7 @@ header > b{
 .nexus-command-actions,
 .nexus-command-footer {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     width: min(100%, 1000px);
     margin-left: auto;
     margin-right: auto;
@@ -3333,89 +3334,86 @@ body.nexus-aberto .app {
     font-variant-numeric: tabular-nums;
 }
 
-/* NEXUS — cidade holográfica */
-#nexusIntro .nexus-city {
+/* NEXUS — CIDADE FUTURISTA */
+#nexusCommand .nexus-city {
     position: fixed;
     inset: 0;
-    z-index: 0;
+    z-index: 2;
     pointer-events: none;
-    opacity: 0.8;
-
-    background:
-        linear-gradient(to top, #020611 0%, transparent 75%),
-        repeating-linear-gradient(
-            90deg,
-            transparent 0 24px,
-            #38eaff18 25px 27px,
-            transparent 28px 48px
-        );
-
-    -webkit-mask-image: linear-gradient(
-        to top,
-        #000 0%,
-        #000 35%,
-        transparent 75%
-    );
-    mask-image: linear-gradient(
-        to top,
-        #000 0%,
-        #000 35%,
-        transparent 75%
-    );
+    overflow: hidden;
+    opacity: 1;
+    transition: none;
+    clip-path: inset(100% 0 0 0);
 }
 
-
-/* NEXUS — silhueta dos prédios */
-#nexusIntro .nexus-city::before {
-    content: "";
+/* Camadas da cidade */
+#nexusCommand .nexus-city-layer {
     position: absolute;
-    inset: 18% 0 0;
-
-    background:
-        linear-gradient(to top, #071326 0%, #09101f 65%, transparent 100%);
-
-    clip-path: polygon(
-        0 100%, 0 55%, 5% 55%, 5% 40%, 9% 40%,
-        9% 62%, 14% 62%, 14% 30%, 19% 30%,
-        19% 48%, 23% 48%, 23% 20%, 28% 20%,
-        28% 58%, 33% 58%, 33% 38%, 38% 38%,
-        38% 50%, 43% 50%, 43% 12%, 48% 12%,
-        48% 45%, 53% 45%, 53% 32%, 58% 32%,
-        58% 60%, 63% 60%, 63% 25%, 68% 25%,
-        68% 47%, 73% 47%, 73% 36%, 78% 36%,
-        78% 55%, 83% 55%, 83% 18%, 88% 18%,
-        88% 48%, 94% 48%, 94% 38%, 100% 38%,
-        100% 100%
-    );
-
-    opacity: 0.85;
-    filter: drop-shadow(0 0 8px #38eaff30);
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
 }
 
-/* Luzes da cidade */
-#nexusIntro .nexus-city::after {
-    content: "";
-    position: absolute;
-    inset: 35% 0 0;
-
+/* Prédios */
+#nexusCommand .nexus-building {
+    position: relative;
+    flex: 0 0 auto;
+    height: var(--altura);
+    width: var(--largura);
     background:
         repeating-linear-gradient(
-            90deg,
-            transparent 0 3.2%,
-            #38eaff 3.3% 3.45%,
-            transparent 3.55% 5.5%,
-            #bc75ff 5.6% 5.75%,
-            transparent 5.85% 8%
-        );
+            to bottom,
+            transparent 0 13px,
+            #38eaff 14px 15px,
+            transparent 16px 23px
+        ),
+        repeating-linear-gradient(
+            to right,
+            transparent 0 10px,
+            #38eaff55 11px 12px,
+            transparent 13px 18px
+        ),
+        linear-gradient(135deg, #172b45, #050b18);
+    border: 1px solid #38eaff66;
+    box-shadow:
+        inset 0 0 18px #38eaff22,
+        0 0 14px #38eaff22;
+}
 
-    opacity: 0.3;
-    mix-blend-mode: screen;
-    clip-path: polygon(
-        0 100%, 0 45%, 9% 45%, 9% 60%,
-        19% 60%, 19% 30%, 28% 30%, 28% 58%,
-        38% 58%, 38% 25%, 48% 25%, 48% 55%,
-        58% 55%, 58% 35%, 68% 35%, 68% 58%,
-        78% 58%, 78% 28%, 88% 28%, 88% 50%,
-        100% 50%, 100% 100%
-    );
+/* Fachadas e iluminação */
+#nexusCommand .nexus-building::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12%;
+    width: 76%;
+    height: 3px;
+    background: #38eaff;
+    box-shadow: 0 0 12px #38eaff;
+}
+
+#nexusCommand .nexus-building::after {
+    content: "";
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    width: 2px;
+    height: 18px;
+    background: #38eaff;
+    box-shadow: 0 0 8px #38eaff;
+}
+
+/* Profundidade */
+#nexusCommand .nexus-city-back {
+    opacity: 0.45;
+    filter: blur(1px);
+}
+
+#nexusCommand .nexus-city-mid {
+    opacity: 0.7;
+}
+
+#nexusCommand .nexus-city-front {
+    opacity: 1;
 }
