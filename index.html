@@ -29,7 +29,7 @@
     </section>
     <div class="app">
         <header>
-            <b id="tituloHeader">FEITO POR DIEGO</b>
+            <a id="tituloHeader" href="https://github.com/pesquisasreais08" target="_blank" rel="noopener noreferrer" title="Perfil de Diego Alves no GitHub">FEITO POR DIEGO</a>
             <span>
                 <button id="menu">☰</button>
                 <button id="pause">Ⅱ</button>
@@ -311,19 +311,6 @@
             </div>
         </section>
 
-        <!-- MODO DEV (privado) -->
-        <section id="devPanel" class="screen hide">
-            <h2>🛠 MODO DESENVOLVEDOR</h2>
-            <p class="devAviso">Com o modo dev <b>ativo</b>, a partida é não oficial: <b>não entra no ranking</b>, não soma moedas/XP e não salva progresso da História.</p>
-            <label class="devToggle"><input type="checkbox" id="devAtivo"> <span>Ativar essas configurações nas partidas</span></label>
-            <div id="devCampos" class="devCampos"></div>
-            <label class="devToggle"><input type="checkbox" id="devSemEncolher"> <span>Mapa nunca encolhe</span></label>
-            <label class="devToggle"><input type="checkbox" id="devDesbloquearFases"> <span>Liberar todas as fases da História</span></label>
-            <button id="devRestaurar">↺ Restaurar padrões</button>
-            <button id="devSair">🔒 Sair do modo dev</button>
-            <button id="devVoltar">← VOLTAR</button>
-        </section>
-
         <section id="menuSkins" class="screen hide">
             <h2>💎 SKINS</h2>
             <div class="statusBar">
@@ -428,16 +415,6 @@
             <input id="nickEscolha" maxlength="12" placeholder="Digite seu nick" autocomplete="off">
             <button id="btnConfirmarNick" class="btnEmail">✔ Confirmar nick</button>
             <button id="pularNick" class="btnFecharNick">Escolher depois</button>
-        </div>
-    </div>
-    <div id="modalDev" class="hide">
-        <div>
-            <h2>🛠 DEV</h2>
-            <p class="loginSub">Área restrita. Digite a senha.</p>
-            <input id="devSenha" type="password" placeholder="Senha" autocomplete="off">
-            <p id="devMensagem" class="loginMensagem erro hide"></p>
-            <button id="devEntrar" class="btnEmail">Entrar</button>
-            <button id="devCancelar" class="btnFecharNick">Cancelar</button>
         </div>
     </div>
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
