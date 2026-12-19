@@ -2718,7 +2718,7 @@ function loop(now) {
     requestAnimationFrame(loop);
 }
 
-const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'devPanel'];
+const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo'];
 let nexusLogoRaf = null;
 let nexusLogoLastFrame = 0;
 function desenharLogoNexus(tempo = 0) {
@@ -3433,217 +3433,21 @@ function ligarBotaoHistoriaInicial() {
 }
 
 /* =========================================================
-   MODO DESENVOLVEDOR (privado)
+   MODO DESENVOLVEDOR — REMOVIDO
 
-   Como abrir: clicar em "Feito Por Diego" no topo e digitar a
-   senha. Só o HASH da senha fica no código (a senha em si não).
+   O clique em "Feito por Diego" agora abre o perfil do GitHub
+   (https://github.com/pesquisasreais08). Não há mais painel dev,
+   modal de senha nem hash de senha no código.
 
-   Regra de ouro: enquanto o modo dev está ATIVO, a partida é
-   "não oficial" — NÃO entra no ranking (local nem global), NÃO
-   soma moedas/XP e NÃO salva progresso da História. Assim nada
-   do que você testa aqui interfere nos tops nem na economia.
-
-   Aviso honesto: como o jogo roda no navegador, essa senha
-   afasta curiosos, mas não é segurança de verdade (quem sabe
-   mexer no DevTools consegue contornar). A proteção real do
-   ranking global precisa ficar no servidor (regras do Supabase).
-
-   Pra trocar a senha: abra o jogo, no console rode
-   hashSenhaDev('SUA_NOVA_SENHA') e cole o resultado em DEV_HASH.
+   Stub inerte, mantido de propósito: devAtivo()/devVal() são
+   chamados em vários pontos da lógica principal (ranking,
+   moedas/XP, mapa, velocidade, História). Com devAtivo() sempre
+   false e devVal() sempre null, o jogo segue sempre o caminho
+   oficial, sem quebrar nada.
 ========================================================= */
-const DEV_SALT = '44bdbc3d28b757816a2c42ed';
-const DEV_ITER = 5000;
-const DEV_HASH = 'd6082c4c197721c7b5391956426fb66000c8d31a7bd67fd0e0ebd9a5fbfcd5d1';
-
-const SHA256_K = new Uint32Array([
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-]);
-/* SHA-256 em JS puro: funciona em qualquer contexto (http, file://, https). */
-function sha256Hex(texto) {
-    const dados = new TextEncoder().encode(texto);
-    const len = dados.length;
-    const total = ((len + 9 + 63) >> 6) << 6;
-    const buf = new Uint8Array(total);
-    buf.set(dados);
-    buf[len] = 0x80;
-    const dv = new DataView(buf.buffer);
-    dv.setUint32(total - 8, Math.floor(len * 8 / 0x100000000));
-    dv.setUint32(total - 4, (len * 8) >>> 0);
-    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
-    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
-    const w = new Uint32Array(64);
-    for (let off = 0; off < total; off += 64) {
-        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
-        for (let i = 16; i < 64; i++) {
-            const a = w[i - 15], b = w[i - 2];
-            const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
-            const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
-            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
-        }
-        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
-        for (let i = 0; i < 64; i++) {
-            const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
-            const ch = (e & f) ^ (~e & g);
-            const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
-            const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
-            const maj = (a & b) ^ (a & c) ^ (b & c);
-            const t2 = (S0 + maj) >>> 0;
-            h = g; g = f; f = e; e = (d + t1) >>> 0;
-            d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-        }
-        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
-        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
-    }
-    return [h0, h1, h2, h3, h4, h5, h6, h7].map(x => x.toString(16).padStart(8, '0')).join('');
-}
-function hashSenhaDev(senha) {
-    let h = sha256Hex(DEV_SALT + senha);
-    for (let i = 0; i < DEV_ITER; i++) h = sha256Hex(h + DEV_SALT);
-    return h;
-}
-
-/* Campos configuráveis. Campo vazio = usa o padrão do jogo. */
-const DEV_CAMPOS = [
-    { id: 'velocidade', label: 'Velocidade', dica: 'multiplicador (1 = normal)', min: 0.2, max: 4, step: 0.1, ph: '1' },
-    { id: 'valorMaca', label: 'Pontos por maçã', dica: 'padrão: 1 (Normal) / 2 (Insano)', min: 0, max: 100000, step: 1, ph: 'auto', inteiro: true },
-    { id: 'multRgb', label: 'Multiplicador da maçã RGB', dica: 'padrão: 5x', min: 0, max: 1000, step: 0.5, ph: '5' },
-    { id: 'moedasMaca', label: 'Moedas por maçã', dica: 'padrão: 2', min: 0, max: 100000, step: 1, ph: '2', inteiro: true },
-    { id: 'moedasRgb', label: 'Moedas por maçã RGB', dica: 'padrão: 4', min: 0, max: 100000, step: 1, ph: '4', inteiro: true },
-    { id: 'crescimento', label: 'Crescimento por maçã', dica: 'segmentos (padrão: igual aos pontos base)', min: 0, max: 50, step: 1, ph: 'auto', inteiro: true },
-    { id: 'qtdMacas', label: 'Maçãs na tela', dica: 'padrão: 6 (Clássico) / 4 (outros)', min: 1, max: 50, step: 1, ph: 'auto', inteiro: true },
-    { id: 'mapa', label: 'Tamanho inicial do mapa', dica: 'padrão: 75', min: 15, max: 150, step: 1, ph: '75', inteiro: true }
-];
-let devConfig = (() => {
-    const base = { ativo: false, valores: {}, semEncolher: false, desbloquearFases: false };
-    try {
-        const salvo = JSON.parse(localStorage.snakeDevConfig || '{}');
-        return {
-            ativo: !!salvo.ativo,
-            valores: (salvo.valores && typeof salvo.valores === 'object') ? salvo.valores : {},
-            semEncolher: !!salvo.semEncolher,
-            desbloquearFases: !!salvo.desbloquearFases
-        };
-    } catch { return base; }
-})();
-let devSessaoOk = false;
-let devTentativas = 0;
-let devBloqueadoAte = 0;
-
-function devDesbloqueado() {
-    if (devSessaoOk) return true;
-    try {
-        if (sessionStorage.getItem('snakeDevOk') === '1') { devSessaoOk = true; return true; }
-    } catch { /* sem sessionStorage */ }
-    return false;
-}
-/* Modo dev "valendo": desbloqueado nesta sessão E ligado no painel. */
-function devAtivo() { return devDesbloqueado() && devConfig.ativo; }
-/* Valor do campo já limitado ao intervalo; null = usar o padrão do jogo. */
-function devVal(id) {
-    if (!devAtivo()) return null;
-    const bruto = devConfig.valores[id];
-    if (bruto === '' || bruto === undefined || bruto === null) return null;
-    const n = Number(bruto);
-    if (!isFinite(n)) return null;
-    const campo = DEV_CAMPOS.find(c => c.id === id);
-    if (!campo) return null;
-    const limitado = Math.min(campo.max, Math.max(campo.min, n));
-    return campo.inteiro ? Math.round(limitado) : limitado;
-}
-function salvarDevConfig() {
-    try { localStorage.snakeDevConfig = JSON.stringify(devConfig); } catch { /* ignora */ }
-}
-
-function abrirDev() {
-    if (devDesbloqueado()) { abrirPainelDev(); return; }
-    $('devSenha').value = '';
-    $('devMensagem').classList.add('hide');
-    $('modalDev').classList.remove('hide');
-    $('devSenha').focus();
-}
-function mostrarMensagemDev(texto) {
-    const msg = $('devMensagem');
-    msg.textContent = texto;
-    msg.classList.remove('hide');
-}
-function tentarDesbloquearDev() {
-    const agora = Date.now();
-    if (agora < devBloqueadoAte) {
-        mostrarMensagemDev(`Muitas tentativas. Aguarde ${Math.ceil((devBloqueadoAte - agora) / 1000)}s.`);
-        return;
-    }
-    if (hashSenhaDev($('devSenha').value) === DEV_HASH) {
-        devSessaoOk = true;
-        try { sessionStorage.setItem('snakeDevOk', '1'); } catch { /* ignora */ }
-        devTentativas = 0;
-        $('devSenha').value = '';
-        $('modalDev').classList.add('hide');
-        abrirPainelDev();
-        return;
-    }
-    devTentativas++;
-    if (devTentativas >= 5) {
-        devBloqueadoAte = agora + 30000;
-        devTentativas = 0;
-        mostrarMensagemDev('Muitas tentativas. Aguarde 30s.');
-    } else {
-        mostrarMensagemDev('Senha incorreta.');
-    }
-    $('devSenha').value = '';
-}
-function renderPainelDev() {
-    $('devCampos').innerHTML = DEV_CAMPOS.map(c => {
-        const v = devConfig.valores[c.id];
-        return `
-            <label class="devLinha">
-                <span class="devRotulo">${c.label}<small>${c.dica}</small></span>
-                <input type="number" data-dev="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}"
-                    placeholder="${c.ph}" value="${(v === undefined || v === null) ? '' : v}">
-            </label>`;
-    }).join('');
-    $('devCampos').querySelectorAll('[data-dev]').forEach(el => {
-        el.oninput = () => { devConfig.valores[el.dataset.dev] = el.value; salvarDevConfig(); };
-    });
-    $('devAtivo').checked = devConfig.ativo;
-    $('devSemEncolher').checked = devConfig.semEncolher;
-    $('devDesbloquearFases').checked = devConfig.desbloquearFases;
-}
-function abrirPainelDev() {
-    renderPainelDev();
-    showScreen('devPanel');
-}
-function sairDoModoDev() {
-    devSessaoOk = false;
-    try { sessionStorage.removeItem('snakeDevOk'); } catch { /* ignora */ }
-    devConfig.ativo = false;
-    salvarDevConfig();
-    home();
-}
-(function ligarModoDev() {
-    const ligar = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-    ligar('tituloHeader', abrirDev);
-    ligar('devEntrar', tentarDesbloquearDev);
-    ligar('devCancelar', () => $('modalDev').classList.add('hide'));
-    ligar('devVoltar', () => home());
-    ligar('devSair', sairDoModoDev);
-    ligar('devRestaurar', () => { devConfig.valores = {}; salvarDevConfig(); renderPainelDev(); });
-    const senha = document.getElementById('devSenha');
-    if (senha) senha.addEventListener('keydown', e => { if (e.key === 'Enter') tentarDesbloquearDev(); });
-    const chk = (id, campo) => {
-        const el = document.getElementById(id);
-        if (el) el.onchange = () => { devConfig[campo] = el.checked; salvarDevConfig(); };
-    };
-    chk('devAtivo', 'ativo');
-    chk('devSemEncolher', 'semEncolher');
-    chk('devDesbloquearFases', 'desbloquearFases');
-})();
+const devConfig = { ativo: false, valores: {}, semEncolher: false, desbloquearFases: false };
+function devAtivo() { return false; }
+function devVal(id) { return null; }
 
 $('play').onclick = begin;
 $('rank').onclick = showRank;
