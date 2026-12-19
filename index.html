@@ -10,7 +10,7 @@
     <title>NEXUS — Snake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=45">
+    <link rel="stylesheet" href="style.css?v=50">
 </head>
 <body>
     <section id="nexusIntro" aria-label="Entrada NEXUS">
@@ -83,6 +83,24 @@
                     </article>
                 </div>
 
+                <article class="nexus-diaria-card" id="diariaCard" aria-label="Lição do dia">
+                    <div class="nexus-diaria-topo">
+                        <span class="nexus-card-index">04 / ROTINA DIÁRIA</span>
+                        <span class="nexus-diaria-streak" id="diariaStreak">🔥 0 DIAS SEGUIDOS</span>
+                    </div>
+                    <span class="nexus-card-icon" aria-hidden="true" id="diariaIcone">🎯</span>
+                    <h2>LIÇÃO DO DIA</h2>
+                    <h3 id="diariaTitulo">—</h3>
+                    <p id="diariaDescricao">—</p>
+                    <div class="nexus-mission-track"><i id="diariaBarra" style="width:0%"></i></div>
+                    <div class="nexus-mission-foot"><span id="diariaProgressoTexto">0 / 0</span><b>+30 XP · +30 🪙</b></div>
+                    <div class="nexus-diaria-rodape">
+                        <span class="nexus-diaria-status" id="diariaStatus">EM ANDAMENTO</span>
+                        <span class="nexus-diaria-fonte" id="diariaFonte">📅 Data local · sem validação do servidor</span>
+                    </div>
+                    <button id="diariaResgatar" type="button" class="nexus-card-action" disabled>CONCLUA A LIÇÃO PARA RESGATAR</button>
+                </article>
+
                 <div class="nexus-player-panel">
                     <div class="nexus-player-label"><span class="nexus-pulse-dot"></span> PERFIL DO JOGADOR</div>
                     <div class="nexus-player-content nexus-profile-summary">
@@ -95,6 +113,9 @@
                 <nav class="nexus-quick-nav" aria-label="Áreas do sistema">
                     <button id="openMissions">◈ MISSÕES <span id="homeMissionProgress">0 / 6</span></button>
                     <button id="openAchievements">🏆 CONQUISTAS <span id="homeAchievementsProgress">0 / 14</span></button>
+                    <button id="openCourses">📚 CURSOS <span id="homeCursoSelecionado">NENHUM SELECIONADO</span></button>
+                    <button id="openCommunity">💬 COMUNIDADE <span id="homeCommunitySummary">SUGESTÕES E DÚVIDAS</span></button>
+                    <button id="openRecommendations">🔗 RECOMENDAÇÕES <span id="homeRecommendationsSummary">UDEMY · YOUTUBE</span></button>
                     <button id="openSettings">⚙ CONFIGURAÇÃO <span id="homeConfigSummary">Grama · Normal · Clássico</span></button>
                 </nav>
 
@@ -112,7 +133,7 @@
 
         <section id="playerProfile" class="screen hide nexus-page">
             <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">IDENTIDADE DO OPERADOR</span><h2>PERFIL DO <em>JOGADOR</em></h2>
-            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>NICKNAME</small><b id="profileNickPage">JOGADOR</b></article><article><small>NÍVEL</small><b id="profileLevelPage">1</b></article><article><small>EXPERIÊNCIA</small><b id="profileXPPage">0 XP</b></article><article><small>MOEDAS</small><b id="profileCoinsPage">0</b></article><article><small>SKIN ATIVA</small><b id="profileSkinPage">Sólida</b></article><article><small>TEMA ATIVO</small><b id="profileThemePage">Grama</b></article></div>
+            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>NICKNAME</small><b id="profileNickPage">JOGADOR</b></article><article><small>NÍVEL</small><b id="profileLevelPage">1</b></article><article><small>EXPERIÊNCIA</small><b id="profileXPPage">0 XP</b></article><article><small>MOEDAS</small><b id="profileCoinsPage">0</b></article><article><small>SKIN ATIVA</small><b id="profileSkinPage">Sólida</b></article><article><small>TEMA ATIVO</small><b id="profileThemePage">Grama</b></article><article><small>SEQUÊNCIA · LIÇÃO DO DIA</small><b id="profileStreakDiaria">🔥 0 dias</b></article><article><small>LIÇÃO DE HOJE</small><b id="profileLicaoHoje">Pendente</b></article></div>
                 <label class="nexus-profile-nick-label" for="name">NICKNAME</label><input id="name" maxlength="12" placeholder="Escolha seu nickname" aria-label="Nickname do jogador">
                 <div id="authLoggedOut" class="authBox"><button id="openLogin" class="btnLogin">↗ VINCULAR CONTA</button></div><div id="authLoggedIn" class="authBox hide"><span id="authAvatar" class="authAvatar"></span><span id="authNomeUsuario" class="authNomeUsuario"></span><button id="btnLogout" class="btnLogout">SAIR</button></div>
             </div>
@@ -127,13 +148,81 @@
         <section id="missionPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">PROTOCOLO DE PROGRESSÃO</span><h2>QUADRO DE <em>MISSÕES</em></h2><p class="nexus-page-intro">Complete objetivos em partidas oficiais. Cada recompensa pode ser resgatada uma única vez.</p>
             <div class="nexus-mission-summary"><b id="missionSummary">0 / 6 concluídas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
+            <div id="painelAvaliacaoMissao"></div>
             <div id="missionList" class="nexus-mission-grid"></div>
+        </section>
+
+        <section id="revisaoResultado" class="screen hide nexus-page">
+            <button class="nexus-page-back" id="revisaoVoltar">← VOLTAR</button><span class="nexus-overline">AVALIAÇÃO E AJUDA</span><h2>REVISÃO DE <em>RESULTADO</em></h2>
+            <h3 id="revisaoTitulo" class="nexus-revisao-titulo"></h3><p class="nexus-page-intro" id="revisaoSubtitulo"></p>
+            <div class="nexus-revisao-toggle" role="group" aria-label="Modo de revisão">
+                <button id="revisaoBtnAcertos" class="is-ativo">✓ APENAS VER ACERTOS</button>
+                <button id="revisaoBtnCorrecao">📋 MOSTRAR CORREÇÃO</button>
+            </div>
+            <ul id="revisaoLista" class="nexus-revisao-lista"></ul>
+            <p class="nexus-revisao-nota">“Apenas ver acertos” mostra só o que foi cumprido. “Mostrar correção” revela também o que faltou, com o detalhamento.</p>
         </section>
 
         <section id="achievementsPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">PROTOCOLO DE PROGRESSÃO</span><h2>QUADRO DE <em>CONQUISTAS</em></h2><p class="nexus-page-intro">Conquistas desbloqueiam com o seu progresso no jogo — maçãs, partidas, recordes, nível, História, skins e missões. Resgate XP e moedas; cada conquista só pode ser resgatada uma vez. Conquistas secretas escondem a descrição até serem desbloqueadas.</p>
             <div class="nexus-mission-summary"><b id="achievementsSummary">0 / 14 desbloqueadas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
             <div id="achievementsList" class="nexus-mission-grid"></div>
+        </section>
+
+        <section id="coursesPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">APRENDA JOGANDO</span><h2>SELEÇÃO DE <em>CURSOS</em></h2><p class="nexus-page-intro">Escolha um curso para acompanhar no NEXUS. A escolha fica salva neste dispositivo e na sua conta. O Curso Snake já está disponível: 8 lições dentro do jogo, ensinando programação com o código do próprio Snake. Só aparecem aqui cursos que já existem de verdade — nada de curso inventado para preencher a lista.</p>
+            <div class="nexus-mission-summary"><b id="coursesSummary">2 cursos disponíveis</b><span>O curso selecionado fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
+            <div id="coursesList" class="nexus-mission-grid"></div>
+            <p class="nexus-curso-nota">“Meus Cursos” abre em outra aba, no site do curso. O progresso dentro dele é do próprio site do curso e não é copiado para o NEXUS. O Curso Snake roda dentro do NEXUS e o progresso dele fica salvo aqui.</p>
+            <button id="coursesGoRecommendations" type="button">🔗 VER RECOMENDAÇÕES EXTERNAS ↗</button>
+        </section>
+
+        <section id="cursoSnakePage" class="screen hide nexus-page">
+            <button class="nexus-page-back" id="cursoSnakeVoltarCursos">← SELEÇÃO DE CURSOS</button><span class="nexus-overline">APRENDA JOGANDO · ETAPA 7</span><h2>CURSO <em>SNAKE</em></h2><p class="nexus-page-intro">Aprenda programação com o código do próprio Snake: cada lição explica uma peça do jogo, mostra o código com exemplo executável, traz um quiz rápido e um desafio — e indica o capítulo do “Meus Cursos” para aprofundar. Concluir uma lição dá +20 XP e +20 🪙, com +10 XP extra se o quiz for 100%.</p>
+            <div class="nexus-mission-summary"><b id="cursoSnakeSummary">0 / 8 lições concluídas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
+            <div id="cursoSnakeLista" class="nexus-mission-grid"></div>
+            <div id="cursoSnakeLicao" class="hide"></div>
+        </section>
+
+        <section id="recomendacoesPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">APRENDA FORA DO JOGO</span><h2>RECOMENDAÇÕES <em>EXTERNAS</em></h2><p class="nexus-page-intro">Cursos e canais de fora do NEXUS para aprofundar o que você vê no jogo, organizados por tema. Os links abrem em outra aba, no site de cada plataforma. O progresso neles é do próprio site e não é copiado para o NEXUS. Só entram aqui links verificados — nenhum curso ou vídeo inventado.</p>
+            <div class="nexus-mission-summary"><b id="recommendationsSummary">9 recomendações verificadas</b><span>Udemy e YouTube · sem Spotify: nada de música ou podcast foi prometido aqui.</span></div>
+            <div id="recommendationsFilters" class="nexus-reco-filtros" role="group" aria-label="Filtrar recomendações por tema"></div>
+            <div id="recommendationsList" class="nexus-mission-grid"></div>
+            <p class="nexus-curso-nota">Udemy tem cursos pagos (com promoções frequentes) e o YouTube é gratuito. Antes de pagar, confira o preço e o conteúdo na página do curso — os preços mudam com o tempo.</p>
+        </section>
+
+        <section id="communityPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">CANAL DA COMUNIDADE</span><h2>COMUNIDADE <em>NEXUS</em></h2><p class="nexus-page-intro">Perguntas frequentes, sugestões anônimas e dúvidas — sem nome e sem e-mail obrigatórios. O que você envia fica registrado para moderação e só aparece publicamente depois de aprovado.</p>
+            <div class="nexus-mission-summary"><b id="communitySummary">Nenhum envio registrado ainda</b><span>Os envios ficam salvos neste dispositivo e sincronizam nos metadados da conta conectada quando disponível.</span></div>
+            <div class="nexus-comunidade-grid">
+                <div class="nexus-comunidade-coluna">
+                    <article class="nexus-avaliacao nexus-comunidade-form">
+                        <span class="nexus-avaliacao-overline">ENVIO ANÔNIMO</span>
+                        <h3>Envie uma sugestão ou dúvida</h3>
+                        <p class="nexus-avaliacao-pergunta">Sem identificação: não pedimos nome nem e-mail. Escreva de forma curta e direta — até 500 caracteres — e aguarde 60 segundos entre um envio e outro.</p>
+                        <label class="nexus-avaliacao-rotulo" for="comunidadeTipo">TIPO DE ENVIO</label>
+                        <select id="comunidadeTipo" class="nexus-comunidade-select" aria-label="Tipo de envio">
+                            <option value="sugestao">💡 Sugestão</option>
+                            <option value="duvida">❓ Dúvida</option>
+                            <option value="problema">🐛 Problema no jogo</option>
+                        </select>
+                        <label class="nexus-avaliacao-rotulo" for="comunidadeTexto">SUA MENSAGEM</label>
+                        <textarea id="comunidadeTexto" class="nexus-feedback-texto" maxlength="500" rows="4" placeholder="Ex.: seria legal ter um modo noturno com mais maçãs douradas..."></textarea>
+                        <button id="comunidadeEnviar" type="button" class="nexus-avaliacao-enviar">ENVIAR ANONIMAMENTE</button>
+                        <p id="comunidadeAviso" class="nexus-comunidade-aviso hide" role="status"></p>
+                        <p id="comunidadeConfirmacao" class="nexus-avaliacao-confirmacao hide" role="status"></p>
+                        <p class="nexus-avaliacao-obs">Seus envios não aparecem para outros jogadores até passarem por moderação.</p>
+                    </article>
+                    <h3 class="nexus-comunidade-subtitulo">MEUS ENVIOS</h3>
+                    <div id="comunidadeMeusEnvios" class="nexus-comunidade-envios"></div>
+                </div>
+                <div class="nexus-comunidade-coluna">
+                    <h3 class="nexus-comunidade-subtitulo">PERGUNTAS E RESPOSTAS</h3>
+                    <div id="comunidadeQaList" class="nexus-comunidade-qa"></div>
+                    <p class="nexus-curso-nota">Não achou a sua dúvida aqui? Envie pelo formulário ao lado — se ela for comum a vários jogadores, a resposta entra nesta lista depois de aprovada.</p>
+                </div>
+            </div>
         </section>
 
         <section id="themesPage" class="screen hide nexus-page">
@@ -155,6 +244,36 @@
             <span class="nexus-overline">NEXUS NETWORK · ARQUIVO 03</span>
             <h2>NOTAS DE <em>ATUALIZAÇÃO</em></h2>
             <p class="notasSub">Tudo que mudou no jogo, do mais recente pro mais antigo</p>
+            <div class="notaItem novo">
+                <span class="notaTag">v50</span>
+                <b>🐍 Curso Snake (Etapa 7)</b>
+                <p>O curso do próprio NEXUS chegou: 8 lições dentro do jogo ensinando programação com o código do Snake (variáveis, condicionais, laços, listas, funções, colisão e o projeto final), com exemplo de código e botão “Executar”, quiz de 2 perguntas por lição, 3 minigames e desafio prático. Cada lição concluída dá +20 XP e +20 🪙 (+10 XP extra com quiz 100%), e indica o capítulo do “Meus Cursos” para aprofundar. O progresso fica salvo no dispositivo e na conta.</p>
+            </div>
+            <div class="notaItem novo">
+                <span class="notaTag">v49</span>
+                <b>🔗 Recomendações externas (Etapa 6)</b>
+                <p>Nova tela de recomendações na Central de Comando e na tela de cursos: links verificados de Udemy e YouTube organizados por tema (Python, HTML, CSS, JavaScript e Java), com filtro por linguagem. Os links abrem em outra aba e o progresso neles não é copiado para o NEXUS.</p>
+            </div>
+            <div class="notaItem novo">
+                <span class="notaTag">v48</span>
+                <b>💬 Comunidade (Etapa 5)</b>
+                <p>Nova tela de comunidade na Central de Comando: perguntas e respostas frequentes, envio anônimo de sugestões, dúvidas e problemas (sem nome nem e-mail), com limite anti-spam de 60 segundos entre envios. Os envios ficam salvos no dispositivo e na conta, só aparecem para quem enviou e aguardam moderação — nada do que outros jogadores enviam aparece em público sem aprovação.</p>
+            </div>
+            <div class="notaItem novo">
+                <span class="notaTag">v47</span>
+                <b>📚 Seleção de cursos (Etapa 4)</b>
+                <p>Nova tela de cursos na Central de Comando: dá pra escolher o curso “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos, já disponível em outra aba) e ver o Curso Snake como “em breve”, para a Etapa 7. A escolha fica salva no dispositivo e na conta, e será reaproveitada pelo Curso Snake depois.</p>
+            </div>
+            <div class="notaItem novo">
+                <span class="notaTag">v46</span>
+                <b>📅 Lição do dia e streak (Etapa 3)</b>
+                <p>Todo dia tem um desafio novo na Central de Comando — pontos, maçãs, partidas, modo do dia, fase da História ou sobrevivência — com recompensa de +30 XP e +30 moedas. A sequência de dias seguidos aparece na Central e no Perfil, e a data do dia é validada pelo servidor Supabase para não valer mudar a data do aparelho.</p>
+            </div>
+            <div class="notaItem novo">
+                <span class="notaTag">v45</span>
+                <b>📝 Avaliação e ajuda (Etapa 2)</b>
+                <p>Depois de concluir uma fase da História ou resgatar uma missão, dá pra dizer se o conteúdo estava fácil, médio ou difícil e escrever o que você precisa melhorar. Dicas aparecem durante a partida, e o resultado da fase ou da missão pode ser revisado com “Mostrar correção” ou “Apenas ver acertos”.</p>
+            </div>
             <div class="notaItem novo">
                 <span class="notaTag">v41</span>
                 <b>◈ Missões e configurações em áreas próprias</b>
@@ -358,7 +477,6 @@
                     Normal
                 </span>
                 <span id="nexusFPS" aria-label="Quadros por segundo">FPS <b id="nexusFPSValor">--</b></span>
-                <button id="btnDica" type="button" aria-label="Ver dica">💡 DICA</button>
             </div>
             <div id="wrap">
                 <canvas id="canvas"></canvas>
@@ -366,7 +484,7 @@
                     MAPA 60×60
                 </label>
                 <div id="toastEvento" class="hide"></div>
-                <div id="toastDica" class="hide"></div>
+                <div id="toastDica" class="hide" role="status" aria-live="polite"></div>
                 <div id="contagem" class="hide"></div>
             </div>
             <!-- D-PAD DE SETAS -->
@@ -394,6 +512,10 @@
                 <button id="tomenu">
                     ☰ MENU
                 </button>
+                <button id="btnRevisaoOverlay" class="hide">
+                    📋 VER REVISÃO
+                </button>
+                <div id="overlayAvaliacao"></div>
             </div>
         </div>
         <!-- LOGIN -->
@@ -426,34 +548,9 @@
             <button id="pularNick" class="btnFecharNick">Escolher depois</button>
         </div>
     </div>
-    <!-- ETAPA 2: AVALIAÇÃO E AJUDA -->
-    <div id="modalAvaliacao" class="hide">
-        <div>
-            <h2>📝 AVALIAÇÃO</h2>
-            <p class="loginSub" id="avaliacaoTitulo">Como foi esse conteúdo?</p>
-            <p class="avaliacaoPergunta">O conteúdo estava fácil?</p>
-            <div class="avaliacaoDificuldade">
-                <button type="button" data-dificuldade="facil">😊 Fácil</button>
-                <button type="button" data-dificuldade="medio">😐 Médio</button>
-                <button type="button" data-dificuldade="dificil">😰 Difícil</button>
-            </div>
-            <label class="avaliacaoLabel" for="avaliacaoFeedback">O que precisa melhorar?</label>
-            <textarea id="avaliacaoFeedback" maxlength="200" rows="3" placeholder="Conte em poucas palavras (opcional)"></textarea>
-            <div class="avaliacaoRevisao">
-                <p class="avaliacaoPergunta">📋 Revisão do resultado</p>
-                <div class="avaliacaoRevisaoBotoes">
-                    <button type="button" id="avaliacaoVerCorrecao">Mostrar correção</button>
-                    <button type="button" id="avaliacaoVerAcertos">Apenas ver acertos</button>
-                </div>
-                <div id="avaliacaoRevisaoLista"></div>
-            </div>
-            <button id="avaliacaoSalvar" class="btnEmail">✓ SALVAR AVALIAÇÃO</button>
-            <button id="avaliacaoPular" class="btnFecharNick">Pular</button>
-        </div>
-    </div>
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
     <div id="nexusAchievementToast" class="hide" role="status" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=45"></script>
+    <script src="script.js?v=50"></script>
 </body>
 </html>
