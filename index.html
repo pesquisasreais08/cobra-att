@@ -6,100 +6,30 @@
         name="viewport"
         content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
     >
-    <title>PYTHON SNAKE</title>
+    <meta name="theme-color" content="#050914">
+    <title>NEXUS — Snake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=39">
+    <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
-    
     <section id="nexusIntro" aria-label="Entrada NEXUS">
-        <div class="nexus-grid"></div>
-        <div class="nexus-orb"></div>
-        <div class="nexus-particles"></div> 
-
+        <div class="nexus-intro-grid" aria-hidden="true"></div>
+        <div class="nexus-intro-orb" aria-hidden="true"><span>N</span></div>
         <div class="nexus-intro-content">
-            <span class="nexus-status">
-                <span class="nexus-status-dot"></span>
-                SISTEMA ONLINE
-            </span>
-
-            <p class="nexus-overline">PYTHON SNAKE APRESENTA</p>
-            <h1 class="nexus-logo">NEXUS</h1>
-            <p class="nexus-subtitle">BEYOND THE GRID</p>
-
-            <div class="nexus-divider"></div>  
-
-            <p class="nexus-description">
-                A realidade está prestes a mudar.
-            </p>
-            <button
-                id="nexusEnter"
-                onclick="document.getElementById('nexusIntro').classList.add('nexus-intro-out'); setTimeout(() => { document.getElementById('nexusIntro')?.remove(); document.body.classList.add('nexus-aberto'); const cidade = document.querySelector('#nexusCommand .nexus-city'); if (cidade) { cidade.style.clipPath = 'inset(100% 0 0 0)'; document.getElementById('nexusCommand').hidden = false; requestAnimationFrame(() => animarConstrucaoCidadeNexus()); } }, 450)"
-            >
-                <span>INICIAR SISTEMA</span>
-                <span class="nexus-arrow">→</span>
-            </button>
-
-            <span class="nexus-footer">NEXUS PROTOCOL // 001</span>
+            <span class="nexus-intro-status"><i></i> SISTEMA ONLINE</span>
+            <p class="nexus-intro-overline">PYTHON SNAKE APRESENTA</p>
+            <h1>NEXUS</h1>
+            <p class="nexus-intro-subtitle">BEYOND THE GRID</p>
+            <div class="nexus-intro-divider"></div>
+            <p class="nexus-intro-description">A realidade está prestes a mudar.</p>
+            <button id="nexusEnter" type="button"><span>INICIAR SISTEMA</span><span aria-hidden="true">→</span></button>
+            <span class="nexus-intro-footer">NEXUS PROTOCOL // 001</span>
         </div>
     </section>
-
-    <section id="nexusCommand" class="nexus-command" aria-label="Central de Comando NEXUS" hidden>
-    <div class="nexus-command-grid"></div>
-    <div class="nexus-command-glow"></div>
-    <div class="nexus-city">
-        <div class="nexus-city-layer nexus-city-back"></div>
-        <div class="nexus-city-layer nexus-city-mid"></div>
-        <div class="nexus-city-layer nexus-city-front"></div>
-    </div>
-
-    <header class="nexus-command-header">
-        <div>
-            <span class="nexus-command-label">NEXUS NETWORK</span>
-            <h2>CENTRAL DE COMANDO</h2>
-        </div>
-        <span class="nexus-command-status">
-            <span class="nexus-status-dot"></span>
-            SISTEMA ATIVO
-        </span>
-    </header>
-
-    <div class="nexus-command-layout">
-        <button id="nexusCommandStory" class="nexus-command-card nexus-story-card">
-            <span class="nexus-card-icon">⌘</span>
-            <span class="nexus-card-title">MODO HISTÓRIA</span>
-            <span class="nexus-card-description">Continue sua jornada por 20 fases.</span>
-        </button>
-
-        <button id="nexusCommandPlay" class="nexus-command-card nexus-play-card">
-            <span class="nexus-card-icon">▶</span>
-            <span class="nexus-card-title">ACESSAR JOGO</span>
-            <span class="nexus-card-description">Entrar no Python Snake</span>
-        </button>
-
-        <div id="nexusNotesSlot" class="nexus-notes-slot">
-            <button id="abrirNotas" type="button" class="btnNotas nexus-abrir-notas" hidden>
-            ⊕ ATUALIZAÇÕES
-            </button>
-            <div class="nexus-notes-heading">
-                <span class="nexus-card-icon">📋</span>
-                <span class="nexus-card-title">ATUALIZAÇÕES</span>
-                <span class="nexus-card-description">Novidades do sistema</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="nexus-command-footer">
-        <span>BEYOND THE GRID</span>
-        <span>NEXUS CORE // 001</span>
-        <span>CONNECTION ESTABLISHED</span>
-    </div>
-</section>
-
-    <div class="app" style="display: none;">
+    <div class="app">
         <header>
-            <b id="tituloHeader">🐍 Feito Por Diego</b>
+            <b id="tituloHeader">FEITO POR DIEGO</b>
             <span>
                 <button id="menu">☰</button>
                 <button id="pause">Ⅱ</button>
@@ -107,92 +37,245 @@
         </header>
 
         <!-- MENU PRINCIPAL -->
-        <section id="home" class="screen hide">
-            <h1>PYTHON SNAKE</h1>
-            <p>Obrigado por jogar! Divirta-se!</p>
-            <div class="statusBar">
-                <span>🪙 <b id="homeCoins">0</b></span>
-                <span>⭐ Nível <b id="homeLevel">1</b></span>
+        <section id="home" class="screen nexus-home">
+            <div class="nexus-console">
+                <div class="nexus-topline">
+                    <span class="nexus-kicker"><i></i> NEXUS NETWORK</span>
+                    <span class="nexus-system"><i></i> SISTEMA ATIVO</span>
+                </div>
+
+                <div class="nexus-hero">
+                    <div class="nexus-hero-copy">
+                        <span class="nexus-overline">INTERFACE DE OPERAÇÕES · 01</span>
+                        <h1>CENTRAL DE<br><em>COMANDO</em></h1>
+                        <p>Seu próximo desafio começa aqui.</p>
+                    </div>
+                    <div class="nexus-logo-wrap" aria-label="Logo animada NEXUS">
+                        <canvas id="nexusLogo" width="160" height="160" aria-hidden="true"></canvas>
+                        <span class="nexus-logo-caption">N · 01</span>
+                    </div>
+                </div>
+
+                <div class="nexus-command-grid" aria-label="Acessos principais">
+                    <article class="nexus-command-card nexus-card-story">
+                        <span class="nexus-card-index">01 / NARRATIVA</span>
+                        <span class="nexus-card-icon" aria-hidden="true">◈</span>
+                        <h2>HISTÓRIA</h2>
+                        <p>Retome a jornada e avance pelas fases.</p>
+                        <span class="nexus-card-progress" id="homeStoryProgress">JORNADA DISPONÍVEL</span>
+                        <button id="openHistoria" class="nexus-card-action">ACESSAR HISTÓRIA <span>↗</span></button>
+                    </article>
+                    <article class="nexus-command-card nexus-card-play">
+                        <span class="nexus-card-index">02 / OPERAÇÃO</span>
+                        <span class="nexus-card-icon" aria-hidden="true">⌁</span>
+                        <h2>JOGAR</h2>
+                        <p>Entre na arena. Supere seu próprio recorde.</p>
+                        <span class="nexus-card-progress">NÍVEL <b id="homeLevel">1</b><span class="nexus-card-separator">·</span><b id="homeCoins">0</b> CR</span>
+                        <button id="play" class="nexus-card-action">INICIAR PARTIDA <span>→</span></button>
+                    </article>
+                    <article class="nexus-command-card nexus-card-notes">
+                        <span class="nexus-card-index">03 / REGISTROS</span>
+                        <span class="nexus-card-icon" aria-hidden="true">▤</span>
+                        <h2>NOTAS</h2>
+                        <p>Veja o que mudou e acompanhe a evolução.</p>
+                        <span class="nexus-card-progress">ARQUIVO DE ATUALIZAÇÕES</span>
+                        <button id="abrirNotas" class="nexus-card-action">ABRIR NOTAS <span>↗</span></button>
+                    </article>
+                </div>
+
+                <div class="nexus-player-panel">
+                    <div class="nexus-player-label"><span class="nexus-pulse-dot"></span> PERFIL DO JOGADOR</div>
+                    <div class="nexus-player-content nexus-profile-summary">
+                        <span id="homeNick">JOGADOR</span><span>NV. <b id="profileLevel">1</b></span><span>XP <b id="profileXP">0</b></span><span>MOEDAS <b id="profileCoins">0</b></span><span>SKIN <b id="profileSkin">Sólida</b></span><span>TEMA <b id="profileTheme">Grama</b></span>
+                        <button id="openProfile" class="nexus-card-action">ABRIR PERFIL <span>↗</span></button>
+                        <div class="nexus-player-shortcuts"><button id="openSkins">◈ SKINS</button><button id="rank">⌑ RANKING</button></div>
+                    </div>
+                </div>
+
+                <nav class="nexus-quick-nav" aria-label="Áreas do sistema">
+                    <button id="openMissions">◈ MISSÕES <span id="homeMissionProgress">0 / 6</span></button>
+                    <button id="openSettings">⚙ CONFIGURAÇÃO <span id="homeConfigSummary">Grama · Normal · Clássico</span></button>
+                </nav>
+
+                <details class="nexus-settings-panel">
+                    <summary><span>ACESSO RÁPIDO ÀS CONFIGURAÇÕES</span><span class="nexus-settings-hint">PÁGINAS DEDICADAS</span></summary>
+                    <div class="nexus-settings-grid nexus-settings-links">
+                        <button id="goThemes">TEMA <b id="settingThemeLabel">Grama</b> →</button>
+                        <button id="goDifficulty">DIFICULDADE <b id="settingDifficultyLabel">Normal</b> →</button>
+                        <button id="goModes">MAPA <b id="settingModeLabel">Clássico</b> →</button>
+                    </div>
+                </details>
+                <small id="dicaControles">Use as setas ou WASD no computador; deslize ou use o D-pad no celular.</small>
             </div>
-            <input
-                id="name"
-                maxlength="12"
-                placeholder="Nome do jogador"
-            >
-            <div id="authLoggedOut" class="authBox">
-                <button id="openLogin" class="btnLogin">🔐 Entrar com conta</button>
-            </div> 
-            <div id="authLoggedIn" class="authBox hide">
-                <span id="authAvatar" class="authAvatar"></span>
-                <span id="authNomeUsuario" class="authNomeUsuario"></span>
-                <button id="btnLogout" class="btnLogout">Sair</button>
-            </div>
-            <div class="navRow">
-                <button id="openSkins">💎 Skins</button>
-                <button id="rank">🏆 Ranking</button>
-            </div>
-              
-            <button id="backToNexus" type="button">⌂ CENTRAL NEXUS</button>
-            
-            <div class="optionGroup">
-                <label>Tema</label>
-                <div id="listaTemas" class="temaGrid"></div>
-            </div>
-            <div class="optionGroup">
-                <label>Dificuldade</label>
-                <div id="listaDificuldades" class="listaOpcoes pillGridInline"></div>
-            </div>
-            <div class="optionGroup">
-                <label>Modo de mapa</label>
-                <div id="listaModos" class="listaOpcoes pillGridInline"></div>
-            </div>
-            <button id="play">▶ PLAY</button>
-            <small id="dicaControles">
-                Deslize ou use as setas para controlar a cobra
-            </small>
         </section>
-        
-        <aside id="notasAtualizacao">
 
-            <h3>📋 REGISTRO NEXUS</h3>
-            <p class="notasSub">Evolução do sistema e atualizações recentes</p>
-
-            <div class="notaItem">
-                <span class="notaTag">NEXUS</span>
-                <strong>Nova identidade visual</strong>
-                <p>Início da transformação do Python Snake em uma experiência futurista, com identidade visual própria.</p>
+        <section id="playerProfile" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">IDENTIDADE DO OPERADOR</span><h2>PERFIL DO <em>JOGADOR</em></h2>
+            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>NICKNAME</small><b id="profileNickPage">JOGADOR</b></article><article><small>NÍVEL</small><b id="profileLevelPage">1</b></article><article><small>EXPERIÊNCIA</small><b id="profileXPPage">0 XP</b></article><article><small>MOEDAS</small><b id="profileCoinsPage">0</b></article><article><small>SKIN ATIVA</small><b id="profileSkinPage">Sólida</b></article><article><small>TEMA ATIVO</small><b id="profileThemePage">Grama</b></article></div>
+                <label class="nexus-profile-nick-label" for="name">NICKNAME</label><input id="name" maxlength="12" placeholder="Escolha seu nickname" aria-label="Nickname do jogador">
+                <div id="authLoggedOut" class="authBox"><button id="openLogin" class="btnLogin">↗ VINCULAR CONTA</button></div><div id="authLoggedIn" class="authBox hide"><span id="authAvatar" class="authAvatar"></span><span id="authNomeUsuario" class="authNomeUsuario"></span><button id="btnLogout" class="btnLogout">SAIR</button></div>
             </div>
+            <button id="profileSkins">◈ GERENCIAR SKINS</button><button id="profileRank">⌑ ABRIR RANKING</button>
+        </section>
 
-            <div class="notaItem">
-                <span class="notaTag">CENTRAL</span>
-                <strong>Central de Comando</strong>
-                <p>Nova tela inicial do NEXUS, com acesso ao jogo e ao Modo História.</p>
-            </div>
+        <section id="settingsPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">AJUSTES DE OPERAÇÃO</span><h2>CONFIGURAÇÃO DE <em>PARTIDA</em></h2><p class="nexus-page-intro">Abra uma categoria para conferir as opções, visualizar e confirmar sua escolha.</p>
+            <div class="nexus-settings-page-grid"><button id="settingsGoThemes"><small>AMBIENTE</small><b>TEMA</b><span id="settingsThemeValue">Grama</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsGoDifficulty"><small>RITMO</small><b>DIFICULDADE</b><span id="settingsDifficultyValue">Normal</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsGoModes"><small>REGRAS DA ARENA</small><b>MAPA / MODO</b><span id="settingsModeValue">Clássico</span><i>ABRIR SELEÇÃO →</i></button></div>
+        </section>
 
-            <div class="notaItem">
-                <span class="notaTag">SISTEMA</span>
-                <strong>Navegação integrada</strong>
-                <p>Adicionada a possibilidade de retornar à Central de Comando pelo menu principal e pelas fases da história.</p>
-            </div>
+        <section id="missionPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">PROTOCOLO DE PROGRESSÃO</span><h2>QUADRO DE <em>MISSÕES</em></h2><p class="nexus-page-intro">Complete objetivos em partidas oficiais. Cada recompensa pode ser resgatada uma única vez.</p>
+            <div class="nexus-mission-summary"><b id="missionSummary">0 / 6 concluídas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
+            <div id="missionList" class="nexus-mission-grid"></div>
+        </section>
 
-            <div class="notaItem">
-                <span class="notaTag">CORREÇÃO</span>
-                <strong>Inicialização do jogo</strong>
-                <p>Ajustes na exibição das telas para evitar que o menu do jogo apareça antes da Central de Comando.</p>
-            </div>
+        <section id="themesPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-settings>← CONFIGURAÇÃO</button><span class="nexus-overline">PALETA DE AMBIENTE</span><h2>SELECIONE O <em>TEMA</em></h2><p class="nexus-page-intro">Escolha uma prévia e confirme para aplicar ao jogo.</p><div id="themePreview" class="nexus-selection-preview"></div><div id="listaTemas" class="nexus-theme-grid"></div><div class="nexus-page-actions"><button id="themeCancel">VOLTAR</button><button id="themeConfirm" class="nexus-confirm">APLICAR TEMA</button></div>
+        </section>
 
-            <div class="notaItem">
-                <span class="notaTag">HISTÓRIA</span>
-                <strong>Modo História integrado</strong>
-                <p>Acesso às fases da história diretamente pela Central de Comando.</p>
-            </div>
+        <section id="difficultyPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-settings>← CONFIGURAÇÃO</button><span class="nexus-overline">PARÂMETROS DE PARTIDA</span><h2>ESCOLHA A <em>DIFICULDADE</em></h2><p class="nexus-page-intro">A dificuldade altera o ritmo da partida e os pontos recebidos por maçã.</p><div id="listaDificuldades" class="nexus-difficulty-grid"></div><div class="nexus-page-actions"><button id="difficultyCancel">VOLTAR</button><button id="difficultyConfirm" class="nexus-confirm">CONFIRMAR</button></div>
+        </section>
 
-            <div class="notaItem">
-                <span class="notaTag">BASE</span>
-                <strong>Python Snake preservado</strong>
-                <p>O projeto original continua sendo a base do jogo, mantendo espaço para novas funcionalidades e efeitos NEXUS.</p>
+        <section id="modesPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-settings>← CONFIGURAÇÃO</button><span class="nexus-overline">ARQUITETURA DA ARENA</span><h2>SELECIONE O <em>MAPA</em></h2><p class="nexus-page-intro">Cada modo mantém suas regras originais. Confira o resumo antes de iniciar.</p><div id="listaModos" class="nexus-mode-grid"></div><div class="nexus-page-actions"><button id="modeCancel">VOLTAR</button><button id="modeConfirm" class="nexus-confirm">CONFIRMAR MODO</button></div>
+        </section>
+
+        <!-- NOTAS DE ATUALIZAÇÃO -->
+        <section id="notasAtualizacao" class="screen hide nexus-notes" aria-label="Notas de atualização">
+            <div class="nexus-notes-shell">
+            <button id="fecharNotas" class="btnFecharNotas" title="Voltar ao menu">← VOLTAR</button>
+            <span class="nexus-overline">NEXUS NETWORK · ARQUIVO 03</span>
+            <h2>NOTAS DE <em>ATUALIZAÇÃO</em></h2>
+            <p class="notasSub">Tudo que mudou no jogo, do mais recente pro mais antigo</p>
+            <div class="notaItem novo">
+                <span class="notaTag">v41</span>
+                <b>◈ Missões e configurações em áreas próprias</b>
+                <p>Quadro de missões com progresso persistente e recompensas resgatáveis, páginas de tema, dificuldade e modo, perfil mais compacto e cobra vetorial nas cenas da História.</p>
             </div>
-        </aside>
+            <div class="notaItem novo">
+                <span class="notaTag">v40</span>
+                <b>🌌 Portal NEXUS e efeitos de energia</b>
+                <p>Entrada “Beyond the Grid” recuperada, efeitos visuais ao coletar maçãs, reinício seguro da História e indicador de FPS durante a partida.</p>
+            </div>
+            <div class="notaItem novo">
+                <span class="notaTag">v39</span>
+                <b>🗺️ Mapas da História sem encolher errado</b>
+                <p>Corrigido: fases com mapa maior que 75 (como a 3, 11 e 15) encolhiam de cara nos primeiros segundos. Agora o mapa começa no tamanho certo da fase e só diminui com o tempo, como nos outros modos.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v38</span>
+                <b>🔥 História bem mais difícil</b>
+                <p>Objetivos ficaram mais apertados e ganharam variedade: agora tem desafios de <b>sobreviver poucos segundos</b> e o novo tipo <b>"coma X maçãs em Y segundos"</b> (a Fase 19 pede <b>15 maçãs em 10 segundos</b>!). Se o tempo acabar, a fase falha.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v38</span>
+                <b>🐍 Cobras inimigas: fases de fuga</b>
+                <p>Várias fases agora têm <b>cobras inimigas</b> te caçando pelo mapa. Encostou em uma, acabou — a ideia é fugir enquanto cumpre o objetivo. Elas aparecem avisadas na cutscene antes da fase.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v38</span>
+                <b>🎬 Cutscenes animadas</b>
+                <p>As cutscenes deixaram de ser só texto: agora tem um mini vídeo com o cenário do tema, o brilho-guia pulsando, a cobrinha em movimento (e as sombras inimigas atrás dela nas fases de fuga), com a história aparecendo como legenda, palavra por palavra.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v37</span>
+                <b>🗺️ Mapas e tamanhos variados nas 20 fases</b>
+                <p>Cada fase da História agora tem seu próprio tamanho de mapa e seu próprio modo (Sem Parede, Obstáculos, Espelho, Caos, Infinito, Gigante...) — nada mais de mapa igual toda hora.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v37</span>
+                <b>🎚️ Escolha a dificuldade de cada fase</b>
+                <p>Antes de começar qualquer fase da História, agora dá pra escolher entre <b>Normal</b> ou <b>Insano</b> na tela da cutscene.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v37</span>
+                <b>🏡 Epílogo da história</b>
+                <p>Ao concluir a Fase 20, uma cutscene final fecha a jornada da cobrinha até encontrar seu ninho de volta no Cosmos.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v36</span>
+                <b>🗺️ Só ficou o Cosmos</b>
+                <p>Removemos os cenários animados de Abismo, Vulcão, Tempestade, Retrô e Sakura. Agora o único tema com cenário totalmente animado é o <b>Cosmos</b>.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v36</span>
+                <b>🐢 Sistema de nível mais lento (−5%)</b>
+                <p>A cobra agora acelera um pouco mais devagar conforme o nível sobe durante a partida — ficou uns 5% mais tranquilo de acompanhar.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v36</span>
+                <b>📖 Cada fase da História com seu próprio ritmo</b>
+                <p>Além do objetivo, agora cada uma das 20 fases do Modo História tem sua própria velocidade — algumas mais lentas pra explorar, outras bem mais tensas.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v35</span>
+                <b>📖 Modo História</b>
+                <p>Chegou o Modo História, com 20 fases e uma cutscene curta antes de cada uma. A cobrinha perdeu seu ninho numa tempestade cósmica e atravessa terras diferentes até achar o caminho de volta pra casa. Progresso salvo à parte do modo arcade.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v34</span>
+                <b>⚡ Jogo otimizado</b>
+                <p>Reduzimos bastante o uso de efeitos pesados no desenho da cobra e dos cenários animados. Cobras compridas agora desenham muito mais rápido, e os mapas animados ficaram bem mais leves.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v34</span>
+                <b>🎨 3 skins redesenhadas</b>
+                <p>Espinhada, Camuflada e Fogo ganharam um visual novo.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v32</span>
+                <b>🌈 Maçã colorida caprichada</b>
+                <p>A maçã RGB saiu do quadradinho e virou fruta de verdade: corpo redondo com brilho, reflexo, cabinho e folha — e o <b>arco-íris girando</b> sem parar. As maçãs normais também ficaram mais brilhantes, na medida certa pra não atrapalhar.</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v31</span>
+                <b>🍎 Mais maçãs na tela</b>
+                <p>O modo <b>Clássico</b> agora tem <b>6 maçãs</b> ao mesmo tempo, e todos os outros modos têm <b>4</b>. Mais ação e menos espera!</p>
+            </div>
+            <div class="notaItem">
+                <span class="notaTag">v30</span>
+                <b>✅ Gigante 2x 100% testado</b>
+                <p>Testamos <b>todas as 50 skins</b> no modo Gigante 2x: colisão, desenho e brilho — tudo funcionando. Lembrando: lá a cobra tem <b>2 células de largura</b>, então encostou, morreu!</p>
+            </div>
+            <div class="notaItem">
+                <b>🗺️ 6 temas novos com cenário vivo!</b>
+                <p>Chegaram <b>Abismo</b> (fundo do mar), <b>Vulcão</b> (lava e brasas), <b>Tempestade</b> (chuva e relâmpagos), <b>Retrô</b> (sol listrado anos 80), <b>Sakura</b> (cerejeiras e pétalas caindo) — e o Cosmos agora é vizinho deles. Todos ficaram nas <b>últimas linhas da lista de temas</b>!</p>
+            </div>
+            <div class="notaItem">
+                <b>👁 Prévia no olhinho (celular)</b>
+                <p>No celular, cada skin ganhou um <b>olhinho 👁 no canto do quadradinho</b>: toque para ver a prévia grande daquela skin e toque de novo para fechar. As miniaturas agora ficam paradas, então o menu de skins ficou <b>muito mais leve</b> — nada de lag!</p>
+            </div>
+            <div class="notaItem">
+                <b>🪶 Jogo mais leve</b>
+                <p>O modo online foi removido por completo (não estava nos planos). O jogo carrega mais rápido e pesa menos na memória.</p>
+            </div>
+            <div class="notaItem">
+                <b>🌌 Tema novo: Cosmos</b>
+                <p>Saiu o Outono, entrou o Cosmos: céu de espaço profundo animado atrás da partida.</p>
+            </div>
+            <div class="notaItem">
+                <b>🍎 Maçã e mapa caprichados</b>
+                <p>A maçã virou uma fruta de verdade: brilhante, com reflexo, cabinho e folha — e pulsa. O mapa ganhou borda com brilho e obstáculos 3D no modo Obstáculos.</p>
+            </div>
+            <div class="notaItem">
+                <b>🎮 Controles adaptados por plataforma</b>
+                <p>O jogo agora detecta se você está no PC ou no celular. No PC as setas somem (joga com WASD/setas e ESC pausa); no celular o D-pad ficou maior e agora o celular <b>vibra quando a cobra morre</b>.</p>
+            </div>
+            <div class="notaItem">
+                <b>🐍 Prévia de skins viciante</b>
+                <p>Cada skin mostra uma <b>simulação de verdade</b> ao lado do menu: uma cobrinha IA andando, caçando a maçã e crescendo com a skin escolhida. Passe o mouse numa skin da lista para testar na hora!</p>
+            </div>
+            <div class="notaItem">
+                <b>✨ Skins refeitas e animadas</b>
+                <p>Samurai Carmesim, Cavaleiro Medieval, Realeza, Dragão Ancestral, Dourada, Espinhosa, Vulcão, Circuito Neon, Plasma, Rúnico, Estelar, Celestial, Aurora, Sombria, Elétrica, Obsidiana, Pixel Art, Abóbora Maldita e Natalina — todas com efeitos novos.</p>
+            </div>
+            <div class="notaItem">
+                <b>🖥️ Mais espaço na partida</b>
+                <p>A barra de cima agora some durante o jogo e volta no menu — tela mais limpa sem mudar o tamanho do mapa.</p>
+            </div>
+            </div>
+        </section>
 
         <!-- MENU: SKINS -->
         <!-- MODO HISTÓRIA: SELEÇÃO DE FASES -->
@@ -200,7 +283,7 @@
             <h2>📖 MODO HISTÓRIA</h2>
             <p id="historiaProgressoTexto" class="historiaProgresso">0 / 20 fases concluídas</p>
             <div id="historiaNiveisLista" class="historiaNiveisGrid"></div>
-            <button id="historiaResetar">↻ RESETAR HISTÓRIA</button>
+            <button id="historiaResetar" class="historiaResetar">↻ RESETAR HISTÓRIA</button>
             <button id="historiaVoltarHome">← MENU</button>
         </section>
 
@@ -221,7 +304,7 @@
         <!-- MODO HISTÓRIA: EPÍLOGO -->
         <section id="historiaEpilogo" class="screen hide">
             <div class="cutsceneCard">
-                <div class="cutsceneCobrinha">🏡</div>
+                <div class="cutsceneCobrinha" role="img" aria-label="Cobra NEXUS no ninho"><svg viewBox="0 0 240 100" aria-hidden="true"><defs><linearGradient id="snakeNexusGradient"><stop stop-color="#37cfff"/><stop offset=".55" stop-color="#78ffe0"/><stop offset="1" stop-color="#a67cff"/></linearGradient></defs><path class="epilogueSnakePath" d="M20 72 C42 72 43 32 69 32 S94 72 120 72 145 32 171 32 194 68 218 58"/><path class="epilogueSnakeSegments" d="M20 72 C42 72 43 32 69 32 S94 72 120 72 145 32 171 32 194 68 218 58"/><circle class="epilogueSnakeHead" cx="218" cy="58" r="11"/><circle class="epilogueSnakeEye" cx="221" cy="54" r="1.8"/><circle class="epilogueSnakeEye" cx="222" cy="61" r="1.8"/></svg></div>
                 <h2>Fim da Jornada</h2>
                 <p class="cutsceneTexto">A cobrinha finalmente cruza a última fronteira e encontra seu ninho, girando devagar entre as estrelas do Cosmos. A tempestade que a separou de casa já não importa mais — o caminho de volta valeu cada fase. Obrigado por jogar até aqui!</p>
                 <button id="historiaEpilogoVoltar">📖 VOLTAR ÀS FASES</button>
@@ -274,17 +357,13 @@
                     Tempo:
                     <b id="time">0s</b>
                 </span>
-                
-                <span id="historiaObjetivoHUD" class="hide">
-                    🎯 Missão: <b id="historiaObjetivoTexto">—</b>
-                </span>
-
                 <span id="lvl">
                     Nível 1
                 </span>
                 <span id="dh">
                     Normal
                 </span>
+                <span id="nexusFPS" aria-label="Quadros por segundo">FPS <b id="nexusFPSValor">--</b></span>
             </div>
             <div id="wrap">
                 <canvas id="canvas"></canvas>
@@ -362,11 +441,7 @@
         </div>
     </div>
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
-    <div id="nexusFPS" aria-label="Desempenho do jogo">
-        FPS <span id="nexusFPSValor">--</span>
-    </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=39"></script>
+    <script src="script.js?v=42"></script>
 </body>
 </html>
-    

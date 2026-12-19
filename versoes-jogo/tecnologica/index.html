@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>NEXUS SNAKE - VERSÃO TECNOLÓGICA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- BACKGROUND CANVAS - NEON GRID ANIMATION -->
+    <canvas id="techBgCanvas" class="tech-bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- ENTRY SCREEN -->
+    <section id="techIntro" class="screen" aria-label="Entrada Sistema Tecnológico">
+        <div class="tech-grid-overlay"></div>
+        <div class="tech-scanlines"></div>
+
+        <div class="tech-intro-content">
+            <div class="tech-status-bar">
+                <span class="tech-status-dot"></span>
+                <span>SISTEMA NEURAL ONLINE</span>
+                <span class="tech-version">v3.0.0</span>
+            </div>
+
+            <h1 class="tech-logo">
+                <span class="tech-logo__prefix">PYTHON</span>
+                <span class="tech-logo__main">SNAKE</span>
+                <span class="tech-logo__suffix">TECH</span>
+            </h1>
+
+            <p class="tech-tagline">NEURAL INTERFACE ACTIVATED</p>
+
+            <div class="tech-divider">
+                <span class="tech-divider__left"></span>
+                <svg class="tech-divider__core" viewBox="0 0 40 40" width="40" height="40">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <circle cx="20" cy="20" r="10" fill="currentColor"/>
+                </svg>
+                <span class="tech-divider__right"></span>
+            </div>
+
+            <p class="tech-description">
+                <span>Conexão neural estabelecida.</span>
+                <span>O grid aguarda seu comando.</span>
+            </p>
+
+            <button id="techEnter" class="tech-btn tech-btn--primary">
+                <span class="tech-btn__text">INICIAR SISTEMA</span>
+                <span class="tech-btn__arrow">⟶</span>
+                <span class="tech-btn__glow"></span>
+            </button>
+
+            <div class="tech-specs">
+                <span class="tech-spec">⚡ 60 FPS</span>
+                <span class="tech-spec">🧠 NEURAL NET</span>
+                <span class="tech-spec">🔮 HOLOGRAPHIC UI</span>
+                <span class="tech-spec">⚙️ TECH MODS</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN MENU / COMMAND CENTER -->
+    <section id="techMenu" class="screen hide" aria-label="Menu Principal Tecnológico">
+        <header class="tech-header">
+            <div class="tech-header__left">
+                <span class="tech-header__badge">NEXUS CORE</span>
+                <div class="tech-header__divider"></div>
+            </div>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title">COMANDO NEURAL</h2>
+            </div>
+            <div class="tech-header__right">
+                <div class="tech-header__stats">
+                    <span class="tech-stat">
+                        <b id="techMenuCoins">0</b> CRÉDITOS
+                    </span>
+                    <span class="tech-stat">
+                        <b id="techMenuLevel">1</b> NÍVEL
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- CENTRAL HOLOGRAPHIC DISPLAY -->
+        <div class="tech-holo-display">
+            <canvas id="techHoloCanvas" class="tech-holo-canvas" width="200" height="200" aria-hidden="true"></canvas>
+            <div class="tech-holo-ring"></div>
+            <div class="tech-holo-pulse"></div>
+        </div>
+
+        <!-- MENU OPTIONS GRID -->
+        <div class="tech-menu-grid" role="navigation" aria-label="Opções do menu">
+            <article class="tech-menu-card" id="techCardJogar" tabindex="0" role="button" aria-label="Iniciar partida">
+                <div class="tech-menu-card__icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <polygon points="5,3 19,12 5,21" fill="currentColor"/>
+                        <path d="M5,3 L19,12 L5,21 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </div>
+                <h3 class="tech-menu-card__title">INICIAR PARTIDA</h3>
+                <p class="tech-menu-card__desc">Modo livre com tech mods</p>
+                <span class="tech-menu-card__arrow">⟶</span>
+            </article>
+
+            <article class="tech-menu-card" id="techCardHistoria" tabindex="0" role="button" aria-label="Modo campanha">
+                <div class="tech-menu-card__icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20M4 19.5v-7.5A2.5 2.5 0 0 1 6.5 9.5H20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M6.5 17H20v-3.5H6.5A2.5 2.5 0 0 1 4 19.5z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <h3 class="tech-menu-card__title">MODO CAMPANHA</h3>
+                <p class="tech-menu-card__desc">20 fases neurais progressivas</p>
+                <span class="tech-menu-card__arrow">⟶</span>
+            </article>
+
+            <article class="tech-menu-card" id="techCardMods" tabindex="0" role="button" aria-label="Tech mods e upgrades">
+                <div class="tech-menu-card__icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h3 class="tech-menu-card__title">TECH MODS</h3>
+                <p class="tech-menu-card__desc">Upgrades, skins, overclock</p>
+                <span class="tech-menu-card__arrow">⟶</span>
+            </article>
+
+            <article class="tech-menu-card" id="techCardRanking" tabindex="0" role="button" aria-label="Ranking global">
+                <div class="tech-menu-card__icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <path d="M12 2C13.1 2 14 2.9 14 4V10H18V6.41L19.41 5 21 6.41L12 17.41 3 6.41 4.59 5 6 6.41V10H10V4C10 2.9 10.9 2 12 2ZM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm0-2c3.31 0 6-2.69 6-6s-2.69-6-6-6-6 2.69-6 6 2.69 6 6 6z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <h3 class="tech-menu-card__title">RANKING NEURAL</h3>
+                <p class="tech-menu-card__desc">Leaderboard global sincronizado</p>
+                <span class="tech-menu-card__arrow">⟶</span>
+            </article>
+
+            <article class="tech-menu-card" id="techCardEndless" tabindex="0" role="button" aria-label="Modo Endless">
+                <div class="tech-menu-card__icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <path d="M12 2C13.1 2 14 2.9 14 4V10H18V6.41L19.41 5 21 6.41L12 17.41 3 6.41 4.59 5 6 6.41V10H10V4C10 2.9 10.9 2 12 2ZM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm0-2c3.31 0 6-2.69 6-6s-2.69-6-6-6-6 2.69-6 6 2.69 6 6 6z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <h3 class="tech-menu-card__title">MODO ENDLESS</h3>
+                <p class="tech-menu-card__desc">Sobrevivência infinita</p>
+                <span class="tech-menu-card__arrow">⟶</span>
+            </article>
+
+            <article class="tech-menu-card" id="techCardHelp" tabindex="0" role="button" aria-label="Ajuda e tutoriais">
+                <div class="tech-menu-card__icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48">
+                        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <path d="M12 16v-4M12 8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3 class="tech-menu-card__title">AJUDA E TUTORIAIS</h3>
+                <p class="tech-menu-card__desc">Controles, mods e dicas</p>
+                <span class="tech-menu-card__arrow">⟶</span>
+            </article>
+        </div>
+
+        <footer class="tech-footer">
+            <div class="tech-footer__line"></div>
+            <p class="tech-footer__text">NEURAL LINK ESTABLISHED // NEXUS CORE v3.0.0 // CONNECTION SECURE</p>
+        </footer>
+    </section>
+
+    <!-- GAME SETTINGS / TECH MODS SCREEN -->
+    <section id="techSettings" class="screen hide" aria-label="Configurações e Tech Mods">
+        <header class="tech-header">
+            <button id="techSettingsBack" class="tech-btn tech-btn--back" aria-label="Voltar">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg>
+                <span>VOLTAR</span>
+            </button>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title">TECH MODS</h2>
+            </div>
+            <div class="tech-header__right">
+                <div class="tech-header__stats">
+                    <span class="tech-stat"><b id="techSettingsCoins">0</b> CR</span>
+                    <span class="tech-stat"><b id="techSettingsLevel">1</b> LV</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="tech-settings-content">
+            <!-- PLAYER NAME -->
+            <div class="tech-settings-section">
+                <label class="tech-settings-label">IDENTIFICAÇÃO NEURAL</label>
+                <input type="text" id="techPlayerName" maxlength="12" placeholder="NOME DO OPERADOR" autocomplete="off">
+            </div>
+
+            <!-- THEME SELECTOR -->
+            <div class="tech-settings-section">
+                <label class="tech-settings-label">ESQUEMA DE CORES</label>
+                <div id="techThemeGrid" class="tech-theme-grid" role="radiogroup" aria-label="Selecionar tema"></div>
+            </div>
+
+            <!-- DIFFICULTY -->
+            <div class="tech-settings-section">
+                <label class="tech-settings-label">NÍVEL DE DIFICULDADE</label>
+                <div id="techDifficultyGrid" class="tech-pill-grid" role="radiogroup" aria-label="Selecionar dificuldade"></div>
+            </div>
+
+            <!-- MAP MODE -->
+            <div class="tech-settings-section">
+                <label class="tech-settings-label">MODO DE MAPA</label>
+                <div id="techMapModeGrid" class="tech-pill-grid" role="radiogroup" aria-label="Selecionar modo de mapa"></div>
+            </div>
+
+            <!-- TECH MODS TOGGLES -->
+            <div class="tech-settings-section">
+                <label class="tech-settings-label">MODS ATIVOS</label>
+                <div class="tech-mods-grid">
+                    <label class="tech-mod-toggle">
+                        <input type="checkbox" id="techModOverclock">
+                        <span class="tech-mod-toggle__slider"></span>
+                        <span class="tech-mod-toggle__label">OVERCLOCK <span class="tech-mod-toggle__desc">Velocidade progressiva</span></span>
+                    </label>
+                    <label class="tech-mod-toggle">
+                        <input type="checkbox" id="techModGhost">
+                        <span class="tech-mod-toggle__slider"></span>
+                        <span class="tech-mod-toggle__label">GHOST PROTOCOL <span class="tech-mod-toggle__desc">Atravesar paredes</span></span>
+                    </label>
+                    <label class="tech-mod-toggle">
+                        <input type="checkbox" id="techModMultiplier">
+                        <span class="tech-mod-toggle__slider"></span>
+                        <span class="tech-mod-toggle__label">SCORE MULTIPLIER <span class="tech-mod-toggle__desc">Pontuação x2</span></span>
+                    </label>
+                    <label class="tech-mod-toggle">
+                        <input type="checkbox" id="techModTimeDilation">
+                        <span class="tech-mod-toggle__slider"></span>
+                        <span class="tech-mod-toggle__label">TIME DILATION <span class="tech-mod-toggle__desc">Slow-motion ao comer</span></span>
+                    </label>
+                </div>
+            </div>
+
+            <button id="techStartGame" class="tech-btn tech-btn--primary tech-btn--large">
+                <span class="tech-btn__text">INICIAR PARTIDA</span>
+                <span class="tech-btn__arrow">⟶</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- CAMPAIGN MODE SCREEN -->
+    <section id="techCampaign" class="screen hide" aria-label="Modo Campanha Neural">
+        <header class="tech-header">
+            <button id="techCampaignBack" class="tech-btn tech-btn--back" aria-label="Voltar">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg>
+                <span>VOLTAR</span>
+            </button>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title">CAMPANHA NEURAL</h2>
+            </div>
+            <div class="tech-header__right">
+                <span class="tech-stat">PROGRESSO: <b id="techCampaignProgress">0 / 20</b></span>
+            </div>
+        </header>
+
+        <div class="tech-campaign-content">
+            <div id="techCampaignGrid" class="tech-campaign-grid" role="list" aria-label="Fases da campanha"></div>
+        </div>
+
+        <footer class="tech-footer">
+            <div class="tech-footer__line"></div>
+            <p class="tech-footer__text">CONCLUA TODAS AS FASES PARA DESBLOQUEAR O PROTOCOLO ÔMEGA</p>
+        </footer>
+    </section>
+
+    <!-- CAMPAIGN LEVEL DETAIL / CUTSCENE -->
+    <section id="techCampaignLevel" class="screen hide" aria-label="Detalhes da Fase">
+        <header class="tech-header">
+            <button id="techCampaignLevelBack" class="tech-btn tech-btn--back" aria-label="Voltar às fases">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg>
+                <span>FASES</span>
+            </button>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title" id="techCampaignLevelTitle">FASE 1</h2>
+            </div>
+        </header>
+
+        <div class="tech-campaign-level-content">
+            <div class="tech-cutscene">
+                <canvas id="techCutsceneCanvas" class="tech-cutscene-canvas" width="380" height="120" aria-hidden="true"></canvas>
+                <div class="tech-cutscene-text">
+                    <h3 id="techCutsceneTitle">INICIALIZAÇÃO NEURAL</h3>
+                    <p id="techCutsceneDesc">O sistema neural desperta. Primeira conexão estabelecida com o grid.</p>
+                    <p id="techCutsceneObjective" class="tech-cutscene-objective">OBJETIVO: <span>Alcançar 50 pontos</span></p>
+                </div>
+            </div>
+
+            <div class="tech-level-difficulty">
+                <label class="tech-settings-label">SELECIONAR DIFICULDADE</label>
+                <div id="techLevelDifficultyGrid" class="tech-pill-grid" role="radiogroup"></div>
+            </div>
+
+            <button id="techCampaignLevelStart" class="tech-btn tech-btn--primary tech-btn--large">
+                <span class="tech-btn__text">INICIAR FASE</span>
+                <span class="tech-btn__arrow">⟶</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- TECH MODS / UPGRADES SCREEN -->
+    <section id="techUpgrades" class="screen hide" aria-label="Tech Mods e Upgrades">
+        <header class="tech-header">
+            <button id="techUpgradesBack" class="tech-btn tech-btn--back" aria-label="Voltar">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg>
+                <span>VOLTAR</span>
+            </button>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title">TECH MODS</h2>
+            </div>
+            <div class="tech-header__right">
+                <div class="tech-header__stats">
+                    <span class="tech-stat"><b id="techUpgradesCoins">0</b> CR</span>
+                    <span class="tech-stat"><b id="techUpgradesLevel">1</b> LV</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="tech-upgrades-content">
+            <div class="tech-upgrades-tabs" role="tablist">
+                <button class="tech-tab-btn active" data-tab="skins" role="tab">SKINS NEURAIS</button>
+                <button class="tech-tab-btn" data-tab="upgrades" role="tab">UPGRADES</button>
+                <button class="tech-tab-btn" data-tab="chips" role="tab">CHIPSET</button>
+                <button class="tech-tab-btn" data-tab="challenges" role="tab">DESAFIOS</button>
+            </div>
+
+            <div class="tech-upgrades-panels">
+                <div class="tech-upgrades-panel active" id="techPanelSkins" role="tabpanel">
+                    <div id="techSkinsGrid" class="tech-skins-grid"></div>
+                    <div id="techSkinPreview" class="tech-skin-preview">
+                        <canvas id="techSkinPreviewCanvas" width="300" height="300"></canvas>
+                        <h4 id="techSkinPreviewName"></h4>
+                        <p id="techSkinPreviewStatus"></p>
+                        <button id="techSkinEquip" class="tech-btn tech-btn--primary">EQUIPAR</button>
+                    </div>
+                </div>
+
+                <div class="tech-upgrades-panel" id="techPanelUpgrades" role="tabpanel">
+                    <div id="techUpgradesGrid" class="tech-upgrades-grid"></div>
+                </div>
+
+                <div class="tech-upgrades-panel" id="techPanelChips" role="tabpanel">
+                    <div id="techChipsGrid" class="tech-chips-grid"></div>
+                </div>
+
+                <div class="tech-upgrades-panel" id="techPanelChallenges" role="tabpanel">
+                    <div id="techChallengesContent" class="tech-challenges-content"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RANKING SCREEN -->
+    <section id="techRanking" class="screen hide" aria-label="Ranking Neural Global">
+        <header class="tech-header">
+            <button id="techRankingBack" class="tech-btn tech-btn--back" aria-label="Voltar">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg>
+                <span>VOLTAR</span>
+            </button>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title">RANKING NEURAL</h2>
+            </div>
+            <div class="tech-header__right">
+                <select id="techRankingMode" class="tech-select" aria-label="Filtrar por modo">
+                    <option value="classic">CLÁSSICO</option>
+                    <option value="campaign">CAMPANHA</option>
+                    <option value="endless">ENDLESS</option>
+                    <option value="tech">TECH MODS</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="tech-ranking-content">
+            <div id="techRankingList" class="tech-ranking-list"></div>
+        </div>
+    </section>
+
+    <!-- HELP / TUTORIAL SCREEN -->
+    <section id="techHelp" class="screen hide" aria-label="Ajuda e Tutoriais">
+        <header class="tech-header">
+            <button id="techHelpBack" class="tech-btn tech-btn--back" aria-label="Voltar">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg>
+                <span>VOLTAR</span>
+            </button>
+            <div class="tech-header__center">
+                <h2 class="tech-header__title">AJUDA E TUTORIAIS</h2>
+            </div>
+        </header>
+
+        <div class="tech-settings-content">
+            <div class="tech-settings-section">
+                <h3 class="tech-settings-label">CONTROLES</h3>
+                <div style="display: grid; gap: var(--tech-space-md); font-size: 0.9rem; color: var(--text-muted);">
+                    <div style="display: flex; gap: var(--tech-space-md); align-items: center; padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <kbd style="font-family: var(--tech-font-mono); background: var(--tech-bg); padding: 4px 12px; border-radius: var(--tech-radius-sm); border: 1px solid var(--tech-border); color: var(--tech-cyan); min-width: 80px; text-align: center;">SETAS / WASD</kbd>
+                        <span>Mover a cobra</span>
+                    </div>
+                    <div style="display: flex; gap: var(--tech-space-md); align-items: center; padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <kbd style="font-family: var(--tech-font-mono); background: var(--tech-bg); padding: 4px 12px; border-radius: var(--tech-radius-sm); border: 1px solid var(--tech-border); color: var(--tech-cyan); min-width: 80px; text-align: center;">ESPAÇO / P</kbd>
+                        <span>Pausar / Retomar</span>
+                    </div>
+                    <div style="display: flex; gap: var(--tech-space-md); align-items: center; padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <kbd style="font-family: var(--tech-font-mono); background: var(--tech-bg); padding: 4px 12px; border-radius: var(--tech-radius-sm); border: 1px solid var(--tech-border); color: var(--tech-cyan); min-width: 80px; text-align: center;">ESC</kbd>
+                        <span>Voltar ao menu</span>
+                    </div>
+                    <div style="display: flex; gap: var(--tech-space-md); align-items: center; padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <span class="tech-dpad-btn" style="width: auto; padding: 4px 12px; background: var(--tech-gradient-primary); color: #030712;">D-PAD</span>
+                        <span>Toque: botões na tela (mobile)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tech-settings-section">
+                <h3 class="tech-settings-label">TECH MODS</h3>
+                <div style="display: grid; gap: var(--tech-space-sm); font-size: 0.85rem; color: var(--text-muted);">
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); border-left: 3px solid var(--tech-cyan);">
+                        <strong style="color: var(--tech-cyan);">OVERCLOCK</strong> — Velocidade aumenta progressivamente com a pontuação
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); border-left: 3px solid var(--tech-magenta);">
+                        <strong style="color: var(--tech-magenta);">GHOST PROTOCOL</strong> — Permite atravessar paredes (temporário)
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); border-left: 3px solid var(--tech-amber);">
+                        <strong style="color: var(--tech-amber);">SCORE MULTIPLIER</strong> — Dobra a pontuação obtida
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); border-left: 3px solid var(--tech-violet);">
+                        <strong style="color: var(--tech-violet);">TIME DILATION</strong> — Slow-motion por 2s ao comer
+                    </div>
+                </div>
+            </div>
+
+            <div class="tech-settings-section">
+                <h3 class="tech-settings-label">MAPAS E DIFICULDADES</h3>
+                <div style="display: grid; gap: var(--tech-space-sm); font-size: 0.85rem; color: var(--text-muted);">
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <strong style="color: var(--tech-text);">CLÁSSICO</strong> — Sem paredes internas, grid aberto
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <strong style="color: var(--tech-text);">PAREDES</strong> — Obstáculos aleatórios no grid
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <strong style="color: var(--tech-text);">LABIRINTO</strong> — Labirinto complexo gerado proceduralmente
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <strong style="color: var(--tech-text);">ESPIRAL</strong> — Padrão espiral a partir do centro
+                    </div>
+                    <div style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border);">
+                        <strong style="color: var(--tech-text);">CRUZ</strong> — Divisão central cruzada
+                    </div>
+                </div>
+            </div>
+
+            <div class="tech-settings-section">
+                <h3 class="tech-settings-label">DICAS AVANÇADAS</h3>
+                <ul style="display: grid; gap: var(--tech-space-sm); font-size: 0.85rem; color: var(--text-muted); list-style: none; padding: 0;">
+                    <li style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); display: flex; gap: var(--tech-space-sm); align-items: flex-start;">
+                        <span style="color: var(--tech-green); flex-shrink: 0;">▸</span>
+                        <span>Coma rápido para ativar <strong>COMBO</strong> (até 2x pontos)</span>
+                    </li>
+                    <li style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); display: flex; gap: var(--tech-space-sm); align-items: flex-start;">
+                        <span style="color: var(--tech-green); flex-shrink: 0;">▸</span>
+                        <span>Use <strong>UPGRADES</strong> (Speed Boost, Score Mult, Coin Magnet, XP Boost)</span>
+                    </li>
+                    <li style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); display: flex; gap: var(--tech-space-sm); align-items: flex-start;">
+                        <span style="color: var(--tech-green); flex-shrink: 0;">▸</span>
+                        <span>Equipe <strong>CHIPS</strong> (Processor, Memory, Core) para bônus passivos</span>
+                    </li>
+                    <li style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); display: flex; gap: var(--tech-space-sm); align-items: flex-start;">
+                        <span style="color: var(--tech-green); flex-shrink: 0;">▸</span>
+                        <span>Complete a <strong>CAMPANHA</strong> (20 fases) para desbloquear skins exclusivas</span>
+                    </li>
+                    <li style="padding: var(--tech-space-md); background: var(--tech-surface); border-radius: var(--tech-radius-md); border: 1px solid var(--tech-border); display: flex; gap: var(--tech-space-sm); align-items: flex-start;">
+                        <span style="color: var(--tech-green); flex-shrink: 0;">▸</span>
+                        <span>Skin <strong>ÔMEGA PRIME</strong> requer 10.000 CR — a skin definitiva</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="techGame" class="screen hide" aria-label="Partida em andamento">
+        <header class="tech-game-hud">
+            <div class="tech-hud-left">
+                <div class="tech-hud-item">
+                    <span class="tech-hud-label">PONTOS</span>
+                    <span class="tech-hud-value" id="techScore">0</span>
+                </div>
+                <div class="tech-hud-item">
+                    <span class="tech-hud-label">TEMPO</span>
+                    <span class="tech-hud-value" id="techTime">0s</span>
+                </div>
+            </div>
+            <div class="tech-hud-center">
+                <div class="tech-hud-item" id="techHudObjective" style="display:none;">
+                    <span class="tech-hud-label">MISSÃO</span>
+                    <span class="tech-hud-value" id="techObjectiveText">—</span>
+                </div>
+                <div class="tech-hud-item" id="techHudCampaignTimer" style="display:none;">
+                    <span class="tech-hud-label">CRONÔMETRO</span>
+                    <span class="tech-hud-value" id="techCampaignTimer">0:00</span>
+                </div>
+            </div>
+            <div class="tech-hud-right">
+                <div class="tech-hud-item">
+                    <span class="tech-hud-label">NÍVEL</span>
+                    <span class="tech-hud-value" id="techGameLevel">1</span>
+                </div>
+                <div class="tech-hud-item">
+                    <span class="tech-hud-label">DIFICULDADE</span>
+                    <span class="tech-hud-value" id="techGameDifficulty">NORMAL</span>
+                </div>
+                <div class="tech-hud-item">
+                    <span class="tech-hud-label">MODS</span>
+                    <span class="tech-hud-value" id="techActiveMods">—</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="tech-game-area">
+            <div id="techWrap">
+                <canvas id="techCanvas"></canvas>
+                <div class="tech-map-label">GRID NEURAL 60×60</div>
+                <div id="techEventToast" class="tech-toast hide"></div>
+                <div id="techCountdown" class="tech-countdown hide"></div>
+                <div id="techFpsCounter" class="tech-fps high">FPS: --</div>
+            </div>
+        </div>
+
+        <!-- D-PAD -->
+        <div id="techDpad" class="tech-dpad">
+            <div class="tech-dpad-row">
+                <button id="techDpadUp" class="tech-dpad-btn" aria-label="Cima">▲</button>
+            </div>
+            <div class="tech-dpad-row">
+                <button id="techDpadLeft" class="tech-dpad-btn" aria-label="Esquerda">◀</button>
+                <button id="techDpadDown" class="tech-dpad-btn" aria-label="Baixo">▼</button>
+                <button id="techDpadRight" class="tech-dpad-btn" aria-label="Direita">▶</button>
+            </div>
+        </div>
+
+        <!-- PAUSE OVERLAY -->
+        <div id="techOverlay" class="tech-overlay hide">
+            <div class="tech-overlay-content">
+                <h2>SISTEMA PAUSADO</h2>
+                <div class="tech-overlay-stats">
+                    <div class="tech-overlay-stat">
+                        <span class="tech-overlay-stat-label">PONTUAÇÃO</span>
+                        <span class="tech-overlay-stat-value" id="techPauseScore">0</span>
+                    </div>
+                    <div class="tech-overlay-stat">
+                        <span class="tech-overlay-stat-label">TEMPO</span>
+                        <span class="tech-overlay-stat-value" id="techPauseTime">0s</span>
+                    </div>
+                </div>
+                <div class="tech-overlay-btns">
+                    <button id="techContinue" class="tech-btn tech-btn--primary">▶ RETOMAR</button>
+                    <button id="techRestart" class="tech-btn tech-btn--secondary">⟳ REINICIAR</button>
+                    <button id="techToMenu" class="tech-btn tech-btn--ghost">☰ MENU</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GAME OVER / VICTORY MODAL -->
+    <div id="techGameOver" class="tech-modal hide">
+        <div class="tech-modal-content">
+            <div class="tech-modal-icon" id="techModalIcon">🏆</div>
+            <h2 id="techModalTitle">VITÓRIA NEURAL</h2>
+            <p id="techModalSubtitle">Conexão completada com sucesso</p>
+
+            <div class="tech-modal-stats">
+                <div class="tech-modal-stat">
+                    <span class="tech-modal-stat-label">PONTOS FINAIS</span>
+                    <span class="tech-modal-stat-value" id="techFinalScore">0</span>
+                </div>
+                <div class="tech-modal-stat">
+                    <span class="tech-modal-stat-label">TEMPO</span>
+                    <span class="tech-modal-stat-value" id="techFinalTime">0s</span>
+                </div>
+                <div class="tech-modal-stat">
+                    <span class="tech-modal-stat-label">CRÉDITOS GANHOS</span>
+                    <span class="tech-modal-stat-value" id="techEarnedCoins">0</span>
+                </div>
+                <div class="tech-modal-stat">
+                    <span class="tech-modal-stat-label">XP GANHO</span>
+                    <span class="tech-modal-stat-value" id="techEarnedXP">0</span>
+                </div>
+            </div>
+
+            <div class="tech-modal-btns">
+                <button id="techPlayAgain" class="tech-btn tech-btn--primary">⟳ JOGAR NOVAMENTE</button>
+                <button id="techNextLevel" class="tech-btn tech-btn--secondary" style="display:none;">⟶ PRÓXIMA FASE</button>
+                <button id="techToMenuFromGameOver" class="tech-btn tech-btn--ghost">☰ MENU PRINCIPAL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="techToast" class="tech-toast-global hide"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

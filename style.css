@@ -105,7 +105,7 @@ header{
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
-    position: relative; 
+    position: relative;
 }
 header::after{
     content: "";
@@ -140,7 +140,7 @@ header button{
    TELAS
 ========================================================= */
 @keyframes fadeIn{
-    from{ opacity: 1; transform: translateY(6px); }
+    from{ opacity: 0; transform: translateY(6px); }
     to{ opacity: 1; transform: translateY(0); }
 }
 #home:not(.hide),#menuSkins:not(.hide),#ranking:not(.hide),#game:not(.hide),#historiaNiveis:not(.hide),#historiaCutscene:not(.hide),#historiaEpilogo:not(.hide),#devPanel:not(.hide){
@@ -225,61 +225,6 @@ header button{
 }
 .hide{
     display: none !important;
-}   
-
-
-/* =========================================================
-   NEXUS — VISUAL DO MENU PRINCIPAL
-========================================================= */
-
-#home:not(.hide) {
-    position: relative;
-    isolation: isolate;
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(56, 234, 255, 0.09), transparent 55%),
-        radial-gradient(ellipse at 100% 100%, rgba(188, 117, 255, 0.07), transparent 45%);
-}
-
-#home:not(.hide) h1 {
-    text-shadow:
-        0 0 18px rgba(56, 234, 255, 0.18),
-        0 0 38px rgba(188, 117, 255, 0.12);
-}
-
-#home:not(.hide) > button {
-    position: relative;
-    overflow: hidden;
-    transition:
-        transform 0.2s ease,
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
-}
-
-#home:not(.hide) > button:hover {
-    transform: translateY(-2px);
-    border-color: rgba(56, 234, 255, 0.65);
-    box-shadow: 0 0 18px rgba(56, 234, 255, 0.12);
-}
-
-#home:not(.hide) #play {
-    color: #041116;
-    background: linear-gradient(110deg, #38eaff, #91f5ff 55%, #bc75ff);
-    box-shadow:
-        0 0 22px rgba(56, 234, 255, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65);
-    letter-spacing: 1.5px;
-}
-
-#home:not(.hide) #play:hover {
-    box-shadow:
-        0 0 30px rgba(56, 234, 255, 0.35),
-        0 0 45px rgba(188, 117, 255, 0.15);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #home:not(.hide) > button {
-        transition: none;
-    }
 }
 
 /* =========================================================
@@ -579,7 +524,7 @@ header button{
 body.plataforma-mobile #alternarPrevia{ display: none; }
 #previaGrande{
     display: none;
-    position: absolute;
+    position: fixed;
     left: 5vw;
     top: 50%;
     transform: translateY(-50%);
@@ -588,8 +533,6 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
     gap: 8px;
     pointer-events: none;
     z-index: 5;
-    bottom: 0;
-    height: 100vh;
 }
 #previaGrande canvas{
     width: min(26vw, 340px);
@@ -1019,7 +962,9 @@ header > b{
     border-color: rgba(251, 191, 36, .5);
     color: #fde68a;
 }
-
+@media (min-width: 1400px){
+    body:has(#home:not(.hide)) #notasAtualizacao:not(.fechada){ display: block; }
+}
 @media (max-width: 1399px){
     #notasAtualizacao.aberta{
         display: block;
@@ -1046,8 +991,9 @@ header > b{
     transition: background .15s ease, transform .1s ease;
 }
 @media (min-width: 1400px){
-    .btnNotas{
-        display: block;
+    .btnNotas{ display: none; }
+    body.plataforma-pc .btnNotas{
+        display: none !important;
     }
 }
 .btnNotas:hover{
@@ -1068,9 +1014,7 @@ header > b{
     color: var(--text);
     font-size: 14px;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: none;
 }
 @media (max-width: 1399px){
     .btnFecharNotas{ display: block; }
@@ -1462,37 +1406,15 @@ header > b{
     text-align: center;
     animation: fadeIn .4s ease;
 }
-
-/* NEXUS — ENTIDADE DIGITAL */
-.cutsceneCobrinha {
-    display: inline-block;
-    position: relative;
-    font-size: 52px;
-    margin: 8px 0 14px;
-    filter:
-        drop-shadow(0 0 5px rgba(56, 234, 255, .95))
-        drop-shadow(0 0 16px rgba(56, 234, 255, .55))
-        drop-shadow(0 0 28px rgba(188, 117, 255, .3));
-    animation: nexusEntidadeDigital 3s ease-in-out infinite;
-    transform-origin: center;
+.cutsceneCobrinha{
+    font-size: 46px;
+    margin-bottom: 6px;
+    animation: cutsceneFlutuar 2.6s ease-in-out infinite;
 }
-
-@keyframes nexusEntidadeDigital {
-    0%, 100% {
-        transform: scale(1);
-        filter:
-            drop-shadow(0 0 5px rgba(56, 234, 255, .8))
-            drop-shadow(0 0 14px rgba(56, 234, 255, .35));
-    }
-    50% {
-        transform: scale(1.09);
-        filter:
-            drop-shadow(0 0 8px rgba(56, 234, 255, 1))
-            drop-shadow(0 0 22px rgba(56, 234, 255, .7))
-            drop-shadow(0 0 32px rgba(188, 117, 255, .45));
-    }
+@keyframes cutsceneFlutuar{
+    0%, 100%{ transform: translateY(0) rotate(-4deg); }
+    50%{ transform: translateY(-10px) rotate(4deg); }
 }
-
 .cutsceneTexto{
     font-size: 14px;
     line-height: 1.65;
@@ -1610,1810 +1532,219 @@ header > b{
     accent-color: var(--border);
 }
 
-/* ===== NEXUS: TELA DE ENTRADA ===== */
-
-#nexusIntro {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background:
-        radial-gradient(ellipse at 50% 45%, #101d39 0%, #070b17 48%, #03050b 100%);
-    color: #edfaff;
-    font-family: 'Space Grotesk', sans-serif;
-    opacity: 1;
-    transition: opacity 0.45s ease, transform 0.45s ease;
+/* NEXUS NETWORK — Central de Comando */
+:root{
+    --pointer-x: 0%;
+    --pointer-y: 0%;
+    --pointer-tilt-x: 0deg;
+    --pointer-tilt-y: 0deg;
+    --nexus-cyan: #68e5ff;
+    --nexus-blue: #397dff;
+    --nexus-muted: #9aacc5;
 }
-
-#nexusIntro.nexus-intro-out {
-    opacity: 0;
-    transform: scale(1.04);
-    pointer-events: none;
-}
-
-#nexusIntro .nexus-grid {
-    position: absolute;
-    inset: -50%;
-    background-image:
-        linear-gradient(#38eaff12 1px, transparent 1px),
-        linear-gradient(90deg, #38eaff12 1px, transparent 1px);
-    background-size: 42px 42px;
-    transform: perspective(500px) rotateX(58deg) scale(1.7);
-    mask-image: linear-gradient(transparent, black 35%, black 70%, transparent);
-    animation: nexusGridMove 18s linear infinite;
-}
-
-#nexusIntro .nexus-orb {
-    position: absolute;
-    width: min(65vw, 460px);
-    aspect-ratio: 1;
-    border: 1px solid #38eaff25;
-    border-radius: 50%;
-    box-shadow:
-        0 0 45px #38eaff0c,
-        inset 0 0 55px #bc75ff0b;
-    animation:
-    nexusOrbPulse 4s ease-in-out infinite,
-    nexusOrbRotate 24s linear infinite;
-}
-
-#nexusIntro .nexus-orb::before,
-#nexusIntro .nexus-orb::after {
-    content: "";
-    position: absolute;
-    inset: 12%;
-    border: 1px solid #bc75ff30;
-    border-radius: 50%;
-}
-
-#nexusIntro .nexus-orb::after {
-    inset: 25%;
-    border-color: #38eaff40;
-}
-
-
-#nexusIntro .nexus-orb {
-    border-color: #38eaff70;
-    box-shadow:
-        0 0 25px #38eaff20,
-        0 0 65px #38eaff18,
-        inset 0 0 45px #bc75ff15;
-}
-
-#nexusIntro .nexus-orb::before {
-    inset: 8%;
-    border: 2px dashed #bc75ff80;
-    animation: nexusRingSpin 18s linear infinite;
-}
-
-#nexusIntro .nexus-orb::after {
-    inset: 22%;
-    border: 2px solid #38eaff90;
-    border-left-color: transparent;
-    border-right-color: #bc75ff;
-    animation: nexusRingSpin 9s linear infinite reverse;
-}
-
-#nexusIntro .nexus-orb {
-    background: conic-gradient(
-        from 0deg,
-        transparent 0deg 12deg,
-        #38eaff20 13deg 14deg,
-        transparent 15deg 42deg,
-        #bc75ff30 43deg 44deg,
-        transparent 45deg 88deg,
-        #38eaff35 89deg 91deg,
-        transparent 92deg 178deg,
-        #bc75ff30 179deg 180deg,
-        transparent 181deg 268deg,
-        #38eaff35 269deg 271deg,
-        transparent 272deg 360deg
-    );
-    animation:
-        nexusOrbPulse 4s ease-in-out infinite,
-        nexusOrbRotate 24s linear infinite;
-}
-
-@keyframes nexusRingSpin {
-    from {
-        rotate: 0deg;
-    }
-    to {
-        rotate: 360deg;
-    }
-}
-
-/* NEXUS — MARCAS TÉCNICAS DO PORTAL */
-
-#nexusIntro .nexus-orb {
-    outline: 1px solid #38eaff18;
-    outline-offset: 12px;
-}
-
-#nexusIntro .nexus-orb {
-    --nexus-tick-color: #38eaff;
-}
-
-#nexusIntro .nexus-orb {
-    background:
-        repeating-conic-gradient(
-            from 0deg,
-            #38eaffaa 0deg 0.7deg,
-            transparent 0.7deg 15deg
-        );
-    background-size: 100% 100%;
-    animation:
-        nexusOrbPulse 4s ease-in-out infinite,
-        nexusOrbRotate 24s linear infinite;
-}
-
-#nexusCommand::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: -30%;
-    width: 100%;
-    height: 22%;
-    pointer-events: none;
-    z-index: 3;
-    background: linear-gradient(
-        180deg,
-        transparent,
-        #38eaff08 30%,
-        #38eaff35 50%,
-        #bc75ff15 65%,
-        transparent
-    );
-    filter: blur(2px);
-    animation: nexusScan 7s linear infinite;
-}
-
-@keyframes nexusScan {
-    0% {
-        top: -30%;
-        opacity: 0;
-    }
-
-    10% {
-        opacity: 1;
-    }
-
-    50% {
-        top: 110%;
-        opacity: 1;
-    }
-
-    90% {
-        top: -30%;
-        opacity: 1;
-    }
-
-    100% {
-        top: -30%;
-        opacity: 0;
-    }
-}
-
-#nexusIntro .nexus-intro-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: min(90%, 560px);
-    text-align: center;
-    animation: nexusContentIn 0.9s ease both;
-}
-
-#nexusIntro .nexus-status {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 8px 13px;
-    border: 1px solid #38eaff38;
-    border-radius: 30px;
-    background: #07121eaa;
-    color: #8cefff;
-    font-size: 11px;
-    letter-spacing: 2px;
-}
-
-#nexusIntro .nexus-status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #38eaff;
-    box-shadow: 0 0 12px #38eaff;
-    animation: nexusDotPulse 1.5s infinite;
-}
-
-#nexusIntro .nexus-overline {
-    margin: 42px 0 8px;
-    color: #9baecb;
-    font-size: 11px;
-    letter-spacing: 5px;
-}
-
-
-
-#nexusIntro .nexus-logo {
-    position: relative;
-    margin: 0;
-    background: linear-gradient(
-        90deg,
-        #00eaff 0%,
-        #ffffff 45%,
-        #bc75ff 70%,
-        #00eaff 100%
-    );
-    background-size: 100% 100%;
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    font-size: clamp(58px, 13vw, 112px);
-    font-weight: 700;
-    letter-spacing: 12px;
-    line-height: 1.1;
-    filter:
-        drop-shadow(0 0 8px #38eaffaa)
-        drop-shadow(0 0 22px #bc75ff66);
-    animation: nexusLogoPulse 4s ease-in-out infinite;
-}
-
-@keyframes nexusRGB {
-    0% {
-        background-position: 0% center;
-    }
-
-    100% {
-        background-position: 300% center;
-    }
-}
-
-
-@keyframes nexusLogoPulse {
-    0%, 100% {
-        text-shadow:
-            0 0 8px #ffffff,
-            0 0 18px #38eaff,
-            0 0 42px #38eaff99,
-            0 0 85px #bc75ff55;
-    }
-
-    50% {
-        text-shadow:
-            0 0 12px #ffffff,
-            0 0 25px #38eaff,
-            0 0 58px #38eaffbb,
-            0 0 105px #bc75ff88;
-    }
-}
-
-
-#nexusIntro .nexus-subtitle {
-    margin: 12px 0 0;
-    color: #38eaff;
-    font-size: 12px;
-    letter-spacing: 7px;
-}
-
-#nexusIntro .nexus-divider {
-    width: 100px;
-    height: 2px;
-    margin: 30px 0 18px;
-    background: linear-gradient(90deg, transparent, #38eaff, #bc75ff, transparent);
-}
-
-#nexusIntro .nexus-description {
-    margin: 0 0 30px;
-    color: #b7c5dc;
-    font-size: 15px;
-}
-
-#nexusIntro #nexusEnter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    min-width: 245px;
-    padding: 16px 22px;
-    border: 1px solid #38eaff99;
-    border-radius: 4px;
-    background: linear-gradient(110deg, #0c2335, #15132c);
-    color: #e9fcff;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    cursor: pointer;
-    box-shadow: 0 0 25px #38eaff12;
-    transition: background 0.25s, box-shadow 0.25s, transform 0.25s;
-}
-
-#nexusIntro #nexusEnter:hover {
-    transform: translateY(-2px);
-    background: linear-gradient(110deg, #12394b, #28204b);
-    box-shadow: 0 0 30px #38eaff35;
-}
-
-#nexusIntro .nexus-arrow {
-    color: #38eaff;
-    font-size: 22px;
-}
-
-#nexusIntro .nexus-footer {
-    margin-top: 45px;
-    color: #60728c;
-    font-size: 9px;
-    letter-spacing: 3px;
-}
-
-@keyframes nexusGridMove {
-    from { background-position: 0 0; }
-    to { background-position: 0 42px; }
-}
-
-@keyframes nexusOrbPulse {
-    0%, 100% { transform: scale(0.96); opacity: 0.65; }
-    50% { transform: scale(1.04); opacity: 1; }
-}
-
-@keyframes nexusOrbRotate {
-    from {
-        rotate: 0deg;
-    }
-    to {
-        rotate: 360deg;
-    }
-}
-
-@keyframes nexusDotPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
-}
-
-
-@keyframes nexusContentIn {
-    0% {
-        opacity: 0;
-        transform: translateY(22px) scale(0.96);
-        filter: blur(8px);
-    }
-    65% {
-        opacity: 1;
-        filter: blur(0);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
-    }
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-    #nexusIntro *,
-    #nexusIntro *::before,
-    #nexusIntro *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-    }
-}
-
-/* NEXUS — PARTÍCULAS DE ENERGIA */
-
-#nexusIntro .nexus-orb {
-    overflow: visible;
-}
-
-#nexusIntro .nexus-orb {
-    filter: drop-shadow(0 0 8px #38eaff25);
-}
-
-#nexusIntro .nexus-orb::marker {
-    content: none;
-}
-
-#nexusIntro .nexus-orb {
+html, body{ touch-action: pan-y; }
+#canvas, .dpadBtn{ touch-action: none; }
+.app{
     isolation: isolate;
-}
-
-#nexusIntro .nexus-orb {
-    --nexus-particle-glow: #38eaff;
-}
-
-#nexusIntro .nexus-particles {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    background-image:
-        radial-gradient(circle, #38eaff 1.5px, transparent 2px),
-        radial-gradient(circle, #bc75ff 1.5px, transparent 2px),
-        radial-gradient(circle, #38eaff 1px, transparent 2px);
-    background-size: 260px 280px, 340px 360px, 220px 240px;
-    background-position: 20px 30px, 120px 100px, 60px 80px;
-    opacity: 0.42;
-    animation: nexusParticlesMove 18s linear infinite;
-}
-
-@keyframes nexusParticlesMove {
-    from {
-        background-position: 20px 30px, 120px 100px, 60px 80px;
-    }
-    to {
-        background-position: 20px -300px, 120px -380px, 60px -260px;
-    }
-}
-
-
-/* =========================================================
-   NEXUS — CENTRAL DE COMANDO
-========================================================= */
-
-#home:not(.hide) {
-    background-color: transparent;
-    background-image:
-        radial-gradient(ellipse at 50% 0%, rgba(56, 234, 255, .10), transparent 48%),
-        radial-gradient(ellipse at 0% 60%, rgba(188, 117, 255, .06), transparent 42%);
-    border: 1px solid rgba(56, 234, 255, .25);
-    box-shadow:
-        inset 0 0 45px rgba(56, 234, 255, .035),
-        0 0 28px rgba(56, 234, 255, .08);
-}
-
-
-#home:not(.hide) h1 {
-    filter:
-        drop-shadow(0 0 8px rgba(56, 234, 255, .65))
-        drop-shadow(0 0 24px rgba(188, 117, 255, .4));
-    letter-spacing: 3px;
-}
-
-#home:not(.hide) > p {
-    color: #a9eaf5;
-    text-shadow: 0 0 12px rgba(56, 234, 255, .25);
-}
-
-#home:not(.hide) .statusBar,
-#home:not(.hide) .authBox,
-#home:not(.hide) .navRow,
-#home:not(.hide) .optionGroup {
-    border: 1px solid rgba(56, 234, 255, .25);
-    border-radius: 12px;
-    background: linear-gradient(
-        135deg,
-        rgba(56, 234, 255, .075),
-        rgba(188, 117, 255, .045)
-    );
-    box-shadow:
-        inset 0 0 18px rgba(56, 234, 255, .025),
-        0 0 14px rgba(56, 234, 255, .035);
-}
-
-#home:not(.hide) .statusBar {
-    padding: 12px;
-}
-
-#home:not(.hide) .authBox,
-#home:not(.hide) .navRow {
-    padding: 8px;
-    gap: 10px;
-}
-
-#home:not(.hide) .optionGroup {
-    padding: 14px 12px;
-    margin: 14px auto;
-}
-
-#home:not(.hide) .optionGroup > label {
-    color: #65eaff;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    font-size: 11px;
-    text-shadow: 0 0 10px rgba(56, 234, 255, .45);
-}
-
-#home:not(.hide) button {
-    border-color: rgba(56, 234, 255, .3);
-    transition:
-        border-color .2s ease,
-        box-shadow .2s ease,
-        background .2s ease,
-        transform .2s ease;
-}
-
-#home:not(.hide) button:hover {
-    border-color: #38eaff;
-    background-color: rgba(56, 234, 255, .12);
-    box-shadow:
-        0 0 12px rgba(56, 234, 255, .22),
-        inset 0 0 12px rgba(56, 234, 255, .06);
-    transform: translateY(-1px);
-}
-
-#home:not(.hide) #play {
-    min-height: 60px;
-    margin-top: 20px;
-    border: 1px solid rgba(255, 255, 255, .65);
-    border-radius: 12px;
-    background: linear-gradient(100deg, #38eaff, #a4f7ff 50%, #bc75ff);
-    color: #06111b;
-    font-size: 16px;
-    font-weight: 900;
-    letter-spacing: 3px;
-    box-shadow:
-        0 0 18px rgba(56, 234, 255, .45),
-        0 0 38px rgba(188, 117, 255, .18);
-}
-
-#home:not(.hide) #play:hover {
-    box-shadow:
-        0 0 26px rgba(56, 234, 255, .7),
-        0 0 48px rgba(188, 117, 255, .3);
-}
-
-#home:not(.hide) input {
-    border-color: rgba(56, 234, 255, .4);
-    background: rgba(4, 15, 29, .8);
-    box-shadow: inset 0 0 14px rgba(56, 234, 255, .035);
-}
-
-#home:not(.hide) input:focus {
-    border-color: #38eaff;
-    box-shadow:
-        0 0 0 2px rgba(56, 234, 255, .18),
-        0 0 18px rgba(56, 234, 255, .12);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #home:not(.hide) button {
-        transition: none;
-    }
-}
-
-
-/* NEXUS — BARRA DE STATUS COMPACTA */
-
-#home:not(.hide) .statusBar {
-    width: fit-content;
-    max-width: 100%;
-    margin: 12px auto 18px;
-    padding: 9px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    border-radius: 10px;
-    background: rgba(5, 17, 31, 0.82);
-    border: 1px solid rgba(56, 234, 255, 0.32);
-    box-shadow:
-        0 0 16px rgba(56, 234, 255, 0.08),
-        inset 0 0 12px rgba(56, 234, 255, 0.04);
-}
-
-#home:not(.hide) .statusBar span {
-    white-space: nowrap;
-    font-size: 12px;
-}
-
-#home:not(.hide) .statusBar b {
-    color: #70edff;
-    text-shadow: 0 0 8px rgba(56, 234, 255, 0.35);
-}
-
-@media (max-width: 420px) {
-    #home:not(.hide) .statusBar {
-        gap: 14px;
-        padding: 8px 12px;
-    }
-}
-
-
-/* =========================================================
-   NEXUS — PAINÉIS DE CONFIGURAÇÃO
-========================================================= */
-
-#home:not(.hide) .optionGroup {
-    position: relative;
-    overflow: hidden;
-    padding: 16px 14px;
-    border: 1px solid rgba(56, 234, 255, .22);
-    border-radius: 14px;
     background:
-        linear-gradient(115deg,
-            rgba(56, 234, 255, .055),
-            transparent 55%,
-            rgba(188, 117, 255, .055));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .035),
-        0 5px 20px rgba(0, 0, 0, .12);
-}
-
-#home:not(.hide) .optionGroup > label {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 13px;
-    color: #79edff;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
-}
-
-#home:not(.hide) .optionGroup > label::before {
-    content: "";
-    width: 4px;
-    height: 15px;
-    flex-shrink: 0;
-    border-radius: 4px;
-    background: linear-gradient(#38eaff, #bc75ff);
-    box-shadow: 0 0 10px rgba(56, 234, 255, .5);
-}
-
-/* TEMAS */
-
-#home:not(.hide) .temaGrid {
-    gap: 10px;
-}
-
-#home:not(.hide) .temaSwatch {
-    border-radius: 9px;
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, .2);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, .2);
-}
-
-#home:not(.hide) .temaSwatch:hover {
-    border-color: #38eaff;
-    box-shadow: 0 0 14px rgba(56, 234, 255, .2);
-}
-
-#home:not(.hide) .temaSwatch.ativa {
-    border: 2px solid #38eaff;
-    box-shadow:
-        0 0 0 1px rgba(56, 234, 255, .18),
-        0 0 18px rgba(56, 234, 255, .3);
-}
-
-/* DIFICULDADE E MODOS */
-
-#home:not(.hide) .pillGridInline {
-    gap: 9px;
-}
-
-
-#home:not(.hide) .pillGridInline .opcaoLista {
-    position: relative;
-    min-height: 44px;
-    border: 1px solid rgba(56, 234, 255, .35);
-    border-radius: 10px;
-    background:
-        linear-gradient(135deg,
-            rgba(56, 234, 255, .10),
-            rgba(8, 20, 38, .85) 55%,
-            rgba(188, 117, 255, .10));
-    color: var(--text);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .06),
-        0 4px 12px rgba(0, 0, 0, .18);
-    transition:
-        border-color .2s ease,
-        background .2s ease,
-        box-shadow .2s ease,
-        transform .2s ease;
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista:hover {
-    border-color: #38eaff;
-    background:
-        linear-gradient(135deg,
-            rgba(56, 234, 255, .22),
-            rgba(8, 20, 38, .92) 55%,
-            rgba(188, 117, 255, .18));
-    box-shadow:
-        0 0 16px rgba(56, 234, 255, .2),
-        inset 0 0 12px rgba(56, 234, 255, .06);
-    transform: translateY(-2px);
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista.ativa,
-#home:not(.hide) .pillGridInline .opcaoLista.active,
-#home:not(.hide) .pillGridInline .opcaoLista.selecionada {
-    border-color: #38eaff;
-    background: linear-gradient(135deg,
-        rgba(56, 234, 255, .28),
-        rgba(188, 117, 255, .18));
-    box-shadow:
-        0 0 0 1px rgba(56, 234, 255, .15),
-        0 0 18px rgba(56, 234, 255, .22),
-        inset 0 0 14px rgba(56, 234, 255, .08);
-}
-
-
-#home:not(.hide) .pillGridInline .opcaoLista:hover {
-    border-color: rgba(56, 234, 255, .75);
-    background: rgba(56, 234, 255, .09);
-    box-shadow: 0 0 12px rgba(56, 234, 255, .1);
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista.ativa,
-#home:not(.hide) .pillGridInline .opcaoLista.active,
-#home:not(.hide) .pillGridInline .opcaoLista.selecionada {
-    border-color: #38eaff;
-    background: rgba(56, 234, 255, .13);
-    box-shadow:
-        inset 0 0 12px rgba(56, 234, 255, .07),
-        0 0 12px rgba(56, 234, 255, .12);
-}
-
-@media (max-width: 420px) {
-    #home:not(.hide) .optionGroup {
-        padding: 13px 10px;
-        margin-bottom: 14px;
-    }
-
-    #home:not(.hide) .pillGridInline .opcaoLista {
-        min-width: 80px;
-        padding: 10px 7px;
-        font-size: 11.5px;
-    }
-}
-
-
-/* NEXUS — MÓDULOS DE SELEÇÃO */
-
-#home:not(.hide) .pillGridInline .opcaoLista {
-    position: relative;
-    overflow: hidden;
-    min-height: 48px;
-    padding: 12px 14px 12px 20px;
-    text-align: left;
-    border: 1px solid rgba(56, 234, 255, .3);
-    border-radius: 8px;
-    background: linear-gradient(
-        110deg,
-        rgba(56, 234, 255, .09),
-        rgba(8, 15, 31, .82) 65%,
-        rgba(188, 117, 255, .08)
-    );
-    box-shadow: inset 0 1px rgba(255, 255, 255, .05);
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista::before {
-    content: "";
-    position: absolute;
-    top: 8px;
-    bottom: 8px;
-    left: 0;
-    width: 3px;
-    border-radius: 0 4px 4px 0;
-    background: rgba(56, 234, 255, .35);
-    transition: background .2s ease, box-shadow .2s ease;
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista.ativo {
-    border-color: #38eaff;
-    background: linear-gradient(
-        105deg,
-        rgba(56, 234, 255, .24),
-        rgba(20, 30, 52, .94) 62%,
-        rgba(188, 117, 255, .17)
-    );
-    box-shadow:
-        inset 0 0 20px rgba(56, 234, 255, .08),
-        0 0 16px rgba(56, 234, 255, .17);
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista.ativo::before {
-    background: #38eaff;
-    box-shadow: 0 0 12px #38eaff;
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista.ativo::after {
-    content: "✓";
-    position: absolute;
-    right: 12px;
-    color: #70edff;
-    font-weight: 900;
-    text-shadow: 0 0 10px rgba(56, 234, 255, .7);
-}
-
-#home:not(.hide) .pillGridInline .opcaoLista:hover {
-    border-color: rgba(56, 234, 255, .85);
-    transform: translateY(-2px);
-    box-shadow: 0 0 18px rgba(56, 234, 255, .14);
-}
-
-@media (max-width: 420px) {
-    #home:not(.hide) .pillGridInline .opcaoLista {
-        padding-left: 13px;
-        font-size: 11.5px;
-    }
-}
-
-
-/* NEXUS — BOTÃO MODO HISTÓRIA */
-
-#home:not(.hide) .btnHistoriaHome {
-    position: relative;
-    overflow: hidden;
-    min-height: 54px;
-    border: 1px solid rgba(188, 117, 255, .65);
-    border-radius: 11px;
-    background: linear-gradient(
-        105deg,
-        rgba(188, 117, 255, .20),
-        rgba(18, 17, 38, .88) 55%,
-        rgba(56, 234, 255, .12)
-    );
-    color: var(--text);
-    box-shadow:
-        inset 0 1px rgba(255, 255, 255, .07),
-        0 0 18px rgba(188, 117, 255, .10);
-    letter-spacing: .4px;
-    transition: .2s ease;
-}
-
-#home:not(.hide) .btnHistoriaHome:hover {
-    border-color: #bc75ff;
-    background: linear-gradient(
-        105deg,
-        rgba(188, 117, 255, .30),
-        rgba(18, 17, 38, .94) 55%,
-        rgba(56, 234, 255, .20)
-    );
-    box-shadow:
-        0 0 22px rgba(188, 117, 255, .22),
-        0 0 30px rgba(56, 234, 255, .08);
-    transform: translateY(-2px);
-}
-
-
-/* NEXUS — FASES DO MODO HISTÓRIA */
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid rgba(56, 234, 255, .28);
-    border-radius: 10px;
-    background: linear-gradient(
-        125deg,
-        rgba(56, 234, 255, .09),
-        rgba(9, 16, 32, .88) 65%,
-        rgba(188, 117, 255, .08)
-    );
-    box-shadow: inset 0 1px rgba(255, 255, 255, .04);
-    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
-}
-
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria:not(.bloqueada):hover {
-    border-color: #38eaff;
-    box-shadow:
-        inset 0 0 18px rgba(56, 234, 255, .07),
-        0 0 18px rgba(56, 234, 255, .14);
-    transform: translateY(-2px);
-}
-
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria .faseNumero {
-    color: #70edff;
-    letter-spacing: 1px;
-}
-
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria .faseNome {
-    color: var(--text);
-}
-
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria.completa {
-    border-color: rgba(255, 215, 90, .8);
-    background: linear-gradient(
-        125deg,
-        rgba(255, 215, 90, .15),
-        rgba(9, 16, 32, .88) 65%,
-        rgba(56, 234, 255, .06)
-    );
-    box-shadow: 0 0 16px rgba(255, 215, 90, .12);
-}
-
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria.completa .faseNumero {
-    color: #ffd75a;
-}
-
-#home:not(.hide) .historiaNiveisGrid .botaoFaseHistoria.bloqueada {
-    filter: saturate(.45);
-    opacity: .38;
-}
-
-
-/* NEXUS — PAINEL CINEMATOGRÁFICO */
-.cutsceneCard {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background:
-        radial-gradient(
-            ellipse at 50% 0%,
-            rgba(56, 234, 255, .13),
-            transparent 60%
-        ),
-        linear-gradient(
-            145deg,
-            rgba(14, 25, 46, .97),
-            rgba(8, 10, 24, .96) 65%,
-            rgba(37, 17, 54, .88)
-        );
-    border: 1px solid rgba(56, 234, 255, .42);
-    border-radius: 16px;
-    box-shadow:
-        inset 0 0 35px rgba(56, 234, 255, .045),
-        0 0 25px rgba(56, 234, 255, .09),
-        0 0 45px rgba(188, 117, 255, .06);
-    animation: nexusCutsceneEntrada .65s ease both;
-}
-
-.cutsceneCard::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 5px,
-        rgba(56, 234, 255, .025) 6px
-    );
-}
-
-.cutsceneCard::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 12%;
-    width: 76%;
-    height: 1px;
-    pointer-events: none;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        #38eaff,
-        #bc75ff,
-        transparent
-    );
-    box-shadow: 0 0 12px rgba(56, 234, 255, .5);
-}
-
-@keyframes nexusCutsceneEntrada {
-    from {
-        opacity: 0;
-        transform: translateY(14px) scale(.985);
-        filter: brightness(.7);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: brightness(1);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cutsceneCard {
-        animation: none;
-    }
-}
-
-
-/* NEXUS — CONTROLES DAS CUTSCENES */
-.cutsceneCard button,
-.cutsceneCard .opcaoLista,
-.cutsceneCard select {
-    border: 1px solid rgba(56, 234, 255, .4);
-    border-radius: 8px;
-    background: linear-gradient(
-        110deg,
-        rgba(56, 234, 255, .12),
-        rgba(10, 17, 34, .94) 65%,
-        rgba(188, 117, 255, .10)
-    );
-    color: var(--text);
-    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
-}
-
-.cutsceneCard button:hover:not(:disabled),
-.cutsceneCard .opcaoLista:hover,
-.cutsceneCard select:hover {
-    border-color: #38eaff;
-    box-shadow: 0 0 16px rgba(56, 234, 255, .18);
-}
-
-.cutsceneCard button:active:not(:disabled) {
-    transform: scale(.98);
-}
-
-.cutsceneCard #historiaCutsceneComecar {
-    min-height: 48px;
-    border: 1px solid #38eaff;
-    background: linear-gradient(
-        100deg,
-        rgba(56, 234, 255, .95),
-        rgba(91, 190, 255, .95) 55%,
-        rgba(188, 117, 255, .95)
-    );
-    color: #07101d;
-    font-weight: 800;
-    letter-spacing: .7px;
-    text-shadow: none;
-    box-shadow:
-        0 0 16px rgba(56, 234, 255, .18),
-        inset 0 1px rgba(255, 255, 255, .35);
-}
-
-.cutsceneCard #historiaCutsceneComecar:hover:not(:disabled) {
-    box-shadow:
-        0 0 24px rgba(56, 234, 255, .32),
-        0 0 30px rgba(188, 117, 255, .14);
-    transform: translateY(-2px);
-}
-
-.cutsceneCard .cutsceneLabelDificuldade {
-    color: #70edff;
-    opacity: 1;
-}
-
-.cutsceneCard .cutsceneCanvas {
-    border-color: rgba(56, 234, 255, .4);
-    box-shadow:
-        inset 0 0 18px rgba(56, 234, 255, .06),
-        0 0 16px rgba(56, 234, 255, .08);
-}
-
-
-/* NEXUS — SELEÇÃO DE FASES */
-#historiaNiveis:not(.hide) {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background:
-        radial-gradient(ellipse at 15% 0%, rgba(56, 234, 255, .13), transparent 45%),
-        radial-gradient(ellipse at 90% 100%, rgba(188, 117, 255, .14), transparent 45%),
-        linear-gradient(145deg, rgba(5, 11, 32, .97), rgba(12, 7, 35, .97));
-    border: 1px solid rgba(56, 234, 255, .28);
-    border-radius: 22px;
-    box-shadow:
-        0 0 25px rgba(56, 234, 255, .08),
-        inset 0 0 30px rgba(188, 117, 255, .04);
-    padding: 26px 18px;
-}
-
-#historiaNiveis h2 {
-    color: #38eaff;
-    text-shadow: 0 0 12px rgba(56, 234, 255, .5);
-    letter-spacing: 2px;
-}
-
-#historiaNiveis .historiaProgresso {
-    color: #c4b5ff;
-    opacity: 1;
-}
-
-#historiaNiveis .botaoFaseHistoria {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(135deg, rgba(56, 234, 255, .09), rgba(188, 117, 255, .08));
-    border: 1px solid rgba(56, 234, 255, .28);
-    border-radius: 12px;
-    color: #e8faff;
-    box-shadow: inset 0 0 14px rgba(56, 234, 255, .025);
-    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
-}
-
-#historiaNiveis .botaoFaseHistoria:not(.bloqueada):hover {
-    transform: translateY(-3px);
-    border-color: #38eaff;
-    box-shadow: 0 0 18px rgba(56, 234, 255, .2);
-}
-
-#historiaNiveis .botaoFaseHistoria .faseNumero {
-    color: #38eaff;
-    opacity: 1;
-}
-
-#historiaNiveis .botaoFaseHistoria .faseNome {
-    color: #f1f5ff;
-}
-
-#historiaNiveis .botaoFaseHistoria.completa {
-    border-color: #ffd75a;
-    background: linear-gradient(135deg, rgba(255, 215, 90, .16), rgba(188, 117, 255, .08));
-    box-shadow: 0 0 14px rgba(255, 215, 90, .1);
-}
-
-#historiaNiveis .botaoFaseHistoria.completa .faseNumero {
-    color: #ffd75a;
-}
-
-#historiaNiveis .botaoFaseHistoria.bloqueada {
-    opacity: .35;
-    filter: saturate(.5);
-}
-
-#historiaNiveis #historiaVoltarHome {
-    border: 1px solid rgba(188, 117, 255, .5);
-    background: linear-gradient(135deg, rgba(188, 117, 255, .16), rgba(56, 234, 255, .07));
-    color: #e8ddff;
-}
-
-#historiaNiveis #historiaVoltarHome:hover {
-    border-color: #bc75ff;
-    box-shadow: 0 0 16px rgba(188, 117, 255, .2);
-}
-
-
-/* NEXUS — cores fixas da cutscene */
-#historiaCutscene .cutsceneCard {
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(56, 234, 255, .12), transparent 65%),
-        linear-gradient(145deg, rgba(5, 11, 32, .98), rgba(15, 7, 35, .98));
-    border: 1px solid rgba(56, 234, 255, .48);
-    box-shadow:
-        0 0 22px rgba(56, 234, 255, .12),
-        0 0 35px rgba(188, 117, 255, .08),
-        inset 0 0 24px rgba(56, 234, 255, .035);
-}
-
-#historiaCutscene .cutsceneObjetivo {
-    color: #38eaff;
-    text-shadow: 0 0 12px rgba(56, 234, 255, .45);
-}
-
-#historiaCutscene .cutsceneCanvas {
-    border-color: rgba(56, 234, 255, .48);
-    box-shadow:
-        inset 0 0 18px rgba(56, 234, 255, .06),
-        0 0 16px rgba(56, 234, 255, .12);
-}
-
-#historiaCutscene .cutsceneLabelDificuldade {
-    color: #bc75ff;
-    opacity: 1;
-}
-
-/* NEXUS — FIXAR CORES DO MENU DE FASES */
-#historiaNiveis:not(.hide) h2 {
-    color: #38eaff;
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    -webkit-text-fill-color: #38eaff;
-    filter: drop-shadow(0 0 12px rgba(56, 234, 255, .45));
-}
-
-#historiaNiveis:not(.hide) p,
-#historiaNiveis:not(.hide) .historiaProgresso {
-    color: #c4b5ff;
-    opacity: 1;
-}
-
-/* NEXUS — RESET DO MODO HISTÓRIA */
-
-#historiaResetar {
-    display: block;
-    width: min(280px, 90%);
-    margin: 18px auto 12px;
-    padding: 12px 18px;
-    color: #ffb4c0;
-    background: linear-gradient(135deg, rgba(255, 65, 100, .12), rgba(188, 117, 255, .08));
-    border: 1px solid rgba(255, 90, 120, .45);
-    border-radius: 12px;
-    cursor: pointer;
-    transition: .2s ease;
-}
-
-#historiaResetar:hover {
-    border-color: #ff5978;
-    box-shadow: 0 0 16px rgba(255, 65, 100, .22);
-    transform: translateY(-2px);
-}
-
-/* NEXUS — manter a identidade visual da cutscene */
-#historiaCutscene:not(.hide) .cutsceneCard {
-    border-color: rgba(56, 234, 255, .48);
-    box-shadow:
-        0 0 22px rgba(56, 234, 255, .12),
-        0 0 35px rgba(188, 117, 255, .08),
-        inset 0 0 24px rgba(56, 234, 255, .035);
-}
-
-#historiaCutscene:not(.hide) h2 {
-    color: #38eaff;
-    text-shadow: 0 0 12px rgba(56, 234, 255, .5);
-}
-
-/* NEXUS — fundo fixo do menu de fases */
-#historiaNiveis:not(.hide) {
-    background: radial-gradient(ellipse at 15% 0%, rgba(56, 234, 255, .13), transparent 45%),
-                radial-gradient(ellipse at 90% 100%, rgba(188, 117, 255, .14), transparent 45%),
-                linear-gradient(145deg, #050b20, #0c0723) !important;
-}
-
-/* NEXUS — fundo fixo do menu de fases */
-.app:has(#historiaNiveis:not(.hide)) {
-    background:
-        radial-gradient(circle at 15% 0%, rgba(56, 234, 255, .12), transparent 45%),
-        radial-gradient(circle at 100% 100%, rgba(188, 117, 255, .14), transparent 50%),
-        #050b20 !important;
+        radial-gradient(ellipse at calc(50% + var(--pointer-x)) calc(0% + var(--pointer-y)), color-mix(in srgb, var(--border) 18%, transparent), transparent 38%),
+        radial-gradient(ellipse at 95% 95%, rgba(37, 85, 170, .13), transparent 42%),
+        linear-gradient(145deg, #040812, #080f1d 54%, #050914);
     animation: none;
 }
-
-
-/* ===== NEXUS CENTRAL DE COMANDO ===== */
-#nexusCommand {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    width: 100%;
-    max-width: 100vw;
-    overflow-y: auto;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding: 40px clamp(24px, 6vw, 100px);
-    background:
-        radial-gradient(ellipse at 50% 42%, rgba(0, 210, 255, 0.13), transparent 45%),
-        radial-gradient(ellipse at 80% 20%, rgba(160, 70, 255, 0.12), transparent 40%),
-        #050914;
-    color: #eafaff;
-    font-family: inherit;
+.app::before{
+    content:""; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.12;
+    background-image:linear-gradient(rgba(117,177,255,.09) 1px, transparent 1px),linear-gradient(90deg,rgba(117,177,255,.09) 1px,transparent 1px);
+    background-size:48px 48px;
+    mask-image:linear-gradient(to bottom,black,transparent 90%);
 }
-
-#nexusCommand[hidden] {
-    display: none !important;
+.app::after{ opacity:.025; }
+.app > *{ z-index:2; }
+header{ background:rgba(4,9,19,.78); border-color:rgba(106,177,255,.17); }
+header > b{
+    font-family:'Space Grotesk',sans-serif; letter-spacing:2px; font-size:12px;
+    background:linear-gradient(90deg,#ecfbff,#76dcff 60%,#77aaff);
+    background-size:100% 100%; animation:none;
+    text-shadow:0 0 18px rgba(83,203,255,.35);
 }
-
-.nexus-command-grid {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-        linear-gradient(rgba(56, 234, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 234, 255, 0.045) 1px, transparent 1px);
-    background-size: 38px 38px;
-    mask-image: linear-gradient(transparent, black 25%, black 80%, transparent);
+.nexus-home{ display:flex; align-items:flex-start; justify-content:center; padding:clamp(14px,3vh,30px) clamp(14px,4vw,56px) 26px; }
+.nexus-console{
+    width:min(1120px,100%); margin:auto; padding:clamp(18px,3vw,34px);
+    text-align:left; border:1px solid rgba(115,181,255,.19); border-radius:24px;
+    background:linear-gradient(145deg,rgba(13,24,43,.88),rgba(7,14,27,.87) 55%,rgba(8,19,35,.92));
+    box-shadow:0 32px 90px rgba(0,0,0,.38),0 0 60px rgba(23,101,176,.08),inset 0 1px rgba(255,255,255,.05);
+    position:relative; overflow:hidden;
+    transform:perspective(1400px) rotateX(var(--pointer-tilt-y)) rotateY(var(--pointer-tilt-x));
+    transition:transform .35s ease,border-color .3s ease;
 }
-
-.nexus-command-glow {
-    position: absolute;
-    width: 280px;
-    height: 280px;
-    left: 50%;
-    top: 42%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background: rgba(0, 210, 255, 0.12);
-    filter: blur(75px);
-    pointer-events: none;
+.nexus-console::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--border),#77aaff,transparent);opacity:.8}
+.nexus-console::after{content:"";position:absolute;width:280px;height:280px;right:-120px;top:-145px;border-radius:50%;border:1px solid rgba(104,229,255,.11);box-shadow:0 0 0 24px rgba(104,229,255,.025),0 0 0 48px rgba(104,229,255,.018);pointer-events:none}
+.nexus-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#91a8c6;font-size:10px;font-weight:700;letter-spacing:1.4px}
+.nexus-kicker,.nexus-system{display:inline-flex;align-items:center;gap:9px}
+.nexus-kicker{color:#dceaf8}.nexus-kicker i{width:7px;height:7px;border-radius:50%;background:#65ddff;box-shadow:0 0 12px #4dcfff}
+.nexus-system{padding:7px 10px;border:1px solid rgba(93,226,184,.22);border-radius:30px;color:#9ce9cb;background:rgba(43,177,127,.07);font-size:9px}
+.nexus-system i,.nexus-pulse-dot{width:6px;height:6px;border-radius:50%;background:#6ce9b8;box-shadow:0 0 9px #5ee5b2}
+.nexus-hero{min-height:194px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:21px 4px 12px}
+.nexus-hero-copy{position:relative;z-index:1}
+.nexus-overline{font-size:9px;letter-spacing:2px;color:#80cde6;font-weight:700}
+.nexus-hero h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,6vw,61px);line-height:.98;letter-spacing:-2.6px;margin:13px 0 10px;color:#f2f8ff;text-shadow:0 5px 32px rgba(87,190,255,.12);filter:none;background:none;-webkit-text-fill-color:currentColor}
+.nexus-hero h1 em{font-style:normal;color:transparent;background:linear-gradient(100deg,#a9f4ff,#55c9ff 48%,#6f9cff);-webkit-background-clip:text;background-clip:text}
+.nexus-hero-copy p{margin:0;color:#9cacbf;font-size:14px;letter-spacing:.1px}
+.nexus-logo-wrap{width:160px;min-width:120px;position:relative;display:grid;place-items:center;margin-right:clamp(0px,3vw,26px)}
+#nexusLogo{width:160px;height:160px;max-width:100%;filter:drop-shadow(0 0 16px rgba(59,186,255,.13))}
+.nexus-logo-caption{position:absolute;bottom:3px;color:#84b6d4;font-size:9px;letter-spacing:2.5px}
+.nexus-command-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:5px}
+.nexus-command-card{min-height:220px;display:flex;flex-direction:column;align-items:flex-start;padding:19px 19px 16px;border-radius:16px;position:relative;overflow:hidden;text-align:left;background:linear-gradient(150deg,rgba(16,31,52,.9),rgba(9,18,32,.92));border:1px solid rgba(117,160,207,.15);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.nexus-command-card::after{content:"";position:absolute;right:-30px;top:-48px;width:112px;height:112px;border:1px solid rgba(100,202,255,.12);border-radius:50%;box-shadow:0 0 0 16px rgba(100,202,255,.025),0 0 0 32px rgba(100,202,255,.018);pointer-events:none}
+.nexus-command-card:hover{transform:translateY(-4px);border-color:rgba(103,215,255,.4);box-shadow:0 16px 35px rgba(0,0,0,.22),0 0 25px rgba(54,173,255,.07)}
+.nexus-card-play{background:linear-gradient(145deg,rgba(10,46,68,.95),rgba(9,22,40,.96));border-color:rgba(83,209,255,.31);box-shadow:inset 0 0 32px rgba(31,146,199,.07)}
+.nexus-card-index{font-size:9px;letter-spacing:1.35px;color:#8298b5;font-weight:700}
+.nexus-card-icon{position:absolute;right:17px;top:37px;color:#7ce5ff;font-size:22px;text-shadow:0 0 15px rgba(92,211,255,.5)}
+.nexus-card-story .nexus-card-icon{color:#c2a9ff}.nexus-card-notes .nexus-card-icon{color:#8fbaff}
+.nexus-command-card h2{font-size:16px;letter-spacing:1.4px;margin:22px 0 5px;color:#eff7ff}
+.nexus-command-card p{font-size:12px;line-height:1.45;color:#9aabc0;margin:0 0 14px;max-width:250px;min-height:35px}
+.nexus-card-progress{font-size:9px;letter-spacing:.8px;color:#88bed8;margin-top:auto;margin-bottom:12px}
+.nexus-card-progress b{color:#e7f8ff}.nexus-card-separator{padding:0 6px;color:#58718d}
+.nexus-card-action{width:100%;min-height:39px;padding:9px 11px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:.6px;color:#d8f5ff;border-color:rgba(103,194,237,.24);background:rgba(68,145,192,.08);box-shadow:none}
+.nexus-card-action:hover{background:rgba(57,174,225,.17);border-color:rgba(104,229,255,.47)}
+.nexus-card-play .nexus-card-action{background:linear-gradient(100deg,#61dfff,#61baff);color:#061421;border:0;font-weight:700;box-shadow:0 7px 20px rgba(37,174,224,.16)}
+.nexus-player-panel{margin-top:14px;padding:13px 16px;border:1px solid rgba(118,157,200,.14);border-radius:14px;background:rgba(4,11,22,.43)}
+.nexus-player-label{display:flex;align-items:center;gap:8px;font-size:9px;font-weight:700;letter-spacing:1.2px;color:#91a6c0;margin-bottom:10px}
+.nexus-player-content{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.nexus-player-content #name{width:min(220px,100%);height:40px;margin:0;text-align:left;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.035);font-size:12px}
+.nexus-player-content .authBox{display:flex;align-items:center;gap:8px;min-height:38px}
+.nexus-player-content .btnLogin,.nexus-player-content .btnLogout{padding:9px 11px;font-size:9px;border-radius:8px;box-shadow:none}
+.nexus-player-shortcuts{display:flex;gap:7px;margin-left:auto}
+.nexus-player-shortcuts button{padding:9px 12px;font-size:9px;border-radius:8px;box-shadow:none}
+.nexus-settings-panel{margin-top:11px;border:1px solid rgba(118,157,200,.14);border-radius:12px;background:rgba(4,11,22,.3);overflow:hidden}
+.nexus-settings-panel summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;cursor:pointer;color:#c8d6e8;font-size:9px;font-weight:700;letter-spacing:1px;list-style:none}
+.nexus-settings-panel summary::-webkit-details-marker{display:none}
+.nexus-settings-panel summary::after{content:"＋";color:#78dfff;font-size:14px}.nexus-settings-panel[open] summary::after{content:"−"}
+.nexus-settings-hint{margin-left:auto;color:#6f839d;font-size:8px;font-weight:500}
+.nexus-settings-grid{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:12px;padding:0 14px 14px}
+.nexus-settings-grid .optionGroup{min-width:0}.nexus-settings-grid .optionGroup>label{display:block;text-align:left;font-size:8px;color:#8096b0;letter-spacing:1px;margin-bottom:7px}
+.nexus-settings-grid .temaGrid{justify-content:flex-start;max-height:94px;overflow:auto}
+.nexus-settings-grid .temaSwatch{min-width:68px;min-height:30px;border-radius:7px;font-size:9px}
+.nexus-settings-grid .pillGridInline{justify-content:flex-start;flex-wrap:wrap;gap:5px}
+.nexus-settings-grid .opcaoLista{padding:7px 9px;min-height:30px;font-size:9px;border-radius:7px}
+.nexus-home #dicaControles{display:block;text-align:center;color:#73869f;letter-spacing:.1px;font-size:10px;margin:12px 0 0}
+#notasAtualizacao:not(.hide){position:fixed;inset:0;width:100%;height:100%;display:block;overflow:auto;z-index:60;padding:clamp(20px,5vh,52px) 18px;background:radial-gradient(ellipse at 50% 0%,rgba(31,102,162,.25),transparent 54%),rgba(4,9,18,.98);backdrop-filter:blur(18px);border:0;border-radius:0;}
+.nexus-notes-shell{position:relative;width:min(860px,100%);min-height:100%;margin:0 auto;padding:30px clamp(0px,2vw,20px) 55px;text-align:left}
+.nexus-notes-shell .btnFecharNotas{display:flex;align-items:center;justify-content:center;position:relative;inset:auto;width:auto;height:38px;margin:0 0 25px;padding:0 14px;border-radius:9px;font-size:10px;letter-spacing:.8px}
+.nexus-notes-shell h2{font-size:clamp(23px,4vw,34px);letter-spacing:1px;margin:8px 0;color:#eff8ff}
+.nexus-notes-shell h2 em{font-style:normal;color:#74dfff}
+.nexus-notes-shell .notasSub{margin:0 0 25px;color:#97a9bf;font-size:13px}
+.nexus-notes-shell .notaItem{padding:15px 18px;border-radius:12px;background:linear-gradient(120deg,rgba(17,31,51,.82),rgba(8,16,29,.8));border-color:rgba(132,170,210,.13);border-left:2px solid var(--border)}
+.nexus-notes-shell .notaItem:hover{transform:translateX(2px)}
+.nexus-notes-shell .notaItem> b{font-size:14px;color:#e6f0fc}.nexus-notes-shell .notaItem p{font-size:12.5px;color:#b4c2d2;line-height:1.62}
+.nexus-notes-shell .notaTag{background:rgba(75,173,224,.13);border-color:rgba(100,194,239,.3);color:#9fe6ff}
+.nexus-notes:not(.hide){animation:fadeIn .25s ease}
+.screen:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #71dfff;outline-offset:3px}
+body[data-nexus-theme="AuroraBorealis"] .nexus-console{background:linear-gradient(145deg,rgba(9,37,43,.92),rgba(11,20,38,.92) 58%,rgba(29,18,47,.9))}
+body[data-nexus-theme="AuroraBorealis"] .nexus-hero h1 em{background-image:linear-gradient(100deg,#8dffd5,#71d9f7 52%,#bd95ff)}
+body[data-nexus-theme="CyberVoid"] .nexus-console{background:linear-gradient(145deg,rgba(9,14,26,.97),rgba(8,13,24,.96) 58%,rgba(16,24,42,.95))}
+body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,0,0,.4),0 0 44px rgba(29,190,255,.1),inset 0 1px rgba(255,255,255,.05)}
+@media(max-width:900px){
+    .nexus-console{padding:20px}.nexus-command-card{min-height:210px;padding:16px}.nexus-settings-grid{grid-template-columns:1fr 1fr}.nexus-settings-grid .optionGroup:first-child{grid-column:1/-1}
 }
-
-.nexus-command-header,
-.nexus-command-core,
-.nexus-command-actions,
-.nexus-command-footer {
-    position: relative;
-    z-index: 2;
-    width: min(100%, 1000px);
-    margin-left: auto;
-    margin-right: auto;
-    box-sizing: border-box;
+@media(max-width:620px){
+    .nexus-home{padding:12px 12px 20px;align-items:flex-start}.nexus-console{padding:17px 14px;border-radius:18px;transform:none}.nexus-topline{font-size:8px}.nexus-system{font-size:8px;padding:6px 8px}
+    .nexus-hero{min-height:132px;padding:16px 0 12px}.nexus-hero h1{font-size:clamp(30px,9vw,44px);letter-spacing:-1.8px}.nexus-hero-copy p{font-size:12px}.nexus-logo-wrap{width:112px;min-width:88px;margin:0 -6px 0 0}#nexusLogo{width:112px;height:112px}.nexus-logo-caption{font-size:7px;bottom:-1px}
+    .nexus-command-grid{grid-template-columns:1fr;gap:9px}.nexus-command-card{min-height:0;padding:14px 15px;display:grid;grid-template-columns:1fr auto;column-gap:10px}.nexus-command-card h2{margin:11px 0 3px;font-size:14px}.nexus-command-card p{grid-column:1/-1;min-height:0;margin:0 0 8px;font-size:11px}.nexus-card-index{grid-column:1/-1}.nexus-card-icon{top:23px;right:16px}.nexus-card-progress{margin:0 0 9px;align-self:center}.nexus-card-action{grid-column:1/-1;min-height:36px}
+    .nexus-player-panel{padding:12px}.nexus-player-content #name{width:100%;max-width:none}.nexus-player-content .authBox{width:100%}.nexus-player-shortcuts{margin-left:auto}.nexus-settings-panel summary{font-size:8px}.nexus-settings-hint{font-size:7px}.nexus-settings-grid{grid-template-columns:1fr;gap:12px}.nexus-settings-grid .optionGroup:first-child{grid-column:auto}.nexus-settings-grid .temaGrid{max-height:100px}.nexus-notes-shell{padding-top:12px}.nexus-notes-shell .notasSub{font-size:12px}
 }
+@media(max-width:360px){.nexus-logo-wrap{width:90px;min-width:78px}#nexusLogo{width:90px;height:90px}.nexus-hero h1{font-size:28px}.nexus-topline{letter-spacing:.7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.nexus-console{transform:none!important}}
 
-.nexus-command-layout {
-    width: min(100%, 1000px);
-    margin: 32px auto 0;
+/* Entrada NEXUS inspirada na versão recuperada */
+#nexusIntro{
+    position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;
+    color:#edfaff;background:radial-gradient(ellipse at 50% 44%,#101d39 0%,#070b17 52%,#03050b 100%);
+    font-family:'Space Grotesk',sans-serif;transition:opacity .42s ease,transform .42s ease;
 }
-
-.nexus-command-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-    padding-bottom: 22px;
-    border-bottom: 1px solid rgba(56, 234, 255, 0.2);
-}
-
-.nexus-command-label,
-.nexus-command-status,
-.nexus-core-caption,
-.nexus-command-footer {
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: #76dff2;
-}
-
-.nexus-command-header h2 {
-    margin: 8px 0 0;
-    font-size: clamp(20px, 3vw, 30px);
-    letter-spacing: 2px;
-    line-height: 1.3;
-    text-align: left;
-}
-
-.nexus-command-status {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.nexus-status-dot {
-    width: 8px;
-    height: 8px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #47ffb0;
-    box-shadow: 0 0 12px #47ffb0;
-}
-
-.nexus-command-core {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 42px 0 34px;
-}
-
-.nexus-core-ring {
-    display: grid;
-    place-items: center;
-    width: clamp(130px, 22vw, 190px);
-    aspect-ratio: 1;
-    border: 1px solid rgba(56, 234, 255, 0.65);
-    border-radius: 50%;
-    box-shadow: 0 0 25px rgba(56, 234, 255, 0.16),
-                inset 0 0 25px rgba(56, 234, 255, 0.12);
-    animation: nexusCorePulse 3s ease-in-out infinite;
-}
-
-.nexus-core-inner {
-    display: grid;
-    place-items: center;
-    width: 72%;
-    aspect-ratio: 1;
-    border: 1px solid rgba(185, 117, 255, 0.8);
-    border-radius: 50%;
-    color: #fff;
-    font-size: clamp(48px, 8vw, 76px);
-    text-shadow: 0 0 22px #38eaff;
-    background: rgba(56, 234, 255, 0.06);
-}
-
-.nexus-core-caption {
-    margin-top: 20px;
-}
-
-.nexus-command-core p {
-    margin: 12px 0 0;
-    color: #a9bacb;
-    font-size: 14px;
-}
-
-
-.nexus-command-layout {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 20px;
-    width: min(100%, 1200px);
-    margin: 32px auto 0;
-    box-sizing: border-box;
-}
-
-.nexus-notes-slot {
-    grid-column: 1 / -1;
-    min-width: 0;
-}
-
-.nexus-notes-slot #notasAtualizacao {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    max-width: 100%;
-    max-height: 420px;
-    overflow-y: auto;
-    box-sizing: border-box;
-}
-
-@media (max-width: 600px) {
-    .nexus-command-layout {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .nexus-notes-slot {
-        grid-column: auto;
-    }
-}
-
-
-.nexus-command-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    min-width: 0;
-    padding: 22px;
-    border: 1px solid rgba(56, 234, 255, 0.25);
-    border-radius: 14px;
-    background: rgba(12, 25, 42, 0.85);
-    color: #eafaff;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 0.2s, transform 0.2s, background 0.2s;
-}
-
-.nexus-command-card:hover {
-    transform: translateY(-3px);
-    border-color: #38eaff;
-    background: rgba(18, 42, 62, 0.95);
-}
-
-.nexus-card-icon {
-    color: #38eaff;
-    font-size: 24px;
-}
-
-.nexus-card-title {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
-
-.nexus-card-description {
-    color: #a9bacb;
-    font-size: 12px;
-}
-
-.nexus-command-footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 28px;
-    padding-top: 18px;
-    border-top: 1px solid rgba(56, 234, 255, 0.16);
-}
-
-@keyframes nexusCorePulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.035); }
-}
-
-@media (max-width: 560px) {
-    #nexusCommand {
-        padding: 22px 16px;
-    }
-
-    .nexus-command-actions {
-        grid-template-columns: 1fr;
-    }
-
-    .nexus-command-card {
-        padding: 18px;
-    }
-
-    .nexus-command-footer {
-        font-size: 8px;
-        letter-spacing: 1px;
-    }
-}
-
-@media (max-height: 650px) and (min-width: 561px) {
-    .nexus-command-core {
-        padding: 20px 0;
-    }
-
-    .nexus-core-ring {
-        width: 110px;
-    }
-}
-
-body.nexus-aberto .app {
-    display: none !important;
-}
-
-/* ===== NEXUS • PAINEL DE ATUALIZAÇÕES ===== */
-
-#nexusNotesSlot #notasAtualizacao {
-    position: relative;
-    background:
-        linear-gradient(135deg, rgba(8, 22, 38, 0.97), rgba(3, 8, 20, 0.98));
-    border: 1px solid rgba(56, 234, 255, 0.42);
-    border-radius: 12px;
-    padding: 24px;
-    color: #d9faff;
-    box-shadow:
-        0 0 18px rgba(56, 234, 255, 0.09),
-        inset 0 0 22px rgba(56, 234, 255, 0.035);
-    font-family: "Space Grotesk", sans-serif;
-    overflow-y: auto;
-    scrollbar-color: #247c91 #07111e;
-}
-
-#nexusNotesSlot #notasAtualizacao::before {
-    content: "NEXUS // SYSTEM LOG";
-    display: block;
-    margin-bottom: 14px;
-    color: #38eaff;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    opacity: 0.85;
-}
-
-#nexusNotesSlot #notasAtualizacao h3 {
-    margin: 0 35px 8px 0;
-    color: #f0fdff;
-    font-size: 21px;
-    letter-spacing: 2px;
-    text-shadow: 0 0 12px rgba(56, 234, 255, 0.25);
-}
-
-#nexusNotesSlot #notasAtualizacao .notasSub {
-    margin: 0 0 22px;
-    color: #82aab9;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-#nexusNotesSlot #notasAtualizacao .notaItem {
-    position: relative;
-    margin: 12px 0;
-    padding: 14px 15px;
-    background: linear-gradient(
-        110deg,
-        rgba(56, 234, 255, 0.065),
-        rgba(8, 18, 32, 0.35)
-    );
-    border: 1px solid rgba(56, 234, 255, 0.15);
-    border-left: 2px solid #38eaff;
-    border-radius: 5px;
-    transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-#nexusNotesSlot #notasAtualizacao .notaItem:hover {
-    border-color: rgba(56, 234, 255, 0.55);
-    background: rgba(56, 234, 255, 0.09);
-}
-
-#nexusNotesSlot #notasAtualizacao .notaTag {
-    display: inline-block;
-    margin-bottom: 8px;
-    padding: 4px 8px;
-    color: #38eaff;
-    background: rgba(56, 234, 255, 0.08);
-    border: 1px solid rgba(56, 234, 255, 0.28);
-    border-radius: 3px;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-}
-
-#nexusNotesSlot #notasAtualizacao .notaItem strong {
-    display: block;
-    margin-bottom: 6px;
-    color: #e5fbff;
-    font-size: 14px;
-    letter-spacing: 0.3px;
-}
-
-#nexusNotesSlot #notasAtualizacao .notaItem p {
-    margin: 0;
-    color: #91adbb;
-    font-size: 12px;
-    line-height: 1.65;
-}
-
-#nexusNotesSlot #notasAtualizacao .btnFecharNotas {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 30px;
-    height: 30px;
-    display: grid;
-    place-items: center;
-    color: #38eaff;
-    background: rgba(56, 234, 255, 0.06);
-    border: 1px solid rgba(56, 234, 255, 0.35);
-    border-radius: 5px;
-    cursor: pointer;
-    transition: 0.2s ease;
-}
-
-#nexusNotesSlot #notasAtualizacao .btnFecharNotas:hover {
-    color: #031019;
-    background: #38eaff;
-    box-shadow: 0 0 14px rgba(56, 234, 255, 0.35);
-}
-
-@media (max-width: 600px) {
-    #nexusNotesSlot #notasAtualizacao {
-        padding: 18px;
-    }
-
-    #nexusNotesSlot #notasAtualizacao h3 {
-        font-size: 18px;
-    }
-}
-
-
-/* O botão já identifica a área de atualizações */
-#nexusNotesSlot > .nexus-notes-heading {
-    display: none;
-}
-
-
-.nexus-command-header > div {
-    min-width: 0;
-}
-
-.nexus-command-header h2 {
-    color: #38eaff;
-    font-family: "Space Grotesk", sans-serif;
-    font-size: clamp(20px, 3vw, 30px);
-    line-height: 1.3;
-    letter-spacing: 1px;
-    overflow-wrap: normal;
-}
-
-.nexus-command-status {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    white-space: nowrap;
-    font-size: 10px;
-}
-
-#nexusIntro .nexus-orb {
-    background-size: 100% 100%;
-    animation:
-        nexusOrbPulse 4s ease-in-out infinite,
-        nexusOrbRotate 24s linear infinite;
-}
-
-@keyframes nexusLightShift {
-    from { background-position: 0% 50%; }
-    to { background-position: 200% 50%; }
-}
-
-#nexusIntro h1.nexus-logo {
-    background-image: linear-gradient(
-        90deg,
-        #20c9e8,
-        #e2e5f0,
-        #9854d6,
-        #20c9e8
-    ) !important;
-
-    background-size: 400% 100% !important;
-    background-position: 0% 50%;
-
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    color: transparent !important;
-
-    animation: rgbFluxo 10s linear infinite reverse !important;
-
-    filter:
-        drop-shadow(0 0 8px #38eaffaa)
-        drop-shadow(0 0 22px #bc75ff88)
-        drop-shadow(0 0 40px #38eaff55) !important;
-}
-
-/* NEXUS — contador compacto de FPS */
-#nexusFPS {
-    position: fixed;
-    top: 12px;
-    right: 12px;
-    z-index: 99999;
-    padding: 5px 8px;
-    border: 1px solid #38eaff55;
-    border-radius: 5px;
-    background: #07111bd9;
-    color: #38eaff;
-    font: 600 10px "Space Grotesk", sans-serif;
-    letter-spacing: 1px;
-    pointer-events: none;
-    user-select: none;
-}
-
-#nexusFPSValor {
-    color: #ffffff;
-    font-variant-numeric: tabular-nums;
-}
-
-/* NEXUS — CIDADE FUTURISTA */
-#nexusCommand .nexus-city {
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    overflow: hidden;
-    opacity: 1;
-    transition: none;
-    clip-path: inset(100% 0 0 0);
-}
-
-/* Camadas da cidade */
-#nexusCommand .nexus-city-layer {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-around;
-}
-
-/* Prédios */
-#nexusCommand .nexus-building {
-    position: relative;
-    flex: 0 0 auto;
-    height: var(--altura);
-    width: var(--largura);
-    background:
-        repeating-linear-gradient(
-            to bottom,
-            transparent 0 13px,
-            #38eaff 14px 15px,
-            transparent 16px 23px
-        ),
-        repeating-linear-gradient(
-            to right,
-            transparent 0 10px,
-            #38eaff55 11px 12px,
-            transparent 13px 18px
-        ),
-        linear-gradient(135deg, #172b45, #050b18);
-    border: 1px solid #38eaff66;
-    box-shadow:
-        inset 0 0 18px #38eaff22,
-        0 0 14px #38eaff22;
-}
-
-/* Fachadas e iluminação */
-#nexusCommand .nexus-building::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 12%;
-    width: 76%;
-    height: 3px;
-    background: #38eaff;
-    box-shadow: 0 0 12px #38eaff;
-}
-
-#nexusCommand .nexus-building::after {
-    content: "";
-    position: absolute;
-    top: -18px;
-    left: 50%;
-    width: 2px;
-    height: 18px;
-    background: #38eaff;
-    box-shadow: 0 0 8px #38eaff;
-}
-
-/* Profundidade */
-#nexusCommand .nexus-city-back {
-    opacity: 0.45;
-    filter: blur(1px);
-}
-
-#nexusCommand .nexus-city-mid {
-    opacity: 0.7;
-}
-
-#nexusCommand .nexus-city-front {
-    opacity: 1;
-}
+#nexusIntro.nexus-intro-out{opacity:0;transform:scale(1.025);pointer-events:none}
+.nexus-intro-grid{position:absolute;inset:-50%;background-image:linear-gradient(#38eaff12 1px,transparent 1px),linear-gradient(90deg,#38eaff12 1px,transparent 1px);background-size:42px 42px;transform:perspective(500px) rotateX(58deg) scale(1.7);mask-image:linear-gradient(transparent,black 35%,black 70%,transparent);animation:nexusGridDrift 18s linear infinite}
+.nexus-intro-orb{position:absolute;width:min(62vw,430px);aspect-ratio:1;border:1px solid #38eaff70;border-radius:50%;background:radial-gradient(circle,rgba(56,234,255,.055),transparent 66%);box-shadow:0 0 25px #38eaff20,0 0 65px #38eaff18,inset 0 0 45px #bc75ff15;animation:nexusOrbBreath 4s ease-in-out infinite,nexusOrbTurn 28s linear infinite}
+.nexus-intro-orb::before,.nexus-intro-orb::after{content:"";position:absolute;inset:8%;border:2px dashed #bc75ff80;border-radius:50%;animation:nexusOrbTurn 20s linear infinite}
+.nexus-intro-orb::after{inset:22%;border:2px solid #38eaff90;border-left-color:transparent;border-right-color:#bc75ff;animation-direction:reverse;animation-duration:11s}
+.nexus-intro-orb span{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(100px,18vw,176px);font-weight:600;color:rgba(117,226,255,.06);text-shadow:0 0 32px rgba(56,234,255,.1);user-select:none}
+.nexus-intro-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:min(90%,560px);text-align:center;animation:nexusIntroRise .8s ease both}
+.nexus-intro-status{display:flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #38eaff38;border-radius:30px;background:#07121eaa;color:#8cefff;font-size:10px;letter-spacing:2px}
+.nexus-intro-status i{width:7px;height:7px;border-radius:50%;background:#38eaff;box-shadow:0 0 12px #38eaff;animation:nexusStatusPulse 1.5s ease-in-out infinite}
+.nexus-intro-overline{margin:38px 0 4px;color:#9baecb;font-size:10px;letter-spacing:4px}
+.nexus-intro-content h1{margin:0;color:transparent;background:linear-gradient(90deg,#00eaff,#fff 46%,#bc75ff 72%,#00eaff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(58px,13vw,108px);font-weight:700;letter-spacing:10px;line-height:1.1;filter:drop-shadow(0 0 9px #38eaff80) drop-shadow(0 0 24px #bc75ff55)}
+.nexus-intro-subtitle{margin:9px 0 0;color:#72dff3;font-size:11px;letter-spacing:5px}
+.nexus-intro-divider{width:min(260px,65vw);height:1px;margin:24px 0 14px;background:linear-gradient(90deg,transparent,#38eaffaa,#bc75ffaa,transparent)}
+.nexus-intro-description{margin:0 0 20px;color:#a9bacb;font-size:14px}
+#nexusEnter{display:flex;align-items:center;justify-content:space-between;gap:30px;min-width:232px;padding:14px 17px;border:1px solid #38eaff88;border-radius:8px;background:linear-gradient(110deg,rgba(16,61,85,.9),rgba(40,30,72,.82));color:#eafaff;font-size:10px;letter-spacing:1.3px;box-shadow:0 0 25px rgba(56,234,255,.12),inset 0 0 16px rgba(56,234,255,.06)}
+#nexusEnter:hover{transform:translateY(-2px);border-color:#80f3ff;background:linear-gradient(110deg,rgba(20,86,112,.95),rgba(53,39,92,.9));box-shadow:0 0 34px rgba(56,234,255,.24)}
+#nexusEnter span:last-child{font-size:18px;color:#83eaff}
+.nexus-intro-footer{margin-top:30px;color:#62738f;font-size:8px;letter-spacing:2.2px}
+@keyframes nexusGridDrift{to{background-position:42px 42px,42px 42px}}
+@keyframes nexusOrbTurn{to{rotate:360deg}}
+@keyframes nexusOrbBreath{50%{scale:1.025;box-shadow:0 0 40px #38eaff30,0 0 85px #38eaff22,inset 0 0 60px #bc75ff22}}
+@keyframes nexusIntroRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes nexusStatusPulse{50%{opacity:.45;box-shadow:0 0 4px #38eaff}}
+
+#historiaResetar{margin:0 auto 9px;border-color:rgba(255,170,90,.3);color:#ffd3a2;background:rgba(255,150,70,.07);font-size:12px}
+#historiaResetar:hover{border-color:rgba(255,180,110,.65);background:rgba(255,150,70,.13)}
+#nexusFPS{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid rgba(56,234,255,.23);border-radius:5px;color:#6ddff2;font-size:9px;letter-spacing:.6px}
+#nexusFPS b{color:#fff;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.nexus-intro-orb{width:min(78vw,370px)}.nexus-intro-overline{margin-top:30px;font-size:8px;letter-spacing:3px}.nexus-intro-content h1{letter-spacing:7px}.nexus-intro-description{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#nexusIntro *,#nexusIntro *::before,#nexusIntro *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Refinamento NEXUS: páginas dedicadas, progresso e cobra vetorial */
+#tituloHeader{color:#80eaff!important;text-shadow:0 0 12px rgba(42,205,255,.38);font-size:10px;letter-spacing:1.3px}
+.nexus-intro-grid{translate:var(--intro-pointer-x,0) var(--intro-pointer-y,0);will-change:background-position,translate}
+.nexus-intro-orb{translate:calc(var(--intro-pointer-x,0px)*-.45) calc(var(--intro-pointer-y,0px)*-.45);will-change:translate}
+.nexus-intro-content{translate:calc(var(--intro-pointer-x,0px)*.18) calc(var(--intro-pointer-y,0px)*.18)}
+.nexus-profile-summary{display:flex;align-items:center;gap:8px 15px;color:#b4c6db;font-size:10px;letter-spacing:.25px}
+.nexus-profile-summary>span:first-child{color:#eafaff;font-weight:700;font-size:12px;letter-spacing:.8px}
+.nexus-profile-summary b{color:#86e9ff}.nexus-profile-summary .nexus-card-action{width:auto;min-height:33px;margin:0 0 0 auto;padding:8px 11px;font-size:8px}
+.nexus-profile-summary .nexus-player-shortcuts{margin-left:0}
+.nexus-quick-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+.nexus-quick-nav button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:11px 14px;border-color:rgba(93,195,239,.2);border-radius:10px;background:linear-gradient(105deg,rgba(12,34,55,.75),rgba(9,17,34,.7));color:#d9efff;font-size:10px;letter-spacing:.6px}
+.nexus-quick-nav button span{color:#76dcf6;font-size:9px;letter-spacing:0}
+.nexus-settings-links{grid-template-columns:repeat(3,1fr)}
+.nexus-settings-links button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 12px;border-radius:9px;background:rgba(40,105,140,.1);font-size:9px;color:#9db3ca}
+.nexus-settings-links button b{color:#dff9ff}
+.nexus-page{position:relative;width:min(1080px,100%);margin:0 auto;padding:clamp(20px,4vh,42px) clamp(16px,4vw,42px) 44px;text-align:left}
+.nexus-page h2{margin:8px 0 6px;color:#eef8ff;font-size:clamp(24px,4vw,38px);letter-spacing:1px}
+.nexus-page h2 em{font-style:normal;color:#6ce4ff;text-shadow:0 0 18px rgba(56,210,255,.24)}
+.nexus-page-intro{margin:5px 0 22px;color:#9cb0c7;font-size:13px;line-height:1.6}
+.nexus-page-back{margin:0 0 25px;padding:9px 13px;border-radius:8px;color:#9cdef1;font-size:9px;letter-spacing:.7px}
+.nexus-profile-card,.nexus-mission-summary,.nexus-selection-preview{border:1px solid rgba(115,185,226,.18);border-radius:14px;background:linear-gradient(140deg,rgba(13,34,56,.7),rgba(7,14,29,.72));box-shadow:0 18px 40px -30px rgba(38,177,236,.45)}
+.nexus-profile-card{max-width:780px;margin:22px auto 16px;padding:22px;text-align:left}
+.nexus-profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.nexus-profile-stats article{display:grid;gap:7px;padding:13px;border:1px solid rgba(128,173,210,.12);border-radius:9px;background:rgba(255,255,255,.025)}
+.nexus-profile-stats small,.nexus-profile-nick-label{color:#829ab4;font-size:8px;letter-spacing:1.1px}
+.nexus-profile-stats b{color:#e4f8ff;font-size:14px;overflow-wrap:anywhere}
+.nexus-profile-card #name{display:block;width:min(360px,100%);height:42px;margin:7px 0 14px;padding:0 12px;text-align:left;border:1px solid rgba(123,191,231,.2);border-radius:9px;background:rgba(0,0,0,.22);color:#f2fbff}
+.nexus-profile-card .authBox{display:flex;align-items:center;gap:10px;min-height:40px}.nexus-profile-card .authBadgeRodape{position:static;margin:12px 0 0;width:max-content;max-width:100%;color:#80eaff;background:rgba(22,126,155,.13);border:1px solid rgba(76,216,239,.25);font-size:10px}
+.nexus-page>#profileSkins,.nexus-page>#profileRank{margin:0 7px 8px 0;font-size:10px}
+.nexus-mission-summary{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:16px 0 18px;padding:13px 16px;color:#93a9c1;font-size:11px}
+.nexus-mission-summary b{color:#81e5fc;font-size:13px}.nexus-mission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nexus-mission-card{position:relative;display:flex;flex-direction:column;min-height:230px;padding:17px;border:1px solid rgba(104,164,204,.16);border-radius:13px;background:linear-gradient(145deg,rgba(13,27,47,.94),rgba(6,12,25,.96));box-shadow:0 14px 32px -28px #31c9f2;transition:transform .18s,border-color .18s,opacity .18s}
+.nexus-mission-card:hover{transform:translateY(-2px);border-color:rgba(82,218,241,.42)}.nexus-mission-card.is-complete{border-color:rgba(61,231,190,.42)}.nexus-mission-card.is-locked{opacity:.55}
+.nexus-mission-group,.nexus-mission-state{font-size:8px;letter-spacing:1px;color:#68d7f1}.nexus-mission-state{position:absolute;top:17px;right:13px;max-width:55%;text-align:right;color:#91a7bd;font-size:7px}
+.nexus-mission-card h3{margin:22px 0 5px;color:#eaf8ff;font-size:15px}.nexus-mission-card p{min-height:36px;margin:0 0 15px;color:#91a4ba;font-size:11px;line-height:1.5}
+.nexus-mission-track{height:6px;overflow:hidden;border-radius:99px;background:#152338}.nexus-mission-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#27bce7,#8bf4dc);transition:width .35s ease}
+.nexus-mission-foot{display:flex;justify-content:space-between;margin:8px 0 12px;color:#9ab0c6;font-size:10px}.nexus-mission-foot b{color:#86e9d7}.nexus-mission-card>button{margin-top:auto;padding:9px;font-size:8px;letter-spacing:.7px}.nexus-mission-card>button:disabled{cursor:default;opacity:.55}
+.nexus-selection-preview{display:flex;align-items:center;gap:20px;min-height:120px;margin:16px 0;padding:17px}
+.nexus-theme-board{display:grid;grid-template-columns:repeat(3,19px);grid-template-rows:repeat(3,19px);gap:2px;padding:9px;border:1px solid color-mix(in srgb,var(--preview-accent),transparent 45%);border-radius:9px;background:var(--preview-bg);box-shadow:0 0 25px color-mix(in srgb,var(--preview-accent),transparent 85%)}
+.nexus-theme-board i{background:var(--preview-cell);border-radius:3px}.nexus-theme-board i:nth-child(2){opacity:.58}.nexus-theme-board b{grid-column:3;grid-row:2;width:13px;height:13px;margin:3px;border-radius:50%;background:var(--preview-accent);box-shadow:0 0 12px var(--preview-accent)}
+.nexus-selection-preview>div:last-child{display:grid;gap:5px}.nexus-selection-preview small{color:#77d9ef;font-size:8px;letter-spacing:1.3px}.nexus-selection-preview strong{color:#f1fbff;font-size:17px}.nexus-selection-preview span{color:#8ea4bc;font-size:10px}
+.nexus-theme-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-height:min(48vh,500px);overflow:auto;padding:2px 3px 8px}
+.nexus-theme-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 9px;min-width:0;padding:10px;text-align:left;border-radius:10px;background:rgba(9,18,34,.8)}.nexus-theme-card.selected,.nexus-difficulty-card.selected,.nexus-mode-card.selected{border-color:#58dff3;background:rgba(37,137,166,.18);box-shadow:inset 0 0 18px rgba(49,207,235,.07),0 0 16px rgba(52,207,237,.08)}
+.nexus-theme-swatches{display:flex;grid-column:1/-1;gap:4px;height:24px}.nexus-theme-swatches i{flex:1;border-radius:4px;background:var(--s1)}.nexus-theme-swatches i:nth-child(2){background:var(--s2)}.nexus-theme-swatches i:nth-child(3){background:var(--s3)}.nexus-theme-swatches i:nth-child(4){background:var(--s4)}
+.nexus-theme-card>b{overflow:hidden;color:#e7f5ff;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.nexus-theme-card>small{color:#80dff0;font-size:6px;letter-spacing:.4px;text-align:right}
+.nexus-page-actions{display:flex;justify-content:flex-end;gap:9px;margin:18px 0 0}.nexus-page-actions button{min-width:120px;padding:11px 14px;font-size:9px}.nexus-page-actions .nexus-confirm{border-color:#55dcec;background:linear-gradient(110deg,rgba(13,112,142,.65),rgba(35,67,112,.75));color:#eaffff}
+.nexus-difficulty-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}.nexus-difficulty-card{min-height:200px;padding:20px;text-align:left;border-radius:13px;background:rgba(8,17,32,.84)}.nexus-difficulty-card>span{display:block;color:#62d4f0;font-size:9px;letter-spacing:1px}.nexus-difficulty-card>b{display:block;margin:16px 0 6px;color:#f1fbff;font-size:22px}.nexus-difficulty-card p{color:#98abc1;font-size:12px;line-height:1.55}.nexus-difficulty-card small{color:#73dced;font-size:8px;letter-spacing:.7px}
+.nexus-settings-page-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:24px 0}.nexus-settings-page-grid button{display:grid;gap:9px;min-height:170px;padding:18px;text-align:left;border-radius:13px;background:linear-gradient(140deg,rgba(14,37,59,.82),rgba(7,15,30,.9))}.nexus-settings-page-grid small,.nexus-settings-page-grid i{color:#79d9ef;font-size:8px;letter-spacing:.9px;font-style:normal}.nexus-settings-page-grid b{color:#e8f8ff;font-size:16px}.nexus-settings-page-grid span{color:#a6bad0;font-size:13px}.nexus-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:min(62vh,660px);overflow:auto;padding:2px 3px 8px}
+.nexus-mode-card{display:grid;grid-template-columns:1fr auto;align-content:start;min-height:182px;padding:13px;text-align:left;border-radius:11px;background:rgba(7,16,31,.88)}.nexus-mode-index{color:#64d8f0;font-size:8px;letter-spacing:1px}.nexus-mode-mini{display:flex;grid-column:2;grid-row:1/3;align-items:end;gap:3px;width:37px;height:28px;padding:4px;border:1px solid rgba(84,189,218,.23);border-radius:5px;background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(77,180,218,.13) 7px),repeating-linear-gradient(90deg,transparent 0 6px,rgba(77,180,218,.13) 7px)}.nexus-mode-mini i{width:4px;height:4px;border-radius:50%;background:#55d8f1}.nexus-mode-mini b{width:5px;height:5px;border-radius:50%;background:#ff8090;box-shadow:0 0 6px #ff8090}.nexus-mode-card>b{grid-column:1/-1;margin:13px 0 5px;color:#eaf8ff;font-size:13px}.nexus-mode-card p{grid-column:1/-1;min-height:49px;margin:0;color:#91a5bd;font-size:10px;line-height:1.5}.nexus-mode-card small{grid-column:1/-1;align-self:end;margin-top:9px;color:#64d1e8;font-size:7px;letter-spacing:.9px}
+.nexus-mode-mini[data-mode-preview="Classico"]{border-radius:4px}.nexus-mode-mini[data-mode-preview="SemParede"]{border-style:dashed}.nexus-mode-mini[data-mode-preview="Infinito"]{border-radius:12px;box-shadow:inset 0 0 8px rgba(101,133,255,.3)}.nexus-mode-mini[data-mode-preview="Velocidade"] i{transform:skewX(-25deg);box-shadow:3px 0 #55d8f1}.nexus-mode-mini[data-mode-preview="Tempo"] b{background:#ffc15e;box-shadow:0 0 7px #ffc15e}.nexus-mode-mini[data-mode-preview="Obstaculos"] i:nth-child(2){width:6px;height:6px;border-radius:1px;background:#d797ff}.nexus-mode-mini[data-mode-preview="Caos"]{border-color:#dc7fff;background-color:rgba(172,83,255,.15)}.nexus-mode-mini[data-mode-preview="Espelho"]{transform:scaleX(-1)}.nexus-mode-mini[data-mode-preview="Gigante"] i{width:6px;height:6px;box-shadow:0 0 4px #55d8f1}
+.epilogueSnakePath{fill:none;stroke:url(#snakeNexusGradient);stroke-width:15;stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(65,226,255,.65))}.epilogueSnakeSegments{fill:none;stroke:rgba(218,255,255,.78);stroke-width:2;stroke-dasharray:2 12;stroke-linecap:round;animation:nexusSnakeFlow 1.4s linear infinite}.epilogueSnakeHead{fill:#84f6e7;stroke:#d8ffff;stroke-width:2;filter:drop-shadow(0 0 7px #4edcff)}.epilogueSnakeEye{fill:#071728}.cutsceneCobrinha svg{display:block;width:min(300px,75vw);height:auto;margin:0 auto;overflow:visible;animation:nexusSnakeSway 3.2s ease-in-out infinite}
+@keyframes nexusSnakeFlow{to{stroke-dashoffset:-28}}@keyframes nexusSnakeSway{50%{transform:translateY(-4px) rotate(-1deg)}}
+@media(max-width:760px){.nexus-mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nexus-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-settings-page-grid{grid-template-columns:1fr}.nexus-settings-page-grid button{min-height:132px}.nexus-profile-summary{gap:7px 11px}.nexus-profile-summary .nexus-card-action{margin-left:0}}
+@media(max-width:480px){.nexus-quick-nav{grid-template-columns:1fr}.nexus-profile-summary>span{font-size:8px}.nexus-profile-summary>span:first-child{font-size:10px}.nexus-mission-grid,.nexus-difficulty-grid{grid-template-columns:1fr}.nexus-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:45vh}.nexus-mode-grid{grid-template-columns:1fr;max-height:58vh}.nexus-mission-summary{align-items:flex-start;flex-direction:column}.nexus-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-selection-preview{gap:12px;padding:13px}.nexus-page-actions{position:sticky;bottom:-1px;padding:10px 0;background:linear-gradient(transparent,#050b16 25%)}.nexus-page-actions button{flex:1;min-width:0}}
+@media(prefers-reduced-motion:reduce){.nexus-intro-grid,.nexus-intro-orb,.nexus-intro-content,.epilogueSnakeSegments,.cutsceneCobrinha svg{translate:0 0!important;animation:none!important;will-change:auto}}

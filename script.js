@@ -7,13 +7,11 @@ const SUPABASE_KEY = 'sb_publishable_5kL_MJ5oYHzD0X5OCecCmQ_TZ5h-HiI';
 /* =========================================================
    DETECÇÃO DE PLATAFORMA (PC x Mobile)
 ========================================================= */
-const userAgentMovel = /Android|iPhone|iPod|Mobile|webOS/i.test(navigator.userAgent);
-const ehMobile = userAgentMovel;
+const temToque = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const userAgentMovel = /Android|iPhone|iPad|iPod|Mobile|webOS/i.test(navigator.userAgent);
+const ehMobile = temToque || userAgentMovel;
 const ehPC = !ehMobile;
-
-document.body.classList.remove('plataforma-mobile', 'plataforma-pc');
 document.body.classList.add(ehMobile ? 'plataforma-mobile' : 'plataforma-pc');
-
 
 function vibrar(padrao) {
     if (ehMobile && navigator.vibrate) {
@@ -151,22 +149,30 @@ function estadoProgresso() {
 
 function aplicarProgresso(p) {
     if (!p) return;
+    /* Preferências locais prevalecem no primeiro vínculo; moedas, XP e itens
+       continuam recebendo o progresso da conta. */
+    const preferenciasLocais = { tema: theme, skin: skin };
+    const moedasLocais = Math.max(0, Number(coins) || 0);
+    const xpLocal = Math.max(0, Number(totalXP) || 0);
+    const skinsLocais = new Set(ownedSkins);
     if (typeof p.nick === 'string' && p.nick) {
         nickDaConta = p.nick.slice(0, 12);
         localStorage.snakeName = nickDaConta;
         const inputNome = document.getElementById('name');
         if (inputNome) inputNome.value = nickDaConta;
     }
-    if (typeof p.moedas === 'number' && p.moedas >= 0) { coins = p.moedas; localStorage.snakeCoins = coins; }
-    if (typeof p.xp === 'number' && p.xp >= 0) { totalXP = p.xp; localStorage.snakeXP = totalXP; }
+    if (typeof p.moedas === 'number' && p.moedas >= 0) { coins = Math.max(moedasLocais, p.moedas); localStorage.snakeCoins = coins; }
+    if (typeof p.xp === 'number' && p.xp >= 0) { totalXP = Math.max(xpLocal, p.xp); localStorage.snakeXP = totalXP; }
     if (typeof p.skins === 'string') {
         try {
             const lista = JSON.parse(p.skins);
-            if (Array.isArray(lista)) { ownedSkins = new Set(lista); localStorage.snakeOwnedSkins = p.skins; }
+            if (Array.isArray(lista)) { ownedSkins = new Set([...skinsLocais, ...lista]); localStorage.snakeOwnedSkins = JSON.stringify([...ownedSkins]); }
         } catch { /* ignora skins corrompidas */ }
     }
     if (p.skin_ativa && SKIN_INFO[p.skin_ativa]) { skin = p.skin_ativa; localStorage.snakeSkin = skin; }
     if (p.tema && T[p.tema]) { theme = p.tema; localStorage.snakeTheme = theme; }
+    if (preferenciasLocais.tema && T[preferenciasLocais.tema]) { theme = preferenciasLocais.tema; localStorage.snakeTheme = theme; }
+    if (preferenciasLocais.skin && SKIN_INFO[preferenciasLocais.skin] && skinDesbloqueada(preferenciasLocais.skin)) { skin = preferenciasLocais.skin; localStorage.snakeSkin = skin; }
     if (p.dificuldade && D[p.dificuldade]) { diff = p.dificuldade; localStorage.snakeDiff = diff; }
     if (p.modo && MAPMODES.includes(p.modo)) { mapMode = p.modo; localStorage.snakeMapMode = mapMode; }
     apply();
@@ -206,13 +212,18 @@ async function sincronizarProgresso() {
         );
         if (!resposta.ok) { console.error('Erro ao carregar progresso:', await resposta.text()); return; }
         const lista = await resposta.json();
+        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_missions) {
+            mesclarMissoes(usuarioLogado.user_metadata.nexus_missions);
+        }
         if (lista && lista.length) {
             aplicarProgresso(lista[0]);
+            await salvarProgresso();
             atualizarUIAuth();
             if (!nickDaConta) mostrarEscolhaNick();
         } else {
             mostrarEscolhaNick();
         }
+        salvarMissoes();
     } catch (erro) { console.error('Erro de conexão ao sincronizar progresso:', erro); }
 }
 
@@ -312,8 +323,12 @@ const T = {
     Esmeralda: [[3, 20, 12], [8, 55, 30], [12, 80, 45], [110, 230, 150]],
     Ametista:  [[15, 5, 25], [45, 15, 70], [70, 25, 105], [190, 140, 230]],
     Cobre:     [[20, 10, 5], [70, 35, 15], [110, 55, 25], [230, 150, 90]],
-    Cosmos:    [[2, 2, 10], [10, 8, 30], [18, 14, 50], [160, 130, 255]]
+    Cosmos:    [[2, 2, 10], [10, 8, 30], [18, 14, 50], [160, 130, 255]],
+    NeonPulse: [[3, 9, 20], [5, 42, 70], [8, 94, 145], [80, 225, 255]],
+    CyberVoid: [[3, 5, 12], [12, 20, 38], [24, 40, 68], [142, 177, 220]],
+    AuroraBorealis: [[4, 11, 24], [10, 45, 55], [24, 78, 92], [127, 238, 206]]
 };
+const THEME_LABEL = { NeonPulse: 'Neon Pulse', CyberVoid: 'Cyber Void', AuroraBorealis: 'Aurora Borealis' };
 
 /* =========================================================
    DIFICULDADE
@@ -412,24 +427,121 @@ let mapaInicialAtual = MAPA_INICIAL;
 /* =========================================================
    DADOS SALVOS
 ========================================================= */
+function lerDadoLocal(chave, fallback, validar = () => true) {
+    try {
+        const bruto = localStorage.getItem(chave);
+        if (bruto === null) return fallback;
+        const valor = JSON.parse(bruto);
+        return validar(valor) ? valor : fallback;
+    } catch (erro) {
+        console.warn(`Dado local inválido (${chave}); usando valor padrão.`, erro);
+        return fallback;
+    }
+}
 let theme = localStorage.snakeTheme || 'Grama';
 if (!T[theme]) theme = 'Grama';
 let diff = localStorage.snakeDiff || 'Normal';
-let rank = JSON.parse(localStorage.snakeRank || '[]');
+if (!D[diff]) diff = 'Normal';
+let rank = lerDadoLocal('snakeRank', [], Array.isArray).filter(item => item && typeof item === 'object' && Number.isFinite(Number(item.score)));
 let name = localStorage.snakeName || '';
 let mapMode = localStorage.snakeMapMode || 'Classico';
+if (!MAPMODES.includes(mapMode)) mapMode = 'Classico';
 let skin = localStorage.snakeSkin || 'Solida';
 if (!SKIN_INFO[skin]) { skin = 'Solida'; localStorage.snakeSkin = skin; }
 
-let coins = parseInt(localStorage.snakeCoins || '0', 10) || 0;
-let totalXP = parseInt(localStorage.snakeXP || '0', 10) || 0;
-let ownedSkins = new Set(JSON.parse(localStorage.snakeOwnedSkins || '["Solida","Listrada"]'));
+let coins = Math.max(0, parseInt(localStorage.snakeCoins || '0', 10) || 0);
+let totalXP = Math.max(0, parseInt(localStorage.snakeXP || '0', 10) || 0);
+let ownedSkins = new Set(lerDadoLocal('snakeOwnedSkins', ['Solida', 'Listrada'], Array.isArray));
 [...ownedSkins].forEach(nSk => { if (!SKIN_INFO[nSk]) ownedSkins.delete(nSk); });
 let coinsThisRun = 0;
 
 function playerLevel() { return 1 + Math.floor(totalXP / 100); }
 function skinDesbloqueada(nomeSkin) {
     return ownedSkins.has(nomeSkin) || playerLevel() >= SKIN_INFO[nomeSkin].nivel;
+}
+
+const MISSION_DEFS = [
+    { id: 'first-harvest', title: 'Primeira colheita', group: 'FÁCIL', text: 'Coma 15 maçãs em qualquer partida oficial.', metric: 'apples', goal: 15, reward: 20 },
+    { id: 'three-runs', title: 'Aquecimento', group: 'FÁCIL', text: 'Finalize 3 partidas oficiais.', metric: 'runs', goal: 3, reward: 25 },
+    { id: 'steady-hands', title: 'Mãos firmes', group: 'FÁCIL', text: 'Alcance 100 pontos em uma partida.', metric: 'best', goal: 100, reward: 30, requires: ['first-harvest'] },
+    { id: 'fruit-route', title: 'Rota frutífera', group: 'INTERMEDIÁRIA', text: 'Coma 50 maçãs no total.', metric: 'apples', goal: 50, reward: 55, requires: ['first-harvest', 'three-runs'] },
+    { id: 'regular-pilot', title: 'Piloto constante', group: 'INTERMEDIÁRIA', text: 'Finalize 8 partidas oficiais.', metric: 'runs', goal: 8, reward: 60, requires: ['first-harvest', 'three-runs'] },
+    { id: 'nexus-record', title: 'Recorde NEXUS', group: 'DIFÍCIL', text: 'Alcance 300 pontos em uma partida.', metric: 'best', goal: 300, reward: 100, requires: ['fruit-route', 'regular-pilot'] }
+];
+const MISSION_DEFAULT = { apples: 0, runs: 0, best: 0, claimed: [] };
+let missionState = lerDadoLocal('snakeNexusMissions', MISSION_DEFAULT, v => v && typeof v === 'object') || { ...MISSION_DEFAULT };
+missionState = { ...MISSION_DEFAULT, ...missionState, claimed: Array.isArray(missionState.claimed) ? [...new Set(missionState.claimed)] : [], pendingReward: missionState.pendingReward || null };
+missionState.claimed = missionState.claimed.filter(id => MISSION_DEFS.some(m => m.id === id));
+['apples', 'runs', 'best'].forEach(k => { missionState[k] = Math.max(0, Math.floor(Number(missionState[k]) || 0)); });
+if (!missionState.pendingReward || !MISSION_DEFS.some(m => m.id === missionState.pendingReward.id) || !missionState.claimed.includes(missionState.pendingReward.id) || !Number.isFinite(Number(missionState.pendingReward.coinsAfter))) missionState.pendingReward = null;
+let missionSaveTimer = 0;
+function progressoMissao(m) { return Math.min(m.goal, Number(missionState[m.metric]) || 0); }
+function missaoCompleta(m) { return progressoMissao(m) >= m.goal; }
+function missaoDesbloqueada(m) { return !m.requires || m.requires.every(id => missionState.claimed.includes(id)); }
+function mesclarMissoes(remoto) {
+    if (!remoto || typeof remoto !== 'object') return;
+    ['apples', 'runs', 'best'].forEach(k => { missionState[k] = Math.max(Number(missionState[k]) || 0, Number(remoto[k]) || 0); });
+    missionState.claimed = [...new Set([...(missionState.claimed || []), ...(Array.isArray(remoto.claimed) ? remoto.claimed.filter(id => MISSION_DEFS.some(m => m.id === id)) : [])])];
+    salvarMissoes(false);
+}
+function salvarMissoes(syncConta = true) {
+    try { localStorage.setItem('snakeNexusMissions', JSON.stringify(missionState)); }
+    catch (erro) { console.warn('Não foi possível salvar missões localmente.', erro); }
+    atualizarResumoMissoes();
+    if (syncConta && usuarioLogado && sb) {
+        clearTimeout(missionSaveTimer);
+        missionSaveTimer = setTimeout(async () => {
+            try {
+                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_missions: missionState };
+                const { data, error } = await sb.auth.updateUser({ data: metadata });
+                if (error) console.warn('Sincronização das missões indisponível:', error.message);
+                else if (data && data.user) usuarioLogado = data.user;
+            } catch (erro) { console.warn('Sincronização das missões indisponível.', erro); }
+        }, 5000);
+    }
+}
+function registrarMetricaMissao(chave, valor) {
+    missionState[chave] = Math.max(Number(missionState[chave]) || 0, Number(valor) || 0);
+    salvarMissoes();
+    if (!$('missionPage').classList.contains('hide')) renderMissoes();
+}
+function renderMissoes() {
+    const list = $('missionList');
+    if (!list) return;
+    list.innerHTML = MISSION_DEFS.map(m => {
+        const desbloqueada = missaoDesbloqueada(m), completa = missaoCompleta(m), resgatada = missionState.claimed.includes(m.id);
+        const estado = !desbloqueada ? 'BLOQUEADA' : resgatada ? 'RECOMPENSA RESGATADA' : completa ? 'CONCLUÍDA · RESGATE DISPONÍVEL' : 'EM ANDAMENTO';
+        const progresso = progressoMissao(m), pct = Math.round(progresso / m.goal * 100);
+        return `<article class="nexus-mission-card ${!desbloqueada ? 'is-locked' : completa ? 'is-complete' : ''}"><span class="nexus-mission-group">${m.group}</span><span class="nexus-mission-state">${estado}</span><h3>${m.title}</h3><p>${desbloqueada ? m.text : 'Conclua e resgate as missões anteriores para desbloquear este objetivo.'}</p><div class="nexus-mission-track"><i style="width:${pct}%"></i></div><div class="nexus-mission-foot"><span>${progresso} / ${m.goal}</span><b>+${m.reward} ◈</b></div><button data-claim-mission="${m.id}" ${!desbloqueada || !completa || resgatada ? 'disabled' : ''}>${resgatada ? 'RESGATADA' : completa ? 'RESGATAR RECOMPENSA' : desbloqueada ? 'EM ANDAMENTO' : 'BLOQUEADA'}</button></article>`;
+    }).join('');
+    list.querySelectorAll('[data-claim-mission]').forEach(button => button.addEventListener('click', () => resgatarMissao(button.dataset.claimMission)));
+    atualizarResumoMissoes();
+}
+function atualizarResumoMissoes() {
+    const concluidas = missionState.claimed.length;
+    if ($('missionSummary')) $('missionSummary').textContent = `${concluidas} / ${MISSION_DEFS.length} recompensas resgatadas`;
+    if ($('homeMissionProgress')) $('homeMissionProgress').textContent = `${concluidas} / ${MISSION_DEFS.length}`;
+}
+function resgatarMissao(id) {
+    const m = MISSION_DEFS.find(item => item.id === id);
+    if (!m || missionState.claimed.includes(id) || !missaoDesbloqueada(m) || !missaoCompleta(m)) return;
+    /* Diário local em duas fases: recuperar uma interrupção sem repetir pagamento. */
+    missionState.claimed.push(id);
+    missionState.pendingReward = { id, coinsAfter: coins + m.reward };
+    try { localStorage.setItem('snakeNexusMissions', JSON.stringify(missionState)); }
+    catch (erro) { missionState.claimed = missionState.claimed.filter(value => value !== id); missionState.pendingReward = null; console.error('Não foi possível registrar a recompensa.', erro); return; }
+    coins = missionState.pendingReward.coinsAfter;
+    localStorage.snakeCoins = coins;
+    missionState.pendingReward = null;
+    salvarMissoes(); atualizarStatusJogador(); renderMissoes(); salvarProgresso();
+}
+function recuperarRecompensaMissaoPendente() {
+    const pendente = missionState.pendingReward;
+    if (!pendente) return;
+    coins = Math.max(coins, Number(pendente.coinsAfter) || coins);
+    localStorage.snakeCoins = coins;
+    missionState.pendingReward = null;
+    salvarMissoes(false);
 }
 
 let obstacles = new Set();
@@ -1757,103 +1869,135 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     }
 }
 
+/* Efeitos NEXUS recuperados da versão de referência, com limite de custo por quadro. */
+const nexusMotionEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const explosoesNexus = [];
+let pulsoComidaNexus = 0;
+let nexusParticleLastFrame = 0;
+let nexusParticulas = Array.from({ length: 18 }, () => ({
+    x: Math.random(), y: Math.random(), size: 0.7 + Math.random() * 1.2,
+    speed: 0.000025 + Math.random() * 0.00005, phase: Math.random() * Math.PI * 2
+}));
+
+function desenharAuraNexus(px, py, cell, i, agora) {
+    if (!nexusMotionEnabled || i > 3) return;
+    const raio = cell * (i === 0 ? 1.25 : 0.92) * (1 + Math.sin(agora / 210 + i) * 0.08);
+    const cx = px + cell / 2, cy = py + cell / 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = i === 0 ? 0.5 : 0.22;
+    const gradiente = ctx.createRadialGradient(cx, cy, cell * 0.08, cx, cy, raio);
+    gradiente.addColorStop(0, 'rgba(56,234,255,.48)');
+    gradiente.addColorStop(0.55, 'rgba(56,234,255,.2)');
+    gradiente.addColorStop(1, 'rgba(56,234,255,0)');
+    ctx.fillStyle = gradiente;
+    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
+
+function desenharCampoEletricoNexus(px, py, cell, i, agora) {
+    if (!nexusMotionEnabled || i > 2) return;
+    const cx = px + cell / 2, cy = py + cell / 2, fase = agora / 125 + i * 1.7;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.58;
+    ctx.lineCap = 'round';
+    for (let arco = 0; arco < 2; arco++) {
+        const ang = fase + arco * Math.PI, r = cell * 0.72;
+        const x1 = cx + Math.cos(ang) * r * 0.65, y1 = cy + Math.sin(ang) * r * 0.65;
+        const x2 = cx + Math.cos(ang + 1.05) * r, y2 = cy + Math.sin(ang + 1.05) * r;
+        ctx.strokeStyle = arco ? '#bc75ff' : '#38eaff';
+        ctx.lineWidth = Math.max(1, cell * 0.045);
+        ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 5;
+        ctx.beginPath(); ctx.moveTo(x1, y1);
+        ctx.lineTo((x1 + x2) / 2 + Math.sin(fase * 2 + arco) * cell * 0.12, (y1 + y2) / 2);
+        ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function ativarPulsoComidaNexus() {
+    if (nexusMotionEnabled) pulsoComidaNexus = performance.now();
+}
+
+function criarExplosaoNexus() {
+    if (!nexusMotionEnabled || !s.length) return;
+    explosoesNexus.push({
+        x: s[0].x, y: s[0].y, tempo: performance.now(),
+        particulas: Array.from({ length: 12 }, () => ({
+            angulo: Math.random() * Math.PI * 2,
+            velocidade: 0.6 + Math.random() * 1.4,
+            tamanho: 1.5 + Math.random() * 1.5,
+            cor: Math.random() < 0.5 ? '#38eaff' : '#bc75ff'
+        }))
+    });
+    if (explosoesNexus.length > 3) explosoesNexus.shift();
+}
+
+function criarOndasNexus() {
+    const atual = explosoesNexus[explosoesNexus.length - 1];
+    if (atual) atual.ondas = [{ tempo: performance.now(), cor: '#38eaff' }, { tempo: performance.now() + 65, cor: '#bc75ff' }];
+}
+
+function desenharPulsoComidaNexus(px, py, cell, agora) {
+    if (!pulsoComidaNexus || agora - pulsoComidaNexus >= 420) return;
+    const intensidade = 1 - (agora - pulsoComidaNexus) / 420;
+    const cx = px + cell / 2, cy = py + cell / 2, raio = cell * (1.2 + intensidade * 0.65);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = intensidade * 0.52;
+    const gradiente = ctx.createRadialGradient(cx, cy, cell * 0.1, cx, cy, raio);
+    gradiente.addColorStop(0, 'rgba(255,255,255,.72)');
+    gradiente.addColorStop(0.4, 'rgba(56,234,255,.52)');
+    gradiente.addColorStop(1, 'rgba(188,117,255,0)');
+    ctx.fillStyle = gradiente; ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+
+function desenharEfeitosNexus(area, cell, agora) {
+    if (!nexusMotionEnabled) return;
+    const delta = nexusParticleLastFrame ? Math.min(32, agora - nexusParticleLastFrame) : 16;
+    nexusParticleLastFrame = agora;
+    ctx.save();
+    for (const p of nexusParticulas) {
+        p.y -= p.speed * delta;
+        if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+        const alpha = 0.18 + (Math.sin(agora / 500 + p.phase) + 1) * 0.16;
+        ctx.globalAlpha = alpha; ctx.fillStyle = '#70eaff';
+        ctx.fillRect(area.x + p.x * area.size, area.y + p.y * area.size, p.size, p.size);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+    for (let e = explosoesNexus.length - 1; e >= 0; e--) {
+        const exp = explosoesNexus[e], progresso = (agora - exp.tempo) / 520;
+        if (progresso >= 1) { explosoesNexus.splice(e, 1); continue; }
+        const cx = area.x + (exp.x + 0.5) * cell, cy = area.y + (exp.y + 0.5) * cell;
+        for (const p of exp.particulas) {
+            const distancia = p.velocidade * cell * 2.8 * progresso;
+            ctx.globalAlpha = 1 - progresso; ctx.fillStyle = p.cor;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(p.angulo) * distancia, cy + Math.sin(p.angulo) * distancia, p.tamanho * (1 - progresso * 0.45), 0, Math.PI * 2); ctx.fill();
+        }
+        for (const onda of exp.ondas || []) {
+            const idade = agora - onda.tempo;
+            if (idade < 0 || idade >= 430) continue;
+            const t = idade / 430;
+            ctx.globalAlpha = (1 - t) * 0.55; ctx.strokeStyle = onda.cor; ctx.lineWidth = Math.max(1, cell * 0.09 * (1 - t));
+            ctx.beginPath(); ctx.arc(cx, cy, cell * (0.45 + t * 3.1), 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
 /* =========================================================
    APLICAR TEMA
 ========================================================= */
 function apply() {
-    const t = T[theme];
+    const t = T[theme] || T.Grama;
+    theme = T[theme] ? theme : 'Grama';
     document.documentElement.style.setProperty('--bg', col(t[0]));
     document.documentElement.style.setProperty('--c2', col(t[2]));
     document.documentElement.style.setProperty('--border', col(t[3]));
     document.documentElement.style.setProperty('--text', '#fff');
+    document.body.dataset.nexusTheme = theme;
     $('dh').textContent = diff;
 }
 apply();
-
-/* =========================================================
-   NEXUS — CONSTRUÇÃO DA CIDADE
-========================================================= */
-function construirCidadeNexus() {
-    const camadas = [
-        { classe: 'nexus-city-back', quantidade: 18 },
-        { classe: 'nexus-city-mid', quantidade: 14 },
-        { classe: 'nexus-city-front', quantidade: 10 }
-    ];
-
-    camadas.forEach(camada => {
-        const container = document.querySelector(
-            `#nexusCommand .${camada.classe}`
-        );
-
-        if (!container) return;
-
-        container.innerHTML = '';
-
-        for (let i = 0; i < camada.quantidade; i++) {
-            const predio = document.createElement('div');
-            predio.className = 'nexus-building';
-
-            const largura = 35 + Math.random() * 55;
-            const altura = 100 + Math.random() * 300;
-
-            predio.style.setProperty('--largura', `${largura}px`);
-            predio.style.setProperty('--altura', `${altura}px`);
-
-            container.appendChild(predio);
-        }
-    });
-}
-
-construirCidadeNexus();
-
-const cidadeNexus = document.querySelector('#nexusCommand .nexus-city');
-
-function atualizarConstrucaoCidadeNexus(progresso) {
-    cidadeNexus.style.clipPath = `inset(${100 - progresso}% 0 0 0)`;
-}
-
-function animarConstrucaoCidadeNexus() {
-    const inicio = performance.now();
-    const duracao = 7000;
-
-    function animar(agora) {
-        const tempo = ((agora - inicio) % duracao) / duracao;
-
-        let posicaoFeixe;
-
-        if (tempo < 0.5) {
-            posicaoFeixe = -30 + 140 * (tempo / 0.5);
-        } else if (tempo < 0.9) {
-            posicaoFeixe = 110 - 140 * ((tempo - 0.5) / 0.4);
-        } else {
-            posicaoFeixe = -30;
-        }
-
-        const alturaFeixe = 22;
-
-        let limite;
-
-        if (tempo < 0.5) {
-            limite = posicaoFeixe + alturaFeixe;
-        } else {
-            limite = posicaoFeixe;
-        }
-
-        const revelacao = Math.max(0, Math.min(100, limite));
-
-        atualizarConstrucaoCidadeNexus(revelacao);
-
-        requestAnimationFrame(animar);
-    }
-
-    requestAnimationFrame(animar);
-}
-
-
-console.log(
-    'Prédios NEXUS:',
-    document.querySelectorAll('#nexusCommand .nexus-building').length
-);
 
 function resize() {
     const r = cv.getBoundingClientRect();
@@ -2034,6 +2178,7 @@ function setDir(d) {
 }
 window.onkeydown = e => {
     const k = e.key.toLowerCase();
+    if (k === 'escape' && !$('notasAtualizacao').classList.contains('hide')) { showScreen('home'); return; }
     if (k === 'arrowup' || k === 'w') setDir(direcaoAtiva('UP'));
     if (k === 'arrowdown' || k === 's') setDir(direcaoAtiva('DOWN'));
     if (k === 'arrowleft' || k === 'a') setDir(direcaoAtiva('LEFT'));
@@ -2113,9 +2258,7 @@ function move() {
 
     const idxComida = foods.findIndex(f => celulasHead.some(c => c.x === f.x && c.y === f.y));
     if (idxComida !== -1) {
-        criarExplosaoNexus();
-        ativarPulsoComidaNexus();
-        criarOndasNexus();
+        if (!devAtivo() && !historiaAtiva) registrarMetricaMissao('apples', (missionState.apples || 0) + 1);
         const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
         score += devVal('valorMaca') ?? ptsBase;
         grow += devVal('crescimento') ?? ptsBase;
@@ -2124,21 +2267,22 @@ function move() {
         if (mapMode === 'Velocidade') velocidadeExtraApple = Math.min(velocidadeExtraApple + 0.3, 10);
         foods.splice(idxComida, 1);
         preencherMacas();
+        criarExplosaoNexus();
+        ativarPulsoComidaNexus();
+        criarOndasNexus();
         if (!rgbOn && score >= nextRgbScore) { rgbOn = true; spawnRgb(); nextRgbScore += 10; }
         if (historiaAtiva) historiaMacasComidas++;
-        console.log('História:', historiaAtiva, 'Maçãs:', historiaMacasComidas, 'Objetivo:', historiaObjetivo);
     }
 
     if (rgbOn && rgb && celulasHead.some(c => c.x === rgb.x && c.y === rgb.y)) {
-        criarExplosaoNexus();
-        ativarPulsoComidaNexus();
-
         const ptsBaseRgb = D[diff][1] * MULTIPLICADOR_MACA;
         const multRgb = devVal('multRgb') ?? 5;
         score += Math.round(multRgb * (devVal('valorMaca') ?? ptsBaseRgb));
         grow += Math.min(500, Math.round(multRgb * (devVal('crescimento') ?? ptsBaseRgb)));
         coinsThisRun += devVal('moedasRgb') ?? 4;
         color = C[Math.floor(Math.random() * C.length)];
+        criarExplosaoNexus();
+        ativarPulsoComidaNexus();
         rgbOn = false;
         rgb = null;
         if (foods.length) {
@@ -2146,6 +2290,7 @@ function move() {
             const novaPos = spawnUmaMaca();
             if (novaPos) foods[idxRealoca] = novaPos;
         }
+        criarOndasNexus();
     }
 
     if (grow > 0) grow--; else s.pop();
@@ -2434,400 +2579,8 @@ function desenharCosmos(area, cell) {
     }
 }
 
-function desenharAuraNexus(px, py, cell, i, agora) {
-    const cabeca = i === 0;
-    const pulso = 1 + Math.sin(agora / 180) * 0.12;
-    const raio = cell * (cabeca ? 1.35 : 1.15) * pulso;
-
-    const cx = px + cell / 2;
-    const cy = py + cell / 2;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-
-    const gradiente = ctx.createRadialGradient(
-        cx, cy, cell * 0.05,
-        cx, cy, raio
-    );
-
-    gradiente.addColorStop(
-        0,
-        cabeca ? 'rgba(56, 234, 255, 0.75)' : 'rgba(56, 234, 255, 0.65)'
-    );
-    gradiente.addColorStop(
-        0.45,
-        cabeca ? 'rgba(56, 234, 255, 0.50)' : 'rgba(56, 234, 255, 0.42)'
-    );
-    gradiente.addColorStop(1, 'rgba(56, 234, 255, 0)');
-
-    ctx.fillStyle = gradiente;
-    ctx.beginPath();
-    ctx.arc(cx, cy, raio, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-}
-
-
-function desenharPulsoComidaNexus(px, py, cell, agora) {
-    if (pulsoComidaNexus === 0) return;
-
-    const idade = agora - pulsoComidaNexus;
-    const duracao = 450;
-
-    if (idade >= duracao) return;
-
-    const intensidade = 1 - idade / duracao;
-    const raio = cell * (1.8 + intensidade * 0.8);
-    const cx = px + cell / 2;
-    const cy = py + cell / 2;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = intensidade;
-
-    const gradiente = ctx.createRadialGradient(
-        cx, cy, cell * 0.1,
-        cx, cy, raio
-    );
-
-    gradiente.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-    gradiente.addColorStop(0.35, 'rgba(56, 234, 255, 0.7)');
-    gradiente.addColorStop(1, 'rgba(188, 117, 255, 0)');
-
-    ctx.fillStyle = gradiente;
-    ctx.beginPath();
-    ctx.arc(cx, cy, raio, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-}
-
-
-function desenharClarãoDimensionalNexus(area, agora) {
-    if (pulsoComidaNexus === 0) return;
-
-    const idade = agora - pulsoComidaNexus;
-    const duracao = 250;
-
-    if (idade >= duracao) return;
-
-    const intensidade = 1 - idade / duracao;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = intensidade * 0.08;
-
-    const gradiente = ctx.createRadialGradient(
-        area.x + area.size / 2,
-        area.y + area.size / 2,
-        0,
-        area.x + area.size / 2,
-        area.y + area.size / 2,
-        area.size * 0.75
-    );
-
-    gradiente.addColorStop(0, '#38eaff');
-    gradiente.addColorStop(0.55, '#bc75ff');
-    gradiente.addColorStop(1, 'rgba(188, 117, 255, 0)');
-
-    ctx.fillStyle = gradiente;
-    ctx.fillRect(area.x, area.y, area.size, area.size);
-
-    ctx.restore();
-}
-
-
-function desenharCampoEletricoNexus(px, py, cell, i, agora) {
-    const cx = px + cell / 2;
-    const cy = py + cell / 2;
-    const fase = agora / 110 + i * 1.7;
-    const raio = cell * 0.85;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    for (let arco = 0; arco < 2; arco++) {
-        const angulo = fase + arco * Math.PI;
-        const distancia = raio * (0.7 + Math.sin(fase + arco) * 0.2);
-
-        const x1 = cx + Math.cos(angulo) * distancia;
-        const y1 = cy + Math.sin(angulo) * distancia;
-        const x2 = cx + Math.cos(angulo + 1.1) * raio;
-        const y2 = cy + Math.sin(angulo + 1.1) * raio;
-
-        const variacao = Math.sin(fase * 2.3 + arco * 4 + i) * 0.25;
-
-        ctx.globalAlpha = 0.45 + (Math.sin(fase * 1.8 + arco * 2) + 1) * 0.25;
-        ctx.strokeStyle = arco === 0 ? '#38eaff' : '#bc75ff';
-        ctx.shadowColor = ctx.strokeStyle;
-        ctx.shadowBlur = 12 + Math.sin(fase * 2) * 6;
-        ctx.lineWidth = Math.max(1, cell * (0.045 + Math.abs(variacao) * 0.04));
-
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-
-        for (let p = 1; p < 4; p++) {
-            const t = p / 4;
-            const x = x1 + (x2 - x1) * t;
-            const y = y1 + (y2 - y1) * t;
-            const desvio = Math.sin(fase * 2 + p * 3 + arco * 2 + i) * cell * (0.12 + Math.abs(variacao) * 0.25);
-
-            ctx.lineTo(
-                x + Math.cos(angulo + Math.PI / 2) * desvio,
-                y + Math.sin(angulo + Math.PI / 2) * desvio
-            );
-        }
-
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-    }
-
-    ctx.restore();
-}
-
-
-
-function desenharEscudoNexus(area, cell, segmentos, agora) {
-    if (!segmentos || segmentos.length === 0) return;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    const pulso = 0.5 + (Math.sin(agora / 240) + 1) * 0.25;
-
-    ctx.globalAlpha = pulso;
-    ctx.strokeStyle = '#38eaff';
-    ctx.shadowColor = '#38eaff';
-    ctx.shadowBlur = 18;
-    ctx.lineWidth = Math.max(2, cell * 0.12);
-
-    ctx.beginPath();
-
-    segmentos.forEach((p, i) => {
-        const x = area.x + (p.x + 0.5) * cell;
-        const y = area.y + (p.y + 0.5) * cell;
-
-        if (i === 0) {
-            ctx.moveTo(x, y);
-        } else {
-            ctx.lineTo(x, y);
-        }
-    });
-
-    ctx.stroke();
-
-    ctx.globalAlpha = pulso * 0.65;
-    ctx.strokeStyle = '#bc75ff';
-    ctx.shadowColor = '#bc75ff';
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = Math.max(1, cell * 0.05);
-
-    ctx.stroke();
-    ctx.restore();
-}
-
-
-function desenharPulsoNexus(area, cell, segmentos, agora) {
-    if (!segmentos || segmentos.length < 2) return;
-
-    const posicao = (agora / 90) % (segmentos.length + 8) - 4;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-
-    for (let i = 0; i < segmentos.length - 1; i++) {
-        const distancia = Math.abs(i - posicao);
-
-        if (distancia > 3) continue;
-
-        const a = segmentos[i];
-        const b = segmentos[i + 1];
-        const brilho = 1 - distancia / 3;
-
-        ctx.globalAlpha = brilho * 0.9;
-        ctx.strokeStyle = i % 2 === 0 ? '#38eaff' : '#bc75ff';
-        ctx.shadowColor = ctx.strokeStyle;
-        ctx.shadowBlur = 20;
-        ctx.lineWidth = Math.max(2, cell * 0.22 * brilho);
-
-        ctx.beginPath();
-        ctx.moveTo(
-            area.x + (a.x + 0.5) * cell,
-            area.y + (a.y + 0.5) * cell
-        );
-        ctx.lineTo(
-            area.x + (b.x + 0.5) * cell,
-            area.y + (b.y + 0.5) * cell
-        );
-        ctx.stroke();
-    }
-
-    ctx.restore();
-}
-
-
-const explosoesNexus = [];
-
-let pulsoComidaNexus = 0;
-
-function ativarPulsoComidaNexus() {
-    pulsoComidaNexus = performance.now();
-}
-
-
-function criarExplosaoNexus() {
-    explosoesNexus.push({
-        x: s[0].x,
-        y: s[0].y,
-        tempo: performance.now(),
-        particulas: Array.from({ length: 18 }, () => ({
-            angulo: Math.random() * Math.PI * 2,
-            velocidade: 0.5 + Math.random() * 2,
-            tamanho: 2 + Math.random() * 3,
-            cor: Math.random() < 0.5 ? '#38eaff' : '#bc75ff'
-        }))
-    });
-}
-
-
-function criarOndasNexus() {
-    const agora = performance.now();
-
-    explosoesNexus.forEach(explosao => {
-        if (!explosao.ondasCriadas) {
-            explosao.ondasCriadas = true;
-            explosao.ondas = [
-                { tempo: agora, cor: '#38eaff' },
-                { tempo: agora + 70, cor: '#bc75ff' }
-            ];
-        }
-    });
-}
-
-
-
-function desenharDistorcaoNexus(area, cell, agora) {
-    const pontos = 48;
-
-    for (const explosao of explosoesNexus) {
-        const idade = agora - explosao.tempo;
-        const duracao = 800;
-
-        if (idade < 0 || idade >= duracao) continue;
-
-        const progresso = idade / duracao;
-        const expansao = 1 - progresso;
-
-        const raioBase = cell * (0.8 + progresso * 4.2);
-        const cx = area.x + (explosao.x + 0.5) * cell;
-        const cy = area.y + (explosao.y + 0.5) * cell;
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = expansao;
-
-        // Borda irregular da ruptura
-        ctx.beginPath();
-
-        for (let i = 0; i <= pontos; i++) {
-            const angulo = (i / pontos) * Math.PI * 2;
-
-            const irregularidade =
-                Math.sin(angulo * 7 + idade * 0.018) * 0.16 +
-                Math.sin(angulo * 13 - idade * 0.025) * 0.08;
-
-            const raio = raioBase * (1 + irregularidade);
-            const x = cx + Math.cos(angulo) * raio;
-            const y = cy + Math.sin(angulo) * raio;
-
-            if (i === 0) {
-                ctx.moveTo(x, y);
-            } else {
-                ctx.lineTo(x, y);
-            }
-        }
-
-        ctx.closePath();
-
-        ctx.strokeStyle = '#38eaff';
-        ctx.shadowColor = '#38eaff';
-        ctx.shadowBlur = 24;
-        ctx.lineWidth = Math.max(1, cell * 0.09 * expansao);
-        ctx.stroke();
-
-        // Brilho dimensional roxo
-        ctx.strokeStyle = '#bc75ff';
-        ctx.shadowColor = '#bc75ff';
-        ctx.shadowBlur = 18;
-        ctx.globalAlpha = expansao * 0.75;
-        ctx.lineWidth = Math.max(1, cell * 0.045 * expansao);
-        ctx.stroke();
-
-        // Pequenas rachaduras saindo da borda
-        ctx.shadowBlur = 12;
-        ctx.lineWidth = Math.max(1, cell * 0.055 * expansao);
-
-        for (let i = 0; i < 8; i++) {
-            const angulo = (i / 8) * Math.PI * 2 +
-                Math.sin(idade * 0.006 + i) * 0.12;
-
-            const inicio = raioBase * 0.82;
-            const fim = raioBase * (
-                1.15 + Math.sin(i * 4 + idade * 0.015) * 0.18
-            );
-
-            const meio = (inicio + fim) / 2;
-
-            ctx.strokeStyle = i % 2 === 0 ? '#38eaff' : '#bc75ff';
-
-            ctx.beginPath();
-            ctx.moveTo(
-                cx + Math.cos(angulo) * inicio,
-                cy + Math.sin(angulo) * inicio
-            );
-
-            ctx.lineTo(
-                cx + Math.cos(angulo + 0.12) * meio,
-                cy + Math.sin(angulo + 0.12) * meio
-            );
-
-            ctx.lineTo(
-                cx + Math.cos(angulo - 0.08) * fim,
-                cy + Math.sin(angulo - 0.08) * fim
-            );
-
-            ctx.stroke();
-        }
-
-        ctx.restore();
-    }
-}
-
-const nexusParticulas = [];
-
-function iniciarParticulasNexus() {
-    nexusParticulas.length = 0;
-
-    for (let i = 0; i < 45; i++) {
-        nexusParticulas.push({
-            x: Math.random(),
-            y: Math.random(),
-            tamanho: 1 + Math.random() * 2,
-            velocidade: 0.00004 + Math.random() * 0.00012,
-            fase: Math.random() * Math.PI * 2
-        });
-    }
-}
-
-iniciarParticulasNexus();
-
 function draw() {
+    const agoraDesenho = performance.now();
     const r = cv.getBoundingClientRect();
     const t = T[theme];
     const area = getMapArea();
@@ -2871,13 +2624,13 @@ function draw() {
         });
     }
 
-    foods.forEach(f => { desenharMaca(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, performance.now()); });
+    foods.forEach(f => { desenharMaca(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, agoraDesenho); });
 
     if (rgbOn && rgb) {
-        desenharMaca(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, performance.now(), false, (performance.now() / 6) % 360);
+        desenharMaca(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, agoraDesenho, false, (agoraDesenho / 6) % 360);
     }
 
-    const LIMITE_DETALHE = 9999;
+    const LIMITE_DETALHE = 20;
     s.forEach((p, i) => {
         const src = (i === 0) ? prevS[0] : prevS[i - 1];
         let gx = p.x, gy = p.y;
@@ -2891,11 +2644,13 @@ function draw() {
         const px = area.x + gx * cell;
         const py = area.y + gy * cell;
         const celulaDesenho = cell * escalaAtual();
-        desenharAuraNexus(px, py, celulaDesenho, i, performance.now());
-        desenharPulsoComidaNexus(px, py, celulaDesenho, performance.now());
-        desenharCampoEletricoNexus(px, py, celulaDesenho, i, performance.now());
         ctx.save();
         desenharSegmento(px, py, celulaDesenho, i, s.length, ctx, i > LIMITE_DETALHE);
+        if (i < 4) {
+            desenharAuraNexus(px, py, celulaDesenho, i, agoraDesenho);
+            desenharCampoEletricoNexus(px, py, celulaDesenho, i, agoraDesenho);
+        }
+        if (i === 0) desenharPulsoComidaNexus(px, py, celulaDesenho, agoraDesenho);
         ctx.restore();
         if (i === 0) {
             ctx.fillStyle = '#111';
@@ -2904,208 +2659,37 @@ function draw() {
             ctx.fillRect(px + celulaDesenho * 0.65, py + celulaDesenho * 0.25, olho, olho);
         }
     });
-
-    
-const agoraCampo = performance.now();
-
-ctx.save();
-ctx.globalCompositeOperation = 'lighter';
-ctx.lineCap = 'round';
-ctx.lineJoin = 'round';
-
-for (let i = 1; i < s.length; i++) {
-    const a = s[i - 1];
-    const b = s[i];
-
-    const ax = area.x + (a.x + 0.5) * cell;
-    const ay = area.y + (a.y + 0.5) * cell;
-    const bx = area.x + (b.x + 0.5) * cell;
-    const by = area.y + (b.y + 0.5) * cell;
-
-    const fase = agoraCampo / 65 + i * 2.4;
-
-    if (Math.sin(fase) < 0.15) continue;
-
-    const meioX = (ax + bx) / 2;
-    const meioY = (ay + by) / 2;
-    const desvio = Math.sin(fase * 2.7) * cell * 0.55;
-
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = i % 2 === 0 ? '#38eaff' : '#bc75ff';
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 22;
-    ctx.lineWidth = Math.max(2, cell * 0.14);
-
-    ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(meioX + desvio, meioY - desvio);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-}
-
-ctx.restore();
-
-
-ctx.save();
-
-for (const p of nexusParticulas) {
-    p.y -= p.velocidade * 60;
-
-    if (p.y < 0) {
-        p.y = 1;
-        p.x = Math.random();
-    }
-
-    const px = area.x + p.x * area.size;
-    const py = area.y + p.y * area.size;
-    const pulsar = 0.5 + (Math.sin(performance.now() / 400 + p.fase) + 1) * 0.25;
-
-    ctx.globalAlpha = pulsar;
-    ctx.fillStyle = '#38eaff';
-    ctx.shadowColor = '#38eaff';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(px, py, p.tamanho, 0, Math.PI * 2);
-    ctx.fill();
-}
-
-ctx.restore();
-
-
-const agoraExplosao = performance.now();
-
-ctx.save();
-ctx.globalCompositeOperation = 'lighter';
-
-for (let e = explosoesNexus.length - 1; e >= 0; e--) {
-    const explosao = explosoesNexus[e];
-    const idade = agoraExplosao - explosao.tempo;
-    const duracao = 500;
-    const progresso = idade / duracao;
-
-    if (progresso >= 1) {
-        explosoesNexus.splice(e, 1);
-        continue;
-    }
-
-    const cx = area.x + (explosao.x + 0.5) * cell;
-    const cy = area.y + (explosao.y + 0.5) * cell;
-
-    for (const p of explosao.particulas) {
-        const distancia = p.velocidade * cell * 3 * progresso;
-        const px = cx + Math.cos(p.angulo) * distancia;
-        const py = cy + Math.sin(p.angulo) * distancia;
-
-        ctx.globalAlpha = 1 - progresso;
-        ctx.fillStyle = p.cor;
-        ctx.shadowColor = p.cor;
-        ctx.shadowBlur = 12;
-
-        ctx.beginPath();
-        ctx.arc(px, py, p.tamanho * (1 - progresso * 0.5), 0, Math.PI * 2);
-        ctx.fill();
-    }
-}
-
-ctx.restore();
-
-const agoraOndas = performance.now();
-
-ctx.save();
-ctx.globalCompositeOperation = 'lighter';
-
-for (const explosao of explosoesNexus) {
-    if (!explosao.ondas) continue;
-
-    const cx = area.x + (explosao.x + 0.5) * cell;
-    const cy = area.y + (explosao.y + 0.5) * cell;
-
-    for (const onda of explosao.ondas) {
-        const idade = agoraOndas - onda.tempo;
-
-        if (idade < 0 || idade >= 450) continue;
-
-        const progresso = idade / 450;
-        const raio = cell * (0.5 + progresso * 4);
-
-        ctx.globalAlpha = (1 - progresso) * 0.65;
-        ctx.strokeStyle = onda.cor;
-        ctx.shadowColor = onda.cor;
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = Math.max(1, cell * 0.12 * (1 - progresso));
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, raio, 0, Math.PI * 2);
-        ctx.stroke();
-    }
-}
-
-ctx.restore();
-
-    desenharClarãoDimensionalNexus(area, performance.now());
-    desenharDistorcaoNexus(area, cell, performance.now());
+    desenharEfeitosNexus(area, cell, agoraDesenho);
     if (historiaAtiva) desenharInimigosHistoria(area, cell);
-    
 }
-
 
 function hud() {
     $('score').textContent = score;
-
-    if (mapMode === 'Tempo') {
-        $('time').textContent = Math.max(0, Math.ceil(LIMITE_TEMPO_MODO - gameTime)) + 's';
-    } else {
-        $('time').textContent = Math.floor(gameTime) + 's';
-    }
-
+    if (mapMode === 'Tempo') $('time').textContent = Math.max(0, Math.ceil(LIMITE_TEMPO_MODO - gameTime)) + 's';
+    else $('time').textContent = Math.floor(gameTime) + 's';
     $('lvl').textContent = 'Nível ' + level;
-
-    const objetivoHUD = $('historiaObjetivoHUD');
-    const textoObjetivoHUD = $('historiaObjetivoTexto');
-
-    if (objetivoHUD && textoObjetivoHUD) {
-        if (historiaAtiva && historiaObjetivo) {
-            objetivoHUD.classList.remove('hide');
-
-            const objetivo = historiaObjetivo;
-
-            if (objetivo.tipo === 'macas') {
-                textoObjetivoHUD.textContent =
-                    `${Math.min(historiaMacasComidas, objetivo.valor)}/${objetivo.valor} maçãs`;
-            } else if (objetivo.tipo === 'pontos') {
-                textoObjetivoHUD.textContent =
-                    `${Math.min(score, objetivo.valor)}/${objetivo.valor} pontos`;
-            } else if (objetivo.tipo === 'tempo') {
-                textoObjetivoHUD.textContent =
-                    `${Math.min(Math.floor(gameTime), objetivo.valor)}/${objetivo.valor}s`;
-            } else if (objetivo.tipo === 'macasEmTempo') {
-                textoObjetivoHUD.textContent =
-                    `${Math.min(historiaMacasComidas, objetivo.macas)}/${objetivo.macas} maçãs · ${Math.max(0, Math.ceil(objetivo.tempo - gameTime))}s`;
-            } else {
-                textoObjetivoHUD.textContent = 'Consulte a missão';
-            }
-        } else {
-            objetivoHUD.classList.add('hide');
-        }
-    }
-
     if (mapMode === 'Caos' && gameTime < mensagemEventoAte) {
         $('toastEvento').textContent = mensagemEvento;
         $('toastEvento').classList.remove('hide');
     } else {
         $('toastEvento').classList.add('hide');
     }
-
     const label = document.querySelector('#wrap label');
-
-    if (label) {
-        label.textContent = `MAPA ${mapSize}×${mapSize} · ${MAPMODE_LABEL[mapMode]}${devAtivo() ? ' · 🛠 DEV' : ''}`;
-    }
+    if (label) label.textContent = `MAPA ${mapSize}×${mapSize} · ${MAPMODE_LABEL[mapMode]}${devAtivo() ? ' · 🛠 DEV' : ''}`;
 }
 
-
+let nexusFpsFrames = 0;
+let nexusFpsStartedAt = 0;
 function loop(now) {
     if (!run) return;
+    nexusFpsFrames++;
+    if (!nexusFpsStartedAt) nexusFpsStartedAt = now;
+    if (now - nexusFpsStartedAt >= 500) {
+        const fpsEl = $('nexusFPSValor');
+        if (fpsEl) fpsEl.textContent = Math.round(nexusFpsFrames * 1000 / (now - nexusFpsStartedAt));
+        nexusFpsFrames = 0;
+        nexusFpsStartedAt = now;
+    }
     if (!paused) {
         gameTime = (now - start - totalPaused) / 1000;
         if (gameTime < 0) gameTime = 0;
@@ -3127,45 +2711,116 @@ function loop(now) {
             const tamanhoEsperado = Math.max(MAPA_MINIMO, mapaInicialAtual - reducoes * 2);
             if (tamanhoEsperado < mapSize) shrinkMap();
         }
-                if (historiaAtiva) {
-            console.log(
-                'Verificação:',
-                historiaMacasComidas,
-                '/',
-                historiaObjetivo?.valor,
-                'run:',
-                run
-            );
-            verificarObjetivoHistoria();
-        }
-
+        if (historiaAtiva) verificarObjetivoHistoria();
         hud();
         draw();
     }
-
     requestAnimationFrame(loop);
 }
 
-const TELAS = ['home', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'devPanel'];
+const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'devPanel'];
+let nexusLogoRaf = null;
+let nexusLogoLastFrame = 0;
+function desenharLogoNexus(tempo = 0) {
+    const canvas = $('nexusLogo');
+    if (!canvas || $('home').classList.contains('hide')) { nexusLogoRaf = null; return; }
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && tempo - nexusLogoLastFrame < 32 && nexusLogoLastFrame !== 0) {
+        nexusLogoRaf = requestAnimationFrame(desenharLogoNexus); return;
+    }
+    nexusLogoLastFrame = tempo;
+    const ctxLogo = canvas.getContext('2d');
+    if (!ctxLogo) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 160;
+    if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+        canvas.width = size * dpr; canvas.height = size * dpr;
+    }
+    ctxLogo.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxLogo.clearRect(0, 0, size, size);
+    const cx = 80, cy = 78, pulse = 0.5 + Math.sin(tempo / 950) * 0.5;
+    const glow = ctxLogo.createRadialGradient(cx, cy, 12, cx, cy, 70);
+    glow.addColorStop(0, 'rgba(37,190,255,.15)'); glow.addColorStop(1, 'rgba(37,190,255,0)');
+    ctxLogo.fillStyle = glow; ctxLogo.fillRect(0, 0, size, size);
+    ctxLogo.save(); ctxLogo.translate(cx, cy); ctxLogo.rotate(tempo / 7000);
+    ctxLogo.strokeStyle = `rgba(91,222,255,${0.24 + pulse * 0.16})`; ctxLogo.lineWidth = 1;
+    ctxLogo.setLineDash([4, 7]); ctxLogo.beginPath(); ctxLogo.ellipse(0, 0, 60, 23, 0.34, 0, Math.PI * 2); ctxLogo.stroke();
+    ctxLogo.restore();
+    ctxLogo.strokeStyle = 'rgba(88,219,255,.78)'; ctxLogo.lineWidth = 1.2;
+    ctxLogo.beginPath(); ctxLogo.ellipse(cx, cy, 48, 31, -0.55, 0, Math.PI * 2); ctxLogo.stroke();
+    ctxLogo.strokeStyle = `rgba(116,239,255,${0.45 + pulse * 0.35})`; ctxLogo.lineWidth = 1.7;
+    ctxLogo.beginPath(); ctxLogo.arc(cx, cy, 38, -Math.PI * .72, Math.PI * .83); ctxLogo.stroke();
+    ctxLogo.shadowColor = '#61dcff'; ctxLogo.shadowBlur = 15;
+    ctxLogo.fillStyle = '#e7fbff'; ctxLogo.font = '700 51px "Space Grotesk", sans-serif';
+    ctxLogo.textAlign = 'center'; ctxLogo.textBaseline = 'middle'; ctxLogo.fillText('N', cx, cy + 1);
+    ctxLogo.shadowBlur = 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { nexusLogoRaf = null; return; }
+    nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
+}
 function showScreen(id) {
-    TELAS.forEach(s => $(s).classList.add('hide'));
-    $(id).classList.remove('hide');
-
-    if (id === 'historiaNiveis') {
-        document.documentElement.style.setProperty('--bg', '#050b20');
-        document.documentElement.style.setProperty('--border', '#38eaff');
-        document.documentElement.style.setProperty('--c2', '#bc75ff');
+    TELAS.forEach(s => { const el = $(s); if (el) el.classList.add('hide'); });
+    const alvo = $(id);
+    if (!alvo) { console.error(`Tela não encontrada: ${id}`); return; }
+    alvo.classList.remove('hide');
+    if (id === 'home') {
+        if (nexusLogoRaf !== null) cancelAnimationFrame(nexusLogoRaf);
+        nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
+        atualizarStatusJogador();
+    } else if (id === 'missionPage') {
+        renderMissoes();
+    } else if (id === 'themesPage') {
+        draftTheme = theme; renderTemas();
+    } else if (id === 'difficultyPage') {
+        draftDiff = diff; renderDificuldades();
+    } else if (id === 'modesPage') {
+        draftMode = mapMode; renderModos();
+    } else if (id === 'playerProfile') {
+        atualizarStatusJogador();
+    } else if (nexusLogoRaf !== null) {
+        cancelAnimationFrame(nexusLogoRaf); nexusLogoRaf = null;
     }
 }
+const mediaParallaxReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+let parallaxRaf = 0;
+document.addEventListener('pointermove', evento => {
+    const intro = $('nexusIntro');
+    const introVisivel = intro && !intro.classList.contains('nexus-intro-out');
+    const centralVisivel = !$('home').classList.contains('hide');
+    if (mediaParallaxReduzido.matches || ehMobile || (!centralVisivel && !introVisivel) || parallaxRaf) return;
+    const x = ((evento.clientX / innerWidth) - 0.5) * 2;
+    const y = ((evento.clientY / innerHeight) - 0.5) * 2;
+    parallaxRaf = requestAnimationFrame(() => {
+        document.documentElement.style.setProperty('--pointer-x', `${(x * 5).toFixed(2)}%`);
+        document.documentElement.style.setProperty('--pointer-y', `${(y * 4).toFixed(2)}%`);
+        document.documentElement.style.setProperty('--pointer-tilt-x', `${(x * .25).toFixed(3)}deg`);
+        document.documentElement.style.setProperty('--pointer-tilt-y', `${(y * -.22).toFixed(3)}deg`);
+        if (introVisivel) {
+            document.documentElement.style.setProperty('--intro-pointer-x', `${(x * 14).toFixed(1)}px`);
+            document.documentElement.style.setProperty('--intro-pointer-y', `${(y * 11).toFixed(1)}px`);
+        }
+        parallaxRaf = 0;
+    });
+}, { passive: true });
 function atualizarStatusJogador() {
     if ($('homeCoins')) $('homeCoins').textContent = coins;
     if ($('homeLevel')) $('homeLevel').textContent = playerLevel();
+    const progresso = $('homeStoryProgress');
+    if (progresso) {
+        const concluidas = Array.isArray(historiaProgresso.completos) ? historiaProgresso.completos.length : 0;
+        progresso.textContent = concluidas ? `${concluidas} / 20 FASES CONCLUÍDAS` : 'JORNADA DISPONÍVEL';
+    }
+    const apelido = (nickDaConta || name || localStorage.snakeName || 'JOGADOR').trim() || 'JOGADOR';
+    const skinNome = SKIN_INFO[skin] && SKIN_INFO[skin].nome || skin;
+    const temaNome = THEME_LABEL[theme] || theme;
+    [['homeNick', apelido], ['profileNickPage', apelido], ['profileLevel', playerLevel()], ['profileLevelPage', playerLevel()], ['profileXP', totalXP], ['profileXPPage', `${totalXP} XP`], ['profileCoins', coins], ['profileCoinsPage', coins], ['profileSkin', skinNome], ['profileSkinPage', skinNome], ['profileTheme', temaNome], ['profileThemePage', temaNome], ['settingThemeLabel', temaNome], ['settingDifficultyLabel', diff], ['settingModeLabel', MAPMODE_LABEL[mapMode]], ['settingsThemeValue', temaNome], ['settingsDifficultyValue', diff], ['settingsModeValue', MAPMODE_LABEL[mapMode]], ['homeConfigSummary', `${temaNome} · ${diff} · ${MAPMODE_LABEL[mapMode]}`]].forEach(([id, value]) => { if ($(id)) $(id).textContent = value; });
+    atualizarResumoMissoes();
 }
 
 function startRound() {
     reset();
     run = false;
     paused = false;
+    nexusFpsFrames = 0;
+    nexusFpsStartedAt = 0;
     const appEl = document.querySelector('.app');
     if (appEl) appEl.classList.add('semHeader');
     showScreen('game');
@@ -3242,6 +2897,10 @@ function end() {
         totalXP += score;
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
+        if (!historiaAtiva) {
+            registrarMetricaMissao('runs', (missionState.runs || 0) + 1);
+            registrarMetricaMissao('best', Math.max(missionState.best || 0, score));
+        }
     }
 
     if (historiaAtiva) {
@@ -3347,45 +3006,45 @@ function togglePause() {
    avanço de fases é salvo à parte).
 ========================================================= */
 const HISTORIA_NIVEIS = [
-    { id: 1, nome: 'O Despertar', tema: 'Grama', dificuldade: 'Normal', modo: 'Classico', mapa: 40, velocidade: 0.9, objetivo: { tipo: 'macas', valor: 10 },
+    { id: 1, nome: 'O Despertar', tema: 'Grama', dificuldade: 'Normal', modo: 'Classico', mapa: 55, velocidade: 0.9, objetivo: { tipo: 'macas', valor: 10 },
         historia: 'A cobrinha acorda sozinha num campo verde. Seu ninho sumiu numa tempestade cósmica na noite passada — só resta um brilho fraco no horizonte, apontando o caminho.' },
-    { id: 2, nome: 'Sinais na Floresta', tema: 'Floresta', dificuldade: 'Normal', modo: 'Classico', mapa: 35, velocidade: 0.95, objetivo: { tipo: 'tempo', valor: 20 },
+    { id: 2, nome: 'Sinais na Floresta', tema: 'Floresta', dificuldade: 'Normal', modo: 'Classico', mapa: 60, velocidade: 0.95, objetivo: { tipo: 'tempo', valor: 20 },
         historia: 'Entre as árvores altas, rastros estranhos cruzam o chão. Algo — ou alguém — passou por ali recentemente, na mesma direção do brilho.' },
-    { id: 3, nome: 'Dunas Sem Fim', tema: 'Deserto', dificuldade: 'Normal', modo: 'SemParede', mapa: 30, velocidade: 1.0, objetivo: { tipo: 'tempo', valor: 25 },
+    { id: 3, nome: 'Dunas Sem Fim', tema: 'Deserto', dificuldade: 'Normal', modo: 'SemParede', mapa: 85, velocidade: 1.0, objetivo: { tipo: 'tempo', valor: 25 },
         historia: 'O calor do deserto é sufocante e a areia engole os passos rápido demais. Resistir aqui é o primeiro verdadeiro teste da jornada.' },
-    { id: 4, nome: 'Ecos do Mar', tema: 'Oceano', dificuldade: 'Normal', modo: 'Classico', mapa: 35, velocidade: 1.0, objetivo: { tipo: 'macasEmTempo', macas: 8, tempo: 20 },
+    { id: 4, nome: 'Ecos do Mar', tema: 'Oceano', dificuldade: 'Normal', modo: 'Classico', mapa: 70, velocidade: 1.0, objetivo: { tipo: 'macasEmTempo', macas: 8, tempo: 20 },
         historia: 'A costa aparece de repente. Nas ondas, ecoa um som familiar — parecido com uma canção que a cobrinha jura já ter ouvido em casa. Precisa se apressar antes da maré subir.' },
-    { id: 5, nome: 'Frio Cortante', tema: 'Gelo', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 30, velocidade: 1.05, objetivo: { tipo: 'pontos', valor: 36 },
+    { id: 5, nome: 'Frio Cortante', tema: 'Gelo', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 65, velocidade: 1.05, objetivo: { tipo: 'pontos', valor: 36 },
         historia: 'Um campo gelado se estende até onde a vista alcança. O brilho no horizonte pulsa mais forte aqui — está cada vez mais perto.' },
-    { id: 6, nome: 'Sob o Pôr do Sol', tema: 'PorDoSol', dificuldade: 'Normal', modo: 'Classico', mapa: 25, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 16 },
+    { id: 6, nome: 'Sob o Pôr do Sol', tema: 'PorDoSol', dificuldade: 'Normal', modo: 'Classico', mapa: 70, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 16 },
         historia: 'O céu incendeia em laranja e rosa. Por um instante, a cobrinha para só para admirar — e sente falta de casa mais do que nunca.' },
-    { id: 7, nome: 'Trilhas de Menta', tema: 'Menta', dificuldade: 'Normal', modo: 'Infinito', mapa: 30, velocidade: 1.05, objetivo: { tipo: 'tempo', valor: 30 },
+    { id: 7, nome: 'Trilhas de Menta', tema: 'Menta', dificuldade: 'Normal', modo: 'Infinito', mapa: 60, velocidade: 1.05, objetivo: { tipo: 'tempo', valor: 30 },
         historia: 'Um vale de folhas verde-claras, quieto demais. O silêncio pesa, mas a cobrinha segue em frente — parar agora não é opção.' },
-    { id: 8, nome: 'Vinhas Antigas', tema: 'Vinho', dificuldade: 'Insano', modo: 'Classico', mapa: 25, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 10, tempo: 18 },
+    { id: 8, nome: 'Vinhas Antigas', tema: 'Vinho', dificuldade: 'Insano', modo: 'Classico', mapa: 75, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 10, tempo: 18 },
         historia: 'Ruínas cobertas de vinhas escuras escondem passagens antigas. Alguém morou por aqui, há muito tempo — talvez outros viajantes como ela, e nem todos tiveram sorte.' },
-    { id: 9, nome: 'Veios de Cobre', tema: 'Cobre', dificuldade: 'Normal', modo: 'Espelho', mapa: 35, velocidade: 1.0, inimigos: 1, objetivo: { tipo: 'macas', valor: 16 },
+    { id: 9, nome: 'Veios de Cobre', tema: 'Cobre', dificuldade: 'Normal', modo: 'Espelho', mapa: 65, velocidade: 1.0, inimigos: 1, objetivo: { tipo: 'macas', valor: 16 },
         historia: 'O chão brilha com veios metálicos avermelhados. E dessa vez a cobrinha não está sozinha — algo rastejando também busca essas terras, e não parece nada amigável.' },
-    { id: 10, nome: 'A Sombra da Ametista', tema: 'Ametista', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 25, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 18 },
+    { id: 10, nome: 'A Sombra da Ametista', tema: 'Ametista', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 55, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 18 },
         historia: 'Cristais roxos gigantes bloqueiam a passagem, e uma cobra sombria surge das rachaduras, caçando. Sobreviver aqui é sobre fugir, não lutar — está na metade do caminho.' },
-    { id: 11, nome: 'Campos de Esmeralda', tema: 'Esmeralda', dificuldade: 'Normal', modo: 'Classico', mapa: 25, velocidade: 1.0, objetivo: { tipo: 'pontos', valor: 85 },
+    { id: 11, nome: 'Campos de Esmeralda', tema: 'Esmeralda', dificuldade: 'Normal', modo: 'Classico', mapa: 85, velocidade: 1.0, objetivo: { tipo: 'pontos', valor: 85 },
         historia: 'Depois do perigo, um respiro: campos verdes brilhantes e calmos. A cobrinha recupera o fôlego antes do próximo desafio.' },
-    { id: 12, nome: 'Circuitos Quebrados', tema: 'Cyberpunk', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 25, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 12, tempo: 22 },
+    { id: 12, nome: 'Circuitos Quebrados', tema: 'Cyberpunk', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 65, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 12, tempo: 22 },
         historia: 'Estruturas neon abandonadas formam um labirinto de obstáculos. Algo aqui parece ter sido construído — e destruído — por outra criatura em fuga, igual a ela.' },
-    { id: 13, nome: 'Silêncio Monocromo', tema: 'Monocromo', dificuldade: 'Insano', modo: 'Classico', mapa: 30, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 20 },
+    { id: 13, nome: 'Silêncio Monocromo', tema: 'Monocromo', dificuldade: 'Insano', modo: 'Classico', mapa: 75, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 20 },
         historia: 'Um mundo sem cor, cinza do chão ao céu — e uma sombra sem rosto que se move entre os tons de cinza, quase invisível até estar perto demais.' },
-    { id: 14, nome: 'O Rio de Lava', tema: 'Lava', dificuldade: 'Insano', modo: 'Classico', mapa: 25, velocidade: 1.25, objetivo: { tipo: 'pontos', valor: 100 },
+    { id: 14, nome: 'O Rio de Lava', tema: 'Lava', dificuldade: 'Insano', modo: 'Classico', mapa: 60, velocidade: 1.25, objetivo: { tipo: 'pontos', valor: 100 },
         historia: 'O calor aqui é o mais intenso da jornada inteira. Um único deslize seria fatal — mas o brilho está tão próximo que já dá pra sentir seu calor diferente.' },
-    { id: 15, nome: 'Fronteira Sem Fim', tema: 'Galaxia', dificuldade: 'Insano', modo: 'SemParede', mapa: 22, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'macas', valor: 20 },
+    { id: 15, nome: 'Fronteira Sem Fim', tema: 'Galaxia', dificuldade: 'Insano', modo: 'SemParede', mapa: 90, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'macas', valor: 20 },
         historia: 'O espaço aqui se dobra sobre si mesmo — sair por um lado do mundo faz reaparecer do outro. Pior: a cobrinha não é a única coisa que atravessa essas dobras.' },
-    { id: 16, nome: 'Luzes de Neon', tema: 'Neon', dificuldade: 'Insano', modo: 'Espelho', mapa: 25, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'tempo', valor: 18 },
+    { id: 16, nome: 'Luzes de Neon', tema: 'Neon', dificuldade: 'Insano', modo: 'Espelho', mapa: 65, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'tempo', valor: 18 },
         historia: 'Uma cidade de luzes vazia, brilhante e rápida demais — e duas sombras rápidas que conhecem cada beco melhor do que ela.' },
-    { id: 17, nome: 'A Fúria da Terra Ardente', tema: 'Lava', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 25, velocidade: 1.3, objetivo: { tipo: 'macasEmTempo', macas: 14, tempo: 22 },
+    { id: 17, nome: 'A Fúria da Terra Ardente', tema: 'Lava', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 60, velocidade: 1.3, objetivo: { tipo: 'macasEmTempo', macas: 14, tempo: 22 },
         historia: 'Rochas incandescentes bloqueiam quase todo o caminho, e o chão treme sem aviso. É a terra mais hostil até agora — mas também a mais próxima do fim da jornada.' },
-    { id: 18, nome: 'Antes da Tempestade', tema: 'Dark', dificuldade: 'Insano', modo: 'Caos', mapa: 25, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'tempo', valor: 22 },
+    { id: 18, nome: 'Antes da Tempestade', tema: 'Dark', dificuldade: 'Insano', modo: 'Caos', mapa: 75, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'tempo', valor: 22 },
         historia: 'O céu escurece de repente. É a mesma tempestade de quando tudo começou — só que dessa vez, duas sombras vieram junto, e a cobrinha vai atravessá-la de volta.' },
-    { id: 19, nome: 'Ecos do Passado', tema: 'Monocromo', dificuldade: 'Insano', modo: 'Gigante', mapa: 25, velocidade: 1.15, objetivo: { tipo: 'macasEmTempo', macas: 15, tempo: 10 },
+    { id: 19, nome: 'Ecos do Passado', tema: 'Monocromo', dificuldade: 'Insano', modo: 'Gigante', mapa: 85, velocidade: 1.15, objetivo: { tipo: 'macasEmTempo', macas: 15, tempo: 10 },
         historia: 'Um horizonte sem cor, como uma lembrança antiga e quase esquecida — e por algum motivo, tudo aqui parece maior do que deveria. A cobrinha reconhece esse lugar: foi aqui que a jornada realmente começou, há muito tempo.' },
-    { id: 20, nome: 'O Caminho de Volta', tema: 'Cosmos', dificuldade: 'Insano', modo: 'Classico', mapa: 25, velocidade: 1.35, inimigos: 2, objetivo: { tipo: 'pontos', valor: 150 },
+    { id: 20, nome: 'O Caminho de Volta', tema: 'Cosmos', dificuldade: 'Insano', modo: 'Classico', mapa: 80, velocidade: 1.35, inimigos: 2, objetivo: { tipo: 'pontos', valor: 150 },
         historia: 'O brilho finalmente revela sua origem: um ninho girando devagar entre as estrelas, esperando. Duas últimas sombras tentam impedir a passagem — essa é a última terra antes de casa. Vai com tudo!' }
 ];
 
@@ -3402,9 +3061,15 @@ let overlayModoHistoria = null;
 let historiaProgresso = (() => {
     try {
         const salvo = JSON.parse(localStorage.snakeHistoriaProgresso || '{}');
+        const completos = Array.isArray(salvo.completos)
+            ? [...new Set(salvo.completos.filter(id => Number.isInteger(id) && id >= 1 && id <= HISTORIA_NIVEIS.length))]
+            : [];
+        const desbloqueado = Number.isInteger(salvo.desbloqueado)
+            ? Math.min(HISTORIA_NIVEIS.length + 1, Math.max(1, salvo.desbloqueado))
+            : 1;
         return {
-            desbloqueado: salvo.desbloqueado || 1,
-            completos: Array.isArray(salvo.completos) ? salvo.completos : []
+            desbloqueado,
+            completos
         };
     } catch { return { desbloqueado: 1, completos: [] }; }
 })();
@@ -3562,37 +3227,7 @@ function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas) {
     overlayModoHistoria = { sucesso, nivelId: nivel.id };
 }
 
-function resetarHistoria() {
-    const confirmar = confirm(
-        'Tem certeza que deseja resetar o Modo História?\n\n' +
-        'Todas as fases concluídas e desbloqueadas voltarão ao início.\n' +
-        'Suas moedas, XP e skins serão mantidos.'
-    );
-
-    if (!confirmar) return;
-
-    historiaProgresso = {
-        desbloqueado: 1,
-        completos: []
-    };
-
-    localStorage.snakeHistoriaProgresso = JSON.stringify(historiaProgresso);
-
-    historiaAtiva = false;
-    historiaNivelAtual = null;
-    historiaObjetivo = null;
-    historiaMacasComidas = 0;
-
-    renderHistoriaNiveis();
-    showScreen('historiaNiveis');
-
-    alert('Modo História resetado! Você pode recomeçar pela fase 1.');
-}
-
 function renderHistoriaNiveis() {
-    document.documentElement.style.setProperty('--bg', '#050b20');
-    document.documentElement.style.setProperty('--border', '#38eaff');
-    document.documentElement.style.setProperty('--c2', '#bc75ff');
     $('historiaNiveisLista').innerHTML = HISTORIA_NIVEIS.map(nivel => {
         const desbloqueado = nivel.id <= historiaProgresso.desbloqueado || (devAtivo() && devConfig.desbloquearFases);
         const completo = historiaProgresso.completos.includes(nivel.id);
@@ -3613,13 +3248,27 @@ function renderHistoriaNiveis() {
     $('historiaProgressoTexto').textContent = `${historiaProgresso.completos.length} / ${total} fases concluídas`;
 }
 
+function resetarHistoria() {
+    const confirmou = window.confirm(
+        'Quer mesmo recomeçar o Modo História?\n\n' +
+        'As fases concluídas e desbloqueadas voltarão ao início. Moedas, XP e skins serão mantidos.'
+    );
+    if (!confirmou) return;
+    historiaProgresso = { desbloqueado: 1, completos: [] };
+    localStorage.snakeHistoriaProgresso = JSON.stringify(historiaProgresso);
+    historiaAtiva = false;
+    historiaNivelAtual = null;
+    historiaObjetivo = null;
+    historiaMacasComidas = 0;
+    overlayModoHistoria = null;
+    renderHistoriaNiveis();
+    showScreen('historiaNiveis');
+}
+
 let historiaCutsceneRaf = null;
 let historiaTypewriterTimer = null;
 
- function abrirCutsceneHistoria(id){
-    document.documentElement.style.setProperty('--bg', '#050b20');
-    document.documentElement.style.setProperty('--border', '#38eaff');
-    document.documentElement.style.setProperty('--c2', '#bc75ff');
+function abrirCutsceneHistoria(id) {
     const nivel = HISTORIA_NIVEIS[id - 1];
     if (!nivel) { renderHistoriaNiveis(); showScreen('historiaNiveis'); return; }
     historiaNivelAtual = id;
@@ -3654,202 +3303,64 @@ function iniciarTypewriterCutscene(texto) {
    canvas — fundo com as cores do tema da fase, o brilho-guia
    pulsando, a cobrinha andando em loop e, se a fase tiver
    cobras inimigas, sombras vermelhas perseguindo por trás. */
-
-/* Animação NEXUS da cutscene */
 function animarCutsceneHistoria(nivel) {
     const cnv = $('historiaCutsceneCanvas');
     if (!cnv) return;
-
     const g = cnv.getContext('2d');
-    const w = cnv.width;
-    const h = cnv.height;
+    const w = cnv.width, h = cnv.height;
     const cores = T[nivel.tema] || T.Grama;
-
     function frame() {
-        if ($('historiaCutscene').classList.contains('hide')) {
-            historiaCutsceneRaf = null;
-            return;
+        if ($('historiaCutscene').classList.contains('hide')) { historiaCutsceneRaf = null; return; }
+        const t = Date.now();
+        const fundo = g.createLinearGradient(0, 0, w, h);
+        fundo.addColorStop(0, col(cores[0]));
+        fundo.addColorStop(1, col(cores[1]));
+        g.fillStyle = fundo;
+        g.fillRect(0, 0, w, h);
+        for (let e = 0; e < 10; e++) {
+            const ex = (e * 53) % w;
+            const ey = (e * 29) % h;
+            const tit = Math.sin(t / 400 + e * 2) * 0.5 + 0.5;
+            g.fillStyle = `rgba(255,255,255,${0.08 + tit * 0.1})`;
+            g.fillRect(ex, ey, 2, 2);
         }
-
-        const t = performance.now();
+        const pulso = Math.sin(t / 400) * 0.5 + 0.5;
+        g.fillStyle = `rgba(255, 230, 150, ${0.35 + pulso * 0.4})`;
+        g.beginPath();
+        g.arc(w - 26, 24, 12 + pulso * 4, 0, Math.PI * 2);
+        g.fill();
         const progresso = (t / 3200) % 1;
         const cx = 24 + progresso * (w - 70);
         const cy = h - 28 + Math.sin(t / 220) * 4;
-        const pulso = 0.5 + Math.sin(t / 300) * 0.5;
-
-        // Fundo dimensional
-        const fundo = g.createLinearGradient(0, 0, w, h);
-        fundo.addColorStop(0, '#050b20');
-        fundo.addColorStop(0.5, col(cores[0]));
-        fundo.addColorStop(1, '#100725');
-
-        g.fillStyle = fundo;
-        g.fillRect(0, 0, w, h);
-
-        // Grade holográfica
-        g.save();
-        g.strokeStyle = 'rgba(56,234,255,0.12)';
-        g.lineWidth = 0.5;
-
-        for (let x = 0; x < w; x += 20) {
-            g.beginPath();
-            g.moveTo(x, 0);
-            g.lineTo(x, h);
-            g.stroke();
-        }
-
-        for (let y = 0; y < h; y += 20) {
-            g.beginPath();
-            g.moveTo(0, y);
-            g.lineTo(w, y);
-            g.stroke();
-        }
-        g.restore();
-
-        
-        // Identificação holográfica do modo da missão
-        const modoNomes = {
-            Classico: 'MODO CLASSICO',
-            SemParede: 'DOBRA DIMENSIONAL',
-            Obstaculos: 'ZONA DE PERIGO',
-            Infinito: 'ESPAÇO INFINITO',
-            Espelho: 'DIMENSÃO ESPELHADA',
-            Caos: 'INSTABILIDADE TOTAL',
-            Gigante: 'DIMENSÃO GIGANTE',
-            Velocidade: 'VELOCIDADE EXTREMA',
-            Tempo: 'CONTRA O TEMPO'
-        };
-
-        g.save();
-        g.font = 'bold 9px monospace';
-        g.textAlign = 'left';
-        g.textBaseline = 'top';
-        g.fillStyle = '#38eaff';
-        g.shadowColor = '#38eaff';
-        g.shadowBlur = 8;
-        g.fillText(modoNomes[nivel.modo] || 'MISSÃO NEXUS', 8, 7);
-        g.restore();
-
-
-        // Partículas de energia
-        for (let i = 0; i < 18; i++) {
-            const px = (i * 47 + t * (0.015 + (i % 3) * 0.008)) % w;
-            const py = (i * 23 + Math.sin(t / 500 + i) * 9) % h;
-            const brilho = 0.3 + (Math.sin(t / 250 + i) + 1) * 0.3;
-
-            g.save();
-            g.globalAlpha = brilho;
-            g.fillStyle = i % 3 === 0 ? '#bc75ff' : '#38eaff';
-            g.shadowColor = g.fillStyle;
-            g.shadowBlur = 7;
-            g.fillRect(px, py, 2, 2);
-            g.restore();
-        }
-
-        // Rastro energético da cobra
-        g.save();
-        const rastro = g.createLinearGradient(cx - 65, 0, cx + 5, 0);
-        rastro.addColorStop(0, 'rgba(56,234,255,0)');
-        rastro.addColorStop(1, 'rgba(56,234,255,0.65)');
-
-        g.strokeStyle = rastro;
-        g.lineWidth = 5;
-        g.shadowColor = '#38eaff';
-        g.shadowBlur = 12;
-        g.beginPath();
-        g.moveTo(Math.max(0, cx - 65), cy + 4);
-        g.lineTo(cx - 5, cy + 4);
-        g.stroke();
-        g.restore();
-
-        // Orbe dimensional
-        const ox = w - 28;
-        const oy = 24;
-        const raio = 8 + pulso * 3;
-
-        g.save();
-        g.translate(ox, oy);
-        g.rotate(t / 900);
-
-        g.strokeStyle = '#bc75ff';
-        g.lineWidth = 1.5;
-        g.shadowColor = '#bc75ff';
-        g.shadowBlur = 12;
-        g.beginPath();
-        g.ellipse(0, 0, raio + 5, raio * 0.48, 0, 0, Math.PI * 2);
-        g.stroke();
-
-        g.strokeStyle = '#38eaff';
-        g.beginPath();
-        g.ellipse(0, 0, raio + 5, raio * 0.48, Math.PI / 2, 0, Math.PI * 2);
-        g.stroke();
-
-        const orbe = g.createRadialGradient(-3, -3, 1, 0, 0, raio);
-        orbe.addColorStop(0, '#ffffff');
-        orbe.addColorStop(0.35, '#38eaff');
-        orbe.addColorStop(1, '#6655ff');
-
-        g.fillStyle = orbe;
-        g.beginPath();
-        g.arc(0, 0, raio, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-
-        // Inimigos dimensionais
         if (nivel.inimigos) {
             for (let k = 0; k < nivel.inimigos; k++) {
                 const ex = cx - 22 - k * 16;
-                const ey = cy + 3 + Math.sin(t / 180 + k) * 2;
-
-                g.save();
-                g.globalAlpha = 0.75;
-                g.fillStyle = '#ff365d';
-                g.shadowColor = '#ff1744';
-                g.shadowBlur = 10;
-                g.beginPath();
-                g.arc(ex, ey, 5, 0, Math.PI * 2);
-                g.fill();
-                g.restore();
+                g.fillStyle = 'rgba(255,90,126,.72)';
+                g.beginPath(); g.arc(ex, cy + 3 + Math.sin(t / 220 - k) * 2, 5, 0, Math.PI * 2); g.fill();
             }
         }
-
-        // Cobra de energia NEXUS
-        g.save();
-        g.translate(cx, cy);
-        g.rotate(Math.sin(t / 220) * 0.08);
-
-        // Núcleo externo
-        g.shadowColor = '#38eaff';
-        g.shadowBlur = 18;
-        g.fillStyle = '#38eaff';
-        g.beginPath();
-        g.roundRect(-11, -9, 22, 18, 7);
-        g.fill();
-
-        // Núcleo interno
-        g.shadowBlur = 4;
-        g.fillStyle = '#e9ffff';
-        g.beginPath();
-        g.roundRect(-7, -6, 14, 12, 4);
-        g.fill();
-
-        // Olhos
-        g.shadowBlur = 0;
-        g.fillStyle = '#071426';
-        g.beginPath();
-        g.arc(3, -2.5, 1.5, 0, Math.PI * 2);
-        g.arc(3, 2.5, 1.5, 0, Math.PI * 2);
-        g.fill();
-
+        /* Cobra vetorial segmentada da cutscene, desenhada no próprio canvas. */
+        const corpo = g.createLinearGradient(cx - 58, cy - 8, cx + 5, cy + 6);
+        corpo.addColorStop(0, col(cores[2])); corpo.addColorStop(1, col(cores[3]));
+        g.save(); g.shadowColor = col(cores[3]); g.shadowBlur = 8;
+        for (let i = 5; i >= 1; i--) {
+            const sx = cx - i * 10, sy = cy + Math.sin(t / 220 - i * .48) * 4;
+            const raio = 5.5 - i * .28;
+            g.fillStyle = corpo; g.beginPath(); g.arc(sx, sy, raio, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = 'rgba(226,255,255,.45)'; g.lineWidth = 1; g.stroke();
+        }
+        const headY = cy + Math.sin(t / 220) * 4;
+        g.fillStyle = corpo; g.beginPath(); g.arc(cx + 1, headY, 7, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(235,255,255,.8)'; g.lineWidth = 1.2; g.stroke();
+        g.shadowBlur = 0; g.fillStyle = '#07121d';
+        g.beginPath(); g.arc(cx + 4, headY - 2.5, 1.1, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 4, headY + 2, 1.1, 0, Math.PI * 2); g.fill();
         g.restore();
-
         historiaCutsceneRaf = requestAnimationFrame(frame);
     }
-
     if (historiaCutsceneRaf) cancelAnimationFrame(historiaCutsceneRaf);
     historiaCutsceneRaf = requestAnimationFrame(frame);
 }
-
 
 function renderDificuldadeHistoria() {
     const cont = $('historiaCutsceneDificuldade');
@@ -3873,7 +3384,7 @@ function iniciarNivelHistoria() {
     historiaObjetivo = nivel.objetivo;
     historiaMacasComidas = 0;
     historiaVelocidadeMult = nivel.velocidade || 1;
-    historiaMapaInicial = 24 + Math.floor(Math.random() * 11);
+    historiaMapaInicial = nivel.mapa || MAPA_INICIAL;
     theme = nivel.tema;
     diff = historiaDificuldadeEscolhida || nivel.dificuldade;
     mapMode = nivel.modo;
@@ -3891,7 +3402,6 @@ function abrirSelecaoHistoria() {
     showScreen('historiaNiveis');
 }
 
-
 function sairHistoriaParaHome() {
     historiaAtiva = false;
     historiaInimigos = [];
@@ -3903,20 +3413,7 @@ function sairHistoriaParaHome() {
     renderTemas();
     renderDificuldades();
     renderModos();
-
-    const nexusCommand = document.getElementById('nexusCommand');
-
-    if (nexusCommand) {
-    document.querySelector('.app')?.classList.remove('nexus-returning');
-    nexusCommand.hidden = false;
-
-    requestAnimationFrame(() => {
-        cidadeNexus.style.clipPath = 'inset(100% 0 0 0)';
-        animarConstrucaoCidadeNexus();
-    });
-} else {
     home();
-}
 }
 
 ligarBotaoHistoriaInicial();
@@ -4149,27 +3646,6 @@ function sairDoModoDev() {
 })();
 
 $('play').onclick = begin;
-const nexusCommandPlay = document.getElementById('nexusCommandPlay');
-if (nexusCommandPlay) {
-    nexusCommandPlay.onclick = () => {
-        const appEl = document.querySelector('.app');
-        if (appEl) appEl.style.display = '';
-        document.body.classList.remove('nexus-aberto');
-        document.getElementById('nexusCommand').hidden = true;
-        home();
-    };
-}
-const backToNexus = document.getElementById('backToNexus');
-
-if (backToNexus) {
-    backToNexus.onclick = () => {
-        const nexusCommand = document.getElementById('nexusCommand');
-        if (!nexusCommand) return;
-
-        document.querySelector('.app')?.classList.add('nexus-returning');
-        nexusCommand.hidden = false;
-    };
-}
 $('rank').onclick = showRank;
 $('back').onclick = home;
 $('menu').onclick = () => { if (run) togglePause(); else home(); };
@@ -4186,8 +3662,7 @@ $('cont').onclick = () => {
                 if (proximoId <= HISTORIA_NIVEIS.length) abrirCutsceneHistoria(proximoId);
                 else { historiaAtiva = false; mostrarEpilogoHistoria(); }
             } else {
-                historiaNivelAtual = infoOH.nivelId;
-                iniciarNivelHistoria();
+                abrirCutsceneHistoria(infoOH.nivelId);
             }
         } else {
             resetOverlayParaPausa();
@@ -4223,56 +3698,10 @@ $('tomenu').onclick = () => {
 };
 document.querySelectorAll('.voltarMenu').forEach(btn => { btn.onclick = home; });
 
-
-
-const nexusNotesSlot = $('nexusNotesSlot');
-const nexusNotes = $('notasAtualizacao');
 const elAbrirNotas = $('abrirNotas');
-
-if (nexusNotesSlot && nexusNotes) {
-    nexusNotesSlot.appendChild(nexusNotes);
-
-    const notasFechadas =
-        localStorage.getItem('nexusNotasFechadas') === 'true';
-
-    nexusNotes.classList.remove('aberta', 'fechada');
-    nexusNotes.classList.add(notasFechadas ? 'fechada' : 'aberta');
-    nexusNotes.style.display = notasFechadas ? 'none' : 'block';
-
-    if (elAbrirNotas) {
-        elAbrirNotas.hidden = false;
-        elAbrirNotas.textContent = notasFechadas
-            ? '⊕ ATUALIZAÇÕES'
-            : '⊖ FECHAR ATUALIZAÇÕES';
-
-        elAbrirNotas.onclick = () => {
-            const fechadas = nexusNotes.style.display === 'none';
-
-            nexusNotes.style.display = fechadas ? 'block' : 'none';
-            nexusNotes.classList.toggle('fechada', !fechadas);
-            nexusNotes.classList.toggle('aberta', fechadas);
-
-            elAbrirNotas.textContent = fechadas
-                ? '⊖ FECHAR ATUALIZAÇÕES'
-                : '⊕ ATUALIZAÇÕES';
-
-            localStorage.setItem('nexusNotasFechadas', String(!fechadas));
-        };
-    }
-}
-
-const nexusCommandStory = $('nexusCommandStory');
-if (nexusCommandStory) nexusCommandStory.onclick = () => {
-    const appEl = document.querySelector('.app');
-    if (appEl) appEl.style.display = '';
-    document.body.classList.remove('nexus-aberto');
-
-    const nexusCommand = $('nexusCommand');
-    if (nexusCommand) nexusCommand.hidden = true;
-
-    renderHistoriaNiveis();
-    showScreen('historiaNiveis');
-};
+if (elAbrirNotas) elAbrirNotas.onclick = () => showScreen('notasAtualizacao');
+const elFecharNotas = $('fecharNotas');
+if (elFecharNotas) elFecharNotas.onclick = () => showScreen('home');
 const elAlternarPrevia = $('alternarPrevia');
 if (elAlternarPrevia) elAlternarPrevia.onclick = () => {
     const ligada = document.body.classList.toggle('previaLigada');
@@ -4282,6 +3711,23 @@ if (elAlternarPrevia) elAlternarPrevia.onclick = () => {
 
 function ligarBotao(id, acao) { const el = document.getElementById(id); if (el) el.onclick = acao; }
 ligarBotao('openLogin', () => $('modalLogin').classList.remove('hide'));
+ligarBotao('openProfile', () => showScreen('playerProfile'));
+ligarBotao('openSettings', () => showScreen('settingsPage'));
+ligarBotao('openMissions', () => showScreen('missionPage'));
+ligarBotao('goThemes', () => showScreen('themesPage'));
+ligarBotao('goDifficulty', () => showScreen('difficultyPage'));
+ligarBotao('goModes', () => showScreen('modesPage'));
+ligarBotao('settingsGoThemes', () => showScreen('themesPage'));
+ligarBotao('settingsGoDifficulty', () => showScreen('difficultyPage'));
+ligarBotao('settingsGoModes', () => showScreen('modesPage'));
+ligarBotao('profileSkins', () => showScreen('menuSkins'));
+ligarBotao('profileRank', showRank);
+document.querySelectorAll('[data-home]').forEach(btn => btn.addEventListener('click', home));
+document.querySelectorAll('[data-settings]').forEach(btn => btn.addEventListener('click', () => showScreen('settingsPage')));
+ligarBotao('themeConfirm', confirmarTema); ligarBotao('difficultyConfirm', confirmarDificuldade); ligarBotao('modeConfirm', confirmarModo);
+ligarBotao('themeCancel', () => showScreen('settingsPage'));
+ligarBotao('difficultyCancel', () => showScreen('settingsPage'));
+ligarBotao('modeCancel', () => showScreen('settingsPage'));
 ligarBotao('fecharLogin', () => { $('modalLogin').classList.add('hide'); const msg = $('loginMensagem'); if (msg) msg.classList.add('hide'); });
 ligarBotao('btnGoogle', () => entrarComProvider('google'));
 ligarBotao('btnFacebook', () => entrarComProvider('facebook'));
@@ -4294,37 +3740,47 @@ if (inputNickEscolha) inputNickEscolha.addEventListener('keydown', e => { if (e.
 
 $('name').oninput = e => { localStorage.snakeName = e.target.value; nickAlterado(); atualizarUIAuth(); };
 
+let draftTheme = theme, draftDiff = diff, draftMode = mapMode;
+const MODE_DESCRIPTIONS = {
+    Classico: 'Arena tradicional: colete maçãs e evite as paredes e o próprio corpo.',
+    SemParede: 'Atravesse as bordas e reapareça do lado oposto; o corpo continua sendo perigo.',
+    Infinito: 'A arena não encolhe. Sobreviva, colete maçãs e acumule pontos.',
+    Velocidade: 'Cada maçã aumenta o ritmo. Reaja rápido conforme a arena acelera.',
+    Tempo: 'Faça o máximo de pontos antes que o cronômetro termine.',
+    Obstaculos: 'Desvie dos blocos distribuídos pelo mapa além das paredes e do corpo.',
+    Caos: 'Eventos temporários mudam as condições durante a rodada.',
+    Espelho: 'Os comandos são invertidos; planeje cada curva com cuidado.',
+    Gigante: 'A cobra ocupa o dobro da largura. Espaço e curvas exigem mais atenção.'
+};
+function atualizarPreviaTema() {
+    const t = draftTheme, cores = T[t];
+    const preview = $('themePreview');
+    if (!preview || !cores) return;
+    preview.innerHTML = `<div class="nexus-theme-board" style="--preview-bg:${col(cores[0])};--preview-cell:${col(cores[1])};--preview-accent:${col(cores[3])}"><i></i><i></i><i></i><b></b></div><div><small>PRÉVIA DO AMBIENTE</small><strong>${THEME_LABEL[t] || t}</strong><span>Corpo, arena e destaque adaptados ao tema selecionado.</span></div>`;
+}
 function renderTemas() {
-    const lista = Object.keys(T);
-    $('listaTemas').innerHTML = lista.map(t => {
-        const cores = T[t];
-        const ativo = (t === theme);
-        const corPrincipal = col(cores[1]), corSecundaria = col(cores[2]);
-        return `<div class="temaSwatch ${ativo ? 'ativa' : ''}" data-tema="${t}" style="background: linear-gradient(135deg, ${corPrincipal}, ${corSecundaria});"><span>${t}</span></div>`;
+    const el = $('listaTemas'); if (!el) return;
+    el.innerHTML = Object.keys(T).map(t => {
+        const c = T[t], ativo = t === draftTheme;
+        return `<button class="nexus-theme-card ${ativo ? 'selected' : ''}" data-tema="${t}" aria-pressed="${ativo}"><span class="nexus-theme-swatches" style="--s1:${col(c[0])};--s2:${col(c[1])};--s3:${col(c[2])};--s4:${col(c[3])}"><i></i><i></i><i></i><i></i></span><b>${THEME_LABEL[t] || t}</b><small>${ativo ? 'PRÉVIA SELECIONADA' : 'VISUALIZAR'}</small></button>`;
     }).join('');
-    $('listaTemas').querySelectorAll('[data-tema]').forEach(el => {
-        el.onclick = () => { theme = el.dataset.tema; localStorage.snakeTheme = theme; apply(); renderTemas(); salvarProgresso(); };
-    });
+    el.querySelectorAll('[data-tema]').forEach(btn => btn.addEventListener('click', () => { draftTheme = btn.dataset.tema; renderTemas(); atualizarPreviaTema(); }));
+    atualizarPreviaTema();
 }
 function renderDificuldades() {
-    const lista = Object.keys(D);
-    $('listaDificuldades').innerHTML = lista.map(d => {
-        const ativo = (d === diff) ? 'ativo' : '';
-        return `<button class="opcaoLista ${ativo}" data-diff="${d}">${d}</button>`;
-    }).join('');
-    $('listaDificuldades').querySelectorAll('[data-diff]').forEach(btn => {
-        btn.onclick = () => { diff = btn.dataset.diff; localStorage.snakeDiff = diff; apply(); renderDificuldades(); salvarProgresso(); };
-    });
+    const el = $('listaDificuldades'); if (!el) return;
+    const copy = { Normal: 'Ritmo equilibrado para aprender o mapa e construir pontuação.', Insano: 'Ritmo acelerado e maior pontuação por maçã. Requer reflexos mais rápidos.' };
+    el.innerHTML = Object.keys(D).map(d => `<button class="nexus-difficulty-card ${d === draftDiff ? 'selected' : ''}" data-diff="${d}" aria-pressed="${d === draftDiff}"><span>${d === 'Normal' ? '01' : '02'}</span><b>${d}</b><p>${copy[d]}</p><small>BASE ${D[d][0]} · ${D[d][1]} PONTO${D[d][1] === 1 ? '' : 'S'} POR MAÇÃ</small></button>`).join('');
+    el.querySelectorAll('[data-diff]').forEach(btn => btn.addEventListener('click', () => { draftDiff = btn.dataset.diff; renderDificuldades(); }));
 }
 function renderModos() {
-    $('listaModos').innerHTML = MAPMODES.map(m => {
-        const ativo = (m === mapMode) ? 'ativo' : '';
-        return `<button class="opcaoLista ${ativo}" data-modo="${m}">${MAPMODE_LABEL[m]}</button>`;
-    }).join('');
-    $('listaModos').querySelectorAll('[data-modo]').forEach(btn => {
-        btn.onclick = () => { mapMode = btn.dataset.modo; localStorage.snakeMapMode = mapMode; apply(); renderModos(); salvarProgresso(); };
-    });
+    const el = $('listaModos'); if (!el) return;
+    el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : 'REGRAS DO MODO'}</small></button>`).join('');
+    el.querySelectorAll('[data-modo]').forEach(btn => btn.addEventListener('click', () => { draftMode = btn.dataset.modo; renderModos(); }));
 }
+function confirmarTema() { theme = draftTheme; localStorage.snakeTheme = theme; apply(); atualizarStatusJogador(); renderTemas(); salvarProgresso(); showScreen('home'); }
+function confirmarDificuldade() { diff = draftDiff; localStorage.snakeDiff = diff; atualizarStatusJogador(); renderDificuldades(); salvarProgresso(); showScreen('home'); }
+function confirmarModo() { mapMode = draftMode; localStorage.snakeMapMode = mapMode; atualizarStatusJogador(); renderModos(); salvarProgresso(); showScreen('home'); }
 
 let previaAnimRaf = null;
 let previaGrandeSkin = null;
@@ -4391,7 +3847,6 @@ function desenharMiniEstatica(cnv) {
     color = corOrig;
 }
 let ultimoFramePrevias = 0;
-
 function animarPreviasSkins() {
     const aberta = !$('menuSkins').classList.contains('hide');
     document.body.classList.toggle('mostrandoSkins', aberta && (window.innerWidth >= 900 || document.body.classList.contains('previaLigada')));
@@ -4471,7 +3926,6 @@ function animarPreviasSkins() {
     }
     previaAnimRaf = requestAnimationFrame(animarPreviasSkins);
 }
-
 function renderSkins() {
     $('skinsCoins').textContent = coins;
     $('skinsLevel').textContent = playerLevel();
@@ -4524,55 +3978,40 @@ function renderSkins() {
 }
 $('openSkins').onclick = () => { renderSkins(); showScreen('menuSkins'); };
 
+const nexusEnter = $('nexusEnter');
+if (nexusEnter) nexusEnter.onclick = () => {
+    const intro = $('nexusIntro');
+    if (!intro) return;
+    intro.classList.add('nexus-intro-out');
+    const entrarNaCentral = () => {
+        intro.remove();
+        showScreen('home');
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) entrarNaCentral();
+    else window.setTimeout(entrarNaCentral, 420);
+};
+
 resize();
 reset();
-if (!document.getElementById('nexusIntro') && document.getElementById('nexusCommand')?.hidden) {
-    draw();
-}
+draw();
+recuperarRecompensaMissaoPendente();
 atualizarStatusJogador();
+if (!$('nexusIntro') && !$('home').classList.contains('hide')) nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
 renderTemas();
 renderDificuldades();
 renderModos();
+atualizarResumoMissoes();
 if (sb) {
     sb.auth.getSession().then(({ data }) => {
         usuarioLogado = (data && data.session && data.session.user) || null;
         atualizarUIAuth();
         if (usuarioLogado) sincronizarProgresso();
     }).catch(() => atualizarUIAuth());
-    sb.auth.onAuthStateChange((_evento, sessao) => {
+    sb.auth.onAuthStateChange((evento, sessao) => {
         usuarioLogado = (sessao && sessao.user) || null;
         atualizarUIAuth();
-        if (usuarioLogado) sincronizarProgresso();
+        if (usuarioLogado && evento === 'SIGNED_IN') sincronizarProgresso();
     });
 } else {
     atualizarUIAuth();
 }
-
-
-(() => {
-    const elementoFPS = document.getElementById("nexusFPSValor");
-
-    if (!elementoFPS) return;
-
-    let quadros = 0;
-    let ultimoTempo = performance.now();
-
-    function medirFPS(agora) {
-        quadros++;
-
-        const intervalo = agora - ultimoTempo;
-
-        if (intervalo >= 500) {
-            const fps = Math.round((quadros * 1000) / intervalo);
-
-            elementoFPS.textContent = fps;
-
-            quadros = 0;
-            ultimoTempo = agora;
-        }
-
-        requestAnimationFrame(medirFPS);
-    }
-
-    requestAnimationFrame(medirFPS);
-})();
