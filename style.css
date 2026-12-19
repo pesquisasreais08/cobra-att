@@ -1659,6 +1659,10 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 .nexus-mission-card h3{margin:22px 0 5px;color:#eaf8ff;font-size:15px}.nexus-mission-card p{min-height:36px;margin:0 0 15px;color:#91a4ba;font-size:11px;line-height:1.5}
 .nexus-mission-track{height:6px;overflow:hidden;border-radius:99px;background:#152338}.nexus-mission-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#27bce7,#8bf4dc);transition:width .35s ease}
 .nexus-mission-foot{display:flex;justify-content:space-between;margin:8px 0 12px;color:#9ab0c6;font-size:10px}.nexus-mission-foot b{color:#86e9d7}.nexus-mission-card>button{margin-top:auto;padding:9px;font-size:8px;letter-spacing:.7px}.nexus-mission-card>button:disabled{cursor:default;opacity:.55}
+/* CONQUISTAS (Etapa 1): reutiliza o visual das missões; só o ícone e o selo mudam. */
+.nexus-achievement-icon{font-size:22px;line-height:1}
+.nexus-mission-card.is-achievement-complete{border-color:rgba(255,196,0,.45)}
+.nexus-mission-card.is-achievement-complete h3{color:#ffe9a8}
 .nexus-selection-preview{display:flex;align-items:center;gap:20px;min-height:120px;margin:16px 0;padding:17px}
 .nexus-theme-board{display:grid;grid-template-columns:repeat(3,19px);grid-template-rows:repeat(3,19px);gap:2px;padding:9px;border:1px solid color-mix(in srgb,var(--preview-accent),transparent 45%);border-radius:9px;background:var(--preview-bg);box-shadow:0 0 25px color-mix(in srgb,var(--preview-accent),transparent 85%)}
 .nexus-theme-board i{background:var(--preview-cell);border-radius:3px}.nexus-theme-board i:nth-child(2){opacity:.58}.nexus-theme-board b{grid-column:3;grid-row:2;width:13px;height:13px;margin:3px;border-radius:50%;background:var(--preview-accent);box-shadow:0 0 12px var(--preview-accent)}

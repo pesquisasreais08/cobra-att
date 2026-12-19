@@ -94,6 +94,7 @@
 
                 <nav class="nexus-quick-nav" aria-label="Áreas do sistema">
                     <button id="openMissions">◈ MISSÕES <span id="homeMissionProgress">0 / 6</span></button>
+                    <button id="openAchievements">🏆 CONQUISTAS <span id="homeAchievementsProgress">0 / 14</span></button>
                     <button id="openSettings">⚙ CONFIGURAÇÃO <span id="homeConfigSummary">Grama · Normal · Clássico</span></button>
                 </nav>
 
@@ -115,7 +116,7 @@
                 <label class="nexus-profile-nick-label" for="name">NICKNAME</label><input id="name" maxlength="12" placeholder="Escolha seu nickname" aria-label="Nickname do jogador">
                 <div id="authLoggedOut" class="authBox"><button id="openLogin" class="btnLogin">↗ VINCULAR CONTA</button></div><div id="authLoggedIn" class="authBox hide"><span id="authAvatar" class="authAvatar"></span><span id="authNomeUsuario" class="authNomeUsuario"></span><button id="btnLogout" class="btnLogout">SAIR</button></div>
             </div>
-            <button id="profileSkins">◈ GERENCIAR SKINS</button><button id="profileRank">⌑ ABRIR RANKING</button>
+            <button id="profileSkins">◈ GERENCIAR SKINS</button><button id="profileRank">⌑ ABRIR RANKING</button><button id="profileAchievements">🏆 VER CONQUISTAS</button>
         </section>
 
         <section id="settingsPage" class="screen hide nexus-page">
@@ -127,6 +128,12 @@
             <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">PROTOCOLO DE PROGRESSÃO</span><h2>QUADRO DE <em>MISSÕES</em></h2><p class="nexus-page-intro">Complete objetivos em partidas oficiais. Cada recompensa pode ser resgatada uma única vez.</p>
             <div class="nexus-mission-summary"><b id="missionSummary">0 / 6 concluídas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
             <div id="missionList" class="nexus-mission-grid"></div>
+        </section>
+
+        <section id="achievementsPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">PROTOCOLO DE PROGRESSÃO</span><h2>QUADRO DE <em>CONQUISTAS</em></h2><p class="nexus-page-intro">Conquistas desbloqueiam com o seu progresso no jogo — maçãs, partidas, recordes, nível, História, skins e missões. Resgate XP e moedas; cada conquista só pode ser resgatada uma vez.</p>
+            <div class="nexus-mission-summary"><b id="achievementsSummary">0 / 14 desbloqueadas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
+            <div id="achievementsList" class="nexus-mission-grid"></div>
         </section>
 
         <section id="themesPage" class="screen hide nexus-page">
