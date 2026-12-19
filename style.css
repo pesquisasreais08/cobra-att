@@ -1663,6 +1663,11 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 .nexus-achievement-icon{font-size:22px;line-height:1}
 .nexus-mission-card.is-achievement-complete{border-color:rgba(255,196,0,.45)}
 .nexus-mission-card.is-achievement-complete h3{color:#ffe9a8}
+/* Notificação de conquista desbloqueada (expansão Etapa 1): reutiliza a animação toastPop. */
+#nexusAchievementToast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:2px;max-width:min(92vw,420px);padding:11px 16px;border:1px solid rgba(255,196,0,.55);border-radius:14px;background:linear-gradient(135deg,rgba(20,26,8,.95),rgba(6,12,25,.96));box-shadow:0 12px 30px -10px rgba(255,196,0,.45);cursor:pointer;text-align:center}
+#nexusAchievementToast:not(.hide){animation:toastPop .25s ease}
+#nexusAchievementToast b{color:#ffe9a8;font-size:12px;letter-spacing:.6px}
+#nexusAchievementToast span{color:#d8ecff;font-size:11px}
 .nexus-selection-preview{display:flex;align-items:center;gap:20px;min-height:120px;margin:16px 0;padding:17px}
 .nexus-theme-board{display:grid;grid-template-columns:repeat(3,19px);grid-template-rows:repeat(3,19px);gap:2px;padding:9px;border:1px solid color-mix(in srgb,var(--preview-accent),transparent 45%);border-radius:9px;background:var(--preview-bg);box-shadow:0 0 25px color-mix(in srgb,var(--preview-accent),transparent 85%)}
 .nexus-theme-board i{background:var(--preview-cell);border-radius:3px}.nexus-theme-board i:nth-child(2){opacity:.58}.nexus-theme-board b{grid-column:3;grid-row:2;width:13px;height:13px;margin:3px;border-radius:50%;background:var(--preview-accent);box-shadow:0 0 12px var(--preview-accent)}

@@ -508,6 +508,7 @@ function registrarMetricaMissao(chave, valor) {
     salvarMissoes();
     if (!$('missionPage').classList.contains('hide')) renderMissoes();
     atualizarConquistasSeVisivel();
+    verificarNovasConquistas();
 }
 function renderMissoes() {
     const list = $('missionList');
@@ -537,7 +538,7 @@ function resgatarMissao(id) {
     coins = missionState.pendingReward.coinsAfter;
     localStorage.snakeCoins = coins;
     missionState.pendingReward = null;
-    salvarMissoes(); atualizarStatusJogador(); renderMissoes(); salvarProgresso();
+    salvarMissoes(); atualizarStatusJogador(); renderMissoes(); salvarProgresso(); verificarNovasConquistas();
 }
 function recuperarRecompensaMissaoPendente() {
     const pendente = missionState.pendingReward;
@@ -565,7 +566,7 @@ const ACHIEVEMENT_DEFS = [
     { id: 'first-apple', icon: '🍎', title: 'Primeira mordida', group: 'FÁCIL', text: 'Coma sua primeira maçã em uma partida oficial.', metric: 'apples', goal: 1, rewardXP: 10, rewardCoins: 10 },
     { id: 'harvest-50', icon: '🍏', title: 'Colheita farta', group: 'FÁCIL', text: 'Coma 50 maçãs no total.', metric: 'apples', goal: 50, rewardXP: 25, rewardCoins: 25 },
     { id: 'first-run', icon: '🏁', title: 'Primeira partida', group: 'FÁCIL', text: 'Finalize sua primeira partida oficial.', metric: 'runs', goal: 1, rewardXP: 10, rewardCoins: 10 },
-    { id: 'ten-runs', icon: '🔁', title: 'Constância', group: 'INTERMEDIÁRIA', text: 'Finalize 10 partidas oficiais.', metric: 'runs', goal: 10, rewardXP: 40, rewardCoins: 40 },
+    { id: 'ten-runs', icon: '🔁', title: 'Dez partidas', group: 'INTERMEDIÁRIA', text: 'Finalize 10 partidas oficiais.', metric: 'runs', goal: 10, rewardXP: 40, rewardCoins: 40 },
     { id: 'score-100', icon: '🎯', title: 'Cem pontos', group: 'FÁCIL', text: 'Alcance 100 pontos em uma partida.', metric: 'best', goal: 100, rewardXP: 30, rewardCoins: 30 },
     { id: 'score-300', icon: '🏆', title: 'Recorde 300', group: 'DIFÍCIL', text: 'Alcance 300 pontos em uma partida.', metric: 'best', goal: 300, rewardXP: 80, rewardCoins: 80 },
     { id: 'level-5', icon: '⭐', title: 'Nível 5', group: 'INTERMEDIÁRIA', text: 'Alcance o nível 5 (500 XP no total).', metric: 'level', goal: 5, rewardXP: 50, rewardCoins: 50 },
@@ -575,15 +576,86 @@ const ACHIEVEMENT_DEFS = [
     { id: 'story-complete', icon: '👑', title: 'Lenda NEXUS', group: 'LENDÁRIA', text: 'Conclua as 20 fases do Modo História.', metric: 'historia', goal: 20, rewardXP: 150, rewardCoins: 150 },
     { id: 'collector-5', icon: '💎', title: 'Colecionador', group: 'INTERMEDIÁRIA', text: 'Tenha 5 skins na sua coleção.', metric: 'skins', goal: 5, rewardXP: 40, rewardCoins: 40 },
     { id: 'mission-hunter', icon: '🎖️', title: 'Caçador de missões', group: 'INTERMEDIÁRIA', text: 'Resgate a recompensa de 3 missões.', metric: 'missoes', goal: 3, rewardXP: 40, rewardCoins: 40 },
-    { id: 'mission-master', icon: '🏅', title: 'Mestre das missões', group: 'LENDÁRIA', text: 'Resgate a recompensa das 6 missões.', metric: 'missoes', goal: 6, rewardXP: 100, rewardCoins: 100 }
+    { id: 'mission-master', icon: '🏅', title: 'Mestre das missões', group: 'LENDÁRIA', text: 'Resgate a recompensa das 6 missões.', metric: 'missoes', goal: 6, rewardXP: 100, rewardCoins: 100 },
+    /* --- Expansão: Primeiros passos --- */
+    { id: 'first-start', icon: '🎮', title: 'Primeiro contato', group: 'PRIMEIROS PASSOS', text: 'Inicie sua primeira partida.', metric: 'starts', goal: 1, rewardXP: 10, rewardCoins: 10 },
+    { id: 'runs-50', icon: '🏅', title: 'Experiente', group: 'PRIMEIROS PASSOS', text: 'Finalize 50 partidas oficiais.', metric: 'runs', goal: 50, rewardXP: 60, rewardCoins: 60 },
+    { id: 'runs-100', icon: '👑', title: 'Lenda viva', group: 'PRIMEIROS PASSOS', text: 'Finalize 100 partidas oficiais.', metric: 'runs', goal: 100, rewardXP: 120, rewardCoins: 120 },
+    /* --- Expansão: Dedicação (dias de acesso, data local) --- */
+    { id: 'streak-3', icon: '📅', title: 'Constância', group: 'DEDICAÇÃO', text: 'Acesse o jogo por 3 dias consecutivos.', metric: 'streak', goal: 3, rewardXP: 30, rewardCoins: 30 },
+    { id: 'streak-7', icon: '🔥', title: 'Determinação', group: 'DEDICAÇÃO', text: 'Acesse o jogo por 7 dias consecutivos.', metric: 'streak', goal: 7, rewardXP: 50, rewardCoins: 50 },
+    { id: 'streak-30', icon: '🚀', title: 'Imparável', group: 'DEDICAÇÃO', text: 'Acesse o jogo por 30 dias consecutivos.', metric: 'streak', goal: 30, rewardXP: 100, rewardCoins: 100 },
+    { id: 'days-100', icon: '🗓️', title: 'Comprometido', group: 'DEDICAÇÃO', text: 'Acesse o jogo em 100 dias diferentes.', metric: 'totalDays', goal: 100, rewardXP: 120, rewardCoins: 120 },
+    { id: 'days-365', icon: '🌞', title: 'Sempre presente', group: 'DEDICAÇÃO', text: 'Acesse o jogo em 365 dias diferentes.', metric: 'totalDays', goal: 365, rewardXP: 200, rewardCoins: 200 },
+    /* --- Expansão: Habilidade --- */
+    { id: 'score-20', icon: '🌱', title: 'Crescendo', group: 'HABILIDADE', text: 'Alcance 20 pontos em uma partida.', metric: 'best', goal: 20, rewardXP: 15, rewardCoins: 15 },
+    { id: 'score-50', icon: '⚡', title: 'Reflexos rápidos', group: 'HABILIDADE', text: 'Alcance 50 pontos em uma partida.', metric: 'best', goal: 50, rewardXP: 25, rewardCoins: 25 },
+    { id: 'survive-300', icon: '⏱️', title: 'Sobrevivente', group: 'HABILIDADE', text: 'Sobreviva por 5 minutos em uma partida oficial.', metric: 'maxTime', goal: 300, rewardXP: 80, rewardCoins: 80 },
+    { id: 'score-200', icon: '🐍', title: 'Mestre da cobrinha', group: 'HABILIDADE', text: 'Alcance 200 pontos em uma partida.', metric: 'best', goal: 200, rewardXP: 60, rewardCoins: 60 },
+    /* --- Expansão: Exploração --- */
+    { id: 'skins-15', icon: '🧳', title: 'Grande coleção', group: 'EXPLORAÇÃO', text: 'Tenha 15 skins na sua coleção.', metric: 'skins', goal: 15, rewardXP: 80, rewardCoins: 80 },
+    { id: 'themes-5', icon: '🎨', title: 'Camaleão', group: 'EXPLORAÇÃO', text: 'Utilize 5 temas diferentes.', metric: 'themes', goal: 5, rewardXP: 50, rewardCoins: 50 },
+    { id: 'modes-all', icon: '🗺️', title: 'Explorador', group: 'EXPLORAÇÃO', text: 'Jogue em todos os 9 modos de jogo.', metric: 'modes', goal: 9, rewardXP: 80, rewardCoins: 80 },
+    { id: 'diffs-all', icon: '🎭', title: 'Versátil', group: 'EXPLORAÇÃO', text: 'Jogue nas duas dificuldades: Normal e Insano.', metric: 'diffs', goal: 2, rewardXP: 50, rewardCoins: 50 },
+    /* --- Expansão: Desafios --- */
+    { id: 'insano-run', icon: '😤', title: 'Sem medo', group: 'DESAFIOS', text: 'Finalize uma partida oficial na dificuldade Insano.', metric: 'runsInsano', goal: 1, rewardXP: 40, rewardCoins: 40 },
+    { id: 'insano-100', icon: '💥', title: 'Sem limites', group: 'DESAFIOS', text: 'Alcance 100 pontos em uma partida na dificuldade Insano.', metric: 'bestInsano', goal: 100, rewardXP: 80, rewardCoins: 80 },
+    { id: 'no-collision', icon: '🛡️', title: 'Intocável', group: 'DESAFIOS', text: 'Complete uma partida no modo Tempo sem colidir (o tempo acaba antes de qualquer batida).', metric: 'tempoSemColisao', goal: 1, rewardXP: 60, rewardCoins: 60 },
+    { id: 'consec-5', icon: '🔄', title: 'Persistência', group: 'DESAFIOS', text: 'Finalize 5 partidas oficiais seguidas, sem abandonar nenhuma no meio.', metric: 'consecRuns', goal: 5, rewardXP: 50, rewardCoins: 50 },
+    { id: 'today-10', icon: '💪', title: 'Incansável', group: 'DESAFIOS', text: 'Finalize 10 partidas oficiais no mesmo dia.', metric: 'runsToday', goal: 10, rewardXP: 60, rewardCoins: 60 },
+    /* --- Expansão: Economia (saldo atual de moedas) --- */
+    { id: 'coins-100', icon: '🪙', title: 'Primeiras moedas', group: 'ECONOMIA', text: 'Acumule 100 moedas (saldo atual).', metric: 'coins', goal: 100, rewardXP: 15, rewardCoins: 15 },
+    { id: 'coins-1000', icon: '💰', title: 'Pequeno investidor', group: 'ECONOMIA', text: 'Acumule 1.000 moedas (saldo atual).', metric: 'coins', goal: 1000, rewardXP: 40, rewardCoins: 40 },
+    { id: 'coins-5000', icon: '💎', title: 'Rico no NEXUS', group: 'ECONOMIA', text: 'Acumule 5.000 moedas (saldo atual).', metric: 'coins', goal: 5000, rewardXP: 80, rewardCoins: 80 },
+    { id: 'coins-10000', icon: '👑', title: 'Milionário virtual', group: 'ECONOMIA', text: 'Acumule 10.000 moedas (saldo atual).', metric: 'coins', goal: 10000, rewardXP: 150, rewardCoins: 150 },
+    { id: 'skins-bought', icon: '🛍️', title: 'Comprador', group: 'ECONOMIA', text: 'Desbloqueie sua primeira skin comprada (além das 2 iniciais).', metric: 'skins', goal: 3, rewardXP: 20, rewardCoins: 20 },
+    /* --- Expansão: Secretas (descrição escondida até desbloquear) --- */
+    { id: 'score-500', icon: '🌌', title: 'Além do esperado', group: 'SECRETAS', text: 'Alcance 500 pontos em uma partida.', metric: 'best', goal: 500, rewardXP: 150, rewardCoins: 150, secret: true },
+    { id: 'caos-run', icon: '🎲', title: 'Loucura total', group: 'SECRETAS', text: 'Finalize uma partida oficial no modo Caos.', metric: 'runsCaos', goal: 1, rewardXP: 40, rewardCoins: 40, secret: true },
+    { id: 'caos-180', icon: '🌪️', title: 'Sobrevivente do caos', group: 'SECRETAS', text: 'Sobreviva por 3 minutos em uma partida oficial no modo Caos.', metric: 'maxTimeCaos', goal: 180, rewardXP: 80, rewardCoins: 80, secret: true }
 ];
-const ACHIEVEMENT_DEFAULT = { claimed: [] };
+const ACHIEVEMENT_STATS_DEFAULT = { starts: 0, consecRuns: 0, maxTime: 0, maxTimeCaos: 0, runsCaos: 0, runsInsano: 0, bestInsano: 0, runsTempoSemColisao: 0, modesPlayed: [], diffsPlayed: [], themesUsed: [], days: [], lastDay: '', streak: 0, runsToday: { date: '', count: 0 } };
+function diaLocalISO(data) {
+    const d = data instanceof Date ? data : new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function recomputarStreak(dias) {
+    if (!Array.isArray(dias) || !dias.length) return 0;
+    const set = new Set(dias);
+    let atual = dias.slice().sort().pop();
+    let streak = 0;
+    while (set.has(atual)) {
+        streak++;
+        const d = new Date(atual + 'T12:00:00');
+        d.setDate(d.getDate() - 1);
+        atual = diaLocalISO(d);
+    }
+    return streak;
+}
+function normalizarEstatisticasConquista(v) {
+    const base = { ...ACHIEVEMENT_STATS_DEFAULT, runsToday: { ...ACHIEVEMENT_STATS_DEFAULT.runsToday } };
+    if (!v || typeof v !== 'object') return base;
+    ['starts', 'consecRuns', 'maxTime', 'maxTimeCaos', 'runsCaos', 'runsInsano', 'bestInsano', 'runsTempoSemColisao', 'streak'].forEach(k => { base[k] = Math.max(0, Math.floor(Number(v[k]) || 0)); });
+    ['modesPlayed', 'diffsPlayed', 'themesUsed', 'days'].forEach(k => { base[k] = Array.isArray(v[k]) ? [...new Set(v[k].filter(x => typeof x === 'string'))] : []; });
+    base.lastDay = typeof v.lastDay === 'string' ? v.lastDay : '';
+    if (v.runsToday && typeof v.runsToday === 'object') base.runsToday = { date: typeof v.runsToday.date === 'string' ? v.runsToday.date : '', count: Math.max(0, Math.floor(Number(v.runsToday.count) || 0)) };
+    base.streak = recomputarStreak(base.days);
+    return base;
+}
+function conquistaStats() {
+    if (!conquistaState.stats || typeof conquistaState.stats !== 'object') conquistaState.stats = normalizarEstatisticasConquista(null);
+    return conquistaState.stats;
+}
+const ACHIEVEMENT_DEFAULT = { claimed: [], notified: [], notifiedSeeded: false, stats: { ...ACHIEVEMENT_STATS_DEFAULT, runsToday: { ...ACHIEVEMENT_STATS_DEFAULT.runsToday } } };
 let conquistaState = lerDadoLocal('snakeNexusConquistas', ACHIEVEMENT_DEFAULT, v => v && typeof v === 'object') || { ...ACHIEVEMENT_DEFAULT };
-conquistaState = { ...ACHIEVEMENT_DEFAULT, ...conquistaState, claimed: Array.isArray(conquistaState.claimed) ? [...new Set(conquistaState.claimed)] : [], pendingReward: conquistaState.pendingReward || null };
+conquistaState = { ...ACHIEVEMENT_DEFAULT, ...conquistaState, claimed: Array.isArray(conquistaState.claimed) ? [...new Set(conquistaState.claimed)] : [], notified: Array.isArray(conquistaState.notified) ? [...new Set(conquistaState.notified)] : [], notifiedSeeded: !!conquistaState.notifiedSeeded, stats: normalizarEstatisticasConquista(conquistaState.stats), pendingReward: conquistaState.pendingReward || null };
 conquistaState.claimed = conquistaState.claimed.filter(id => ACHIEVEMENT_DEFS.some(a => a.id === id));
+conquistaState.notified = conquistaState.notified.filter(id => ACHIEVEMENT_DEFS.some(a => a.id === id));
 if (!conquistaState.pendingReward || !ACHIEVEMENT_DEFS.some(a => a.id === conquistaState.pendingReward.id) || !conquistaState.claimed.includes(conquistaState.pendingReward.id) || !Number.isFinite(Number(conquistaState.pendingReward.coinsAfter)) || !Number.isFinite(Number(conquistaState.pendingReward.xpAfter))) conquistaState.pendingReward = null;
 let conquistaSaveTimer = 0;
 function progressoConquista(a) {
+    const st = conquistaStats();
+    const hoje = diaLocalISO();
     if (a.metric === 'apples') return Math.min(a.goal, Number(missionState.apples) || 0);
     if (a.metric === 'runs') return Math.min(a.goal, Number(missionState.runs) || 0);
     if (a.metric === 'best') return Math.min(a.goal, Number(missionState.best) || 0);
@@ -591,6 +663,21 @@ function progressoConquista(a) {
     if (a.metric === 'historia') return Math.min(a.goal, Array.isArray(historiaProgresso.completos) ? historiaProgresso.completos.length : 0);
     if (a.metric === 'skins') return Math.min(a.goal, ownedSkins.size);
     if (a.metric === 'missoes') return Math.min(a.goal, missionState.claimed.length);
+    if (a.metric === 'starts') return Math.min(a.goal, st.starts || 0);
+    if (a.metric === 'coins') return Math.min(a.goal, coins);
+    if (a.metric === 'maxTime') return Math.min(a.goal, Math.floor(st.maxTime || 0));
+    if (a.metric === 'maxTimeCaos') return Math.min(a.goal, Math.floor(st.maxTimeCaos || 0));
+    if (a.metric === 'runsCaos') return Math.min(a.goal, st.runsCaos || 0);
+    if (a.metric === 'runsInsano') return Math.min(a.goal, st.runsInsano || 0);
+    if (a.metric === 'bestInsano') return Math.min(a.goal, st.bestInsano || 0);
+    if (a.metric === 'tempoSemColisao') return Math.min(a.goal, st.runsTempoSemColisao || 0);
+    if (a.metric === 'consecRuns') return Math.min(a.goal, st.consecRuns || 0);
+    if (a.metric === 'runsToday') return (st.runsToday && st.runsToday.date === hoje) ? Math.min(a.goal, st.runsToday.count || 0) : 0;
+    if (a.metric === 'streak') return Math.min(a.goal, st.streak || 0);
+    if (a.metric === 'totalDays') return Math.min(a.goal, Array.isArray(st.days) ? st.days.length : 0);
+    if (a.metric === 'modes') return Math.min(a.goal, Array.isArray(st.modesPlayed) ? st.modesPlayed.length : 0);
+    if (a.metric === 'diffs') return Math.min(a.goal, Array.isArray(st.diffsPlayed) ? st.diffsPlayed.length : 0);
+    if (a.metric === 'themes') return Math.min(a.goal, Array.isArray(st.themesUsed) ? st.themesUsed.length : 0);
     return 0;
 }
 function conquistaCompleta(a) { return progressoConquista(a) >= a.goal; }
@@ -598,7 +685,22 @@ function conquistaResgatada(a) { return conquistaState.claimed.includes(a.id); }
 function mesclarConquistas(remoto) {
     if (!remoto || typeof remoto !== 'object') return;
     conquistaState.claimed = [...new Set([...(conquistaState.claimed || []), ...(Array.isArray(remoto.claimed) ? remoto.claimed.filter(id => ACHIEVEMENT_DEFS.some(a => a.id === id)) : [])])];
+    if (Array.isArray(remoto.notified)) conquistaState.notified = [...new Set([...(conquistaState.notified || []), ...remoto.notified.filter(id => ACHIEVEMENT_DEFS.some(a => a.id === id))])];
+    if (remoto.stats && typeof remoto.stats === 'object') mesclarEstatisticasConquista(remoto.stats);
     salvarConquistas(false);
+}
+function mesclarEstatisticasConquista(remoto) {
+    const st = conquistaStats();
+    const r = normalizarEstatisticasConquista(remoto);
+    ['starts', 'consecRuns', 'maxTime', 'maxTimeCaos', 'runsCaos', 'runsInsano', 'bestInsano', 'runsTempoSemColisao'].forEach(k => { st[k] = Math.max(Number(st[k]) || 0, Number(r[k]) || 0); });
+    ['modesPlayed', 'diffsPlayed', 'themesUsed'].forEach(k => { st[k] = [...new Set([...(st[k] || []), ...(r[k] || [])])]; });
+    st.days = [...new Set([...(st.days || []), ...(r.days || [])])].sort();
+    st.streak = recomputarStreak(st.days);
+    st.lastDay = st.days.length ? st.days[st.days.length - 1] : '';
+    if (r.runsToday && r.runsToday.date) {
+        if (!st.runsToday || !st.runsToday.date || r.runsToday.date > st.runsToday.date) st.runsToday = { ...r.runsToday };
+        else if (r.runsToday.date === st.runsToday.date) st.runsToday.count = Math.max(st.runsToday.count || 0, r.runsToday.count || 0);
+    }
 }
 function salvarConquistas(syncConta = true) {
     try { localStorage.setItem('snakeNexusConquistas', JSON.stringify(conquistaState)); }
@@ -627,9 +729,14 @@ function renderConquistas() {
     if (!list) return;
     list.innerHTML = ACHIEVEMENT_DEFS.map(a => {
         const completa = conquistaCompleta(a), resgatada = conquistaResgatada(a);
+        const secreta = a.secret && !completa;
         const estado = resgatada ? 'RECOMPENSA RESGATADA' : completa ? 'CONCLUÍDA · RESGATE DISPONÍVEL' : 'EM ANDAMENTO';
-        const progresso = progressoConquista(a), pct = Math.round(progresso / a.goal * 100);
-        return `<article class="nexus-mission-card ${completa ? 'is-achievement-complete' : ''} ${!completa ? 'is-locked' : ''}"><span class="nexus-mission-group">${a.group}</span><span class="nexus-mission-state">${estado}</span><span class="nexus-achievement-icon">${a.icon}</span><h3>${a.title}</h3><p>${a.text}</p><div class="nexus-mission-track"><i style="width:${pct}%"></i></div><div class="nexus-mission-foot"><span>${progresso} / ${a.goal}</span><b>+${a.rewardXP} XP · +${a.rewardCoins} 🪙</b></div><button data-claim-achievement="${a.id}" ${!completa || resgatada ? 'disabled' : ''}>${resgatada ? 'RESGATADA' : completa ? 'RESGATAR RECOMPENSA' : 'EM ANDAMENTO'}</button></article>`;
+        const progresso = secreta ? 0 : progressoConquista(a), pct = secreta ? 0 : Math.round(progresso / a.goal * 100);
+        const titulo = secreta ? '???' : a.title;
+        const texto = secreta ? '🔒 Conquista secreta — desbloqueie para revelar a descrição.' : a.text;
+        const icone = secreta ? '❓' : a.icon;
+        const rodape = secreta ? '<span>? / ?</span><b>???</b>' : `<span>${progresso} / ${a.goal}</span><b>+${a.rewardXP} XP · +${a.rewardCoins} 🪙</b>`;
+        return `<article class="nexus-mission-card ${completa ? 'is-achievement-complete' : ''} ${!completa ? 'is-locked' : ''}"><span class="nexus-mission-group">${a.group}</span><span class="nexus-mission-state">${estado}</span><span class="nexus-achievement-icon">${icone}</span><h3>${titulo}</h3><p>${texto}</p><div class="nexus-mission-track"><i style="width:${pct}%"></i></div><div class="nexus-mission-foot">${rodape}</div><button data-claim-achievement="${a.id}" ${!completa || resgatada ? 'disabled' : ''}>${resgatada ? 'RESGATADA' : completa ? 'RESGATAR RECOMPENSA' : 'EM ANDAMENTO'}</button></article>`;
     }).join('');
     list.querySelectorAll('[data-claim-achievement]').forEach(button => button.addEventListener('click', () => resgatarConquista(button.dataset.claimAchievement)));
     atualizarResumoConquistas();
@@ -664,6 +771,97 @@ function recuperarRecompensaConquistaPendente() {
     salvarConquistas(false);
 }
 
+/* =========================================================
+   ESTATÍSTICAS DAS CONQUISTAS (expansão)
+   Registros pequenos e seguros, sempre dentro de
+   conquistaState.stats (localStorage + user_metadata,
+   mesmo padrão das missões). Partidas oficiais apenas:
+   o Modo História não conta para runs/tempo/modos.
+   Dias de acesso usam a data local do aparelho; sem
+   servidor de data, a sequência pode ser burlada ao
+   mudar a data do aparelho (limitação conhecida).
+========================================================= */
+function registrarTemaUsado(nomeTema, verificar = true) {
+    if (!nomeTema || !T[nomeTema]) return;
+    const st = conquistaStats();
+    if (!Array.isArray(st.themesUsed)) st.themesUsed = [];
+    if (!st.themesUsed.includes(nomeTema)) { st.themesUsed.push(nomeTema); salvarConquistas(); }
+    if (verificar) verificarNovasConquistas();
+}
+function registrarAcesso() {
+    const st = conquistaStats();
+    const hoje = diaLocalISO();
+    if (!Array.isArray(st.days)) st.days = [];
+    if (!st.days.includes(hoje)) {
+        st.days.push(hoje);
+        st.days.sort();
+        st.streak = recomputarStreak(st.days);
+        st.lastDay = hoje;
+    } else if (!st.streak) {
+        st.streak = recomputarStreak(st.days);
+    }
+    registrarTemaUsado(theme, false);
+    /* Na primeira abertura desta versão, conquistas já
+       cumpridas pelo progresso antigo são marcadas como
+       notificadas sem tocar a notificação, para não
+       disparar uma fila de avisos de uma só vez. A partir
+       daí, só desbloqueios novos mostram o aviso. */
+    if (!conquistaState.notifiedSeeded) {
+        conquistaState.notified = ACHIEVEMENT_DEFS.filter(a => conquistaCompleta(a)).map(a => a.id);
+        conquistaState.notifiedSeeded = true;
+    }
+    salvarConquistas(false);
+    verificarNovasConquistas();
+}
+function registrarEstatisticaPartida() {
+    const st = conquistaStats();
+    const tempo = Math.floor(gameTime || 0);
+    st.maxTime = Math.max(st.maxTime || 0, tempo);
+    if (MAPMODES.includes(mapMode) && !st.modesPlayed.includes(mapMode)) st.modesPlayed.push(mapMode);
+    if (D[diff] && !st.diffsPlayed.includes(diff)) st.diffsPlayed.push(diff);
+    st.consecRuns = (st.consecRuns || 0) + 1;
+    const hoje = diaLocalISO();
+    if (!st.runsToday || st.runsToday.date !== hoje) st.runsToday = { date: hoje, count: 0 };
+    st.runsToday.count = (st.runsToday.count || 0) + 1;
+    if (mapMode === 'Caos') { st.runsCaos = (st.runsCaos || 0) + 1; st.maxTimeCaos = Math.max(st.maxTimeCaos || 0, tempo); }
+    if (diff === 'Insano') { st.runsInsano = (st.runsInsano || 0) + 1; st.bestInsano = Math.max(st.bestInsano || 0, score); }
+    if (fimPorTempo) st.runsTempoSemColisao = (st.runsTempoSemColisao || 0) + 1;
+    fimPorTempo = false;
+    salvarConquistas();
+    verificarNovasConquistas();
+}
+function abandonarSequencia() {
+    const st = conquistaStats();
+    if (!st.consecRuns) return;
+    st.consecRuns = 0;
+    salvarConquistas();
+}
+let conquistaToastFila = [];
+let conquistaToastAtivo = false;
+let conquistaToastToken = 0;
+function verificarNovasConquistas() {
+    if (!conquistaState.notifiedSeeded) return;
+    const novas = ACHIEVEMENT_DEFS.filter(a => conquistaCompleta(a) && !conquistaState.notified.includes(a.id));
+    if (!novas.length) return;
+    novas.forEach(a => { conquistaState.notified.push(a.id); mostrarNotificacaoConquista(a); });
+    salvarConquistas();
+}
+function mostrarNotificacaoConquista(a) {
+    conquistaToastFila.push(a);
+    if (!conquistaToastAtivo) exibirProximaNotificacaoConquista();
+}
+function exibirProximaNotificacaoConquista() {
+    const a = conquistaToastFila.shift();
+    const el = $('nexusAchievementToast');
+    if (!a || !el) { conquistaToastAtivo = false; return; }
+    conquistaToastAtivo = true;
+    const token = ++conquistaToastToken;
+    el.innerHTML = `<b>🏆 Conquista desbloqueada!</b><span>${a.icon} ${a.title} · +${a.rewardXP} XP · +${a.rewardCoins} 🪙</span>`;
+    el.classList.remove('hide');
+    el.onclick = () => { el.classList.add('hide'); conquistaToastAtivo = false; showScreen('achievementsPage'); exibirProximaNotificacaoConquista(); };
+    setTimeout(() => { if (token !== conquistaToastToken) return; el.classList.add('hide'); if (conquistaToastAtivo) { conquistaToastAtivo = false; exibirProximaNotificacaoConquista(); } }, 4500);
+}
+
 let obstacles = new Set();
 let level = 1;
 
@@ -684,6 +882,7 @@ let start = 0;
 let pausedAt = 0;
 let totalPaused = 0;
 let gameTime = 0;
+let fimPorTempo = false;
 let lastMove = 0;
 
 let nextRgbScore = 20;
@@ -2815,7 +3014,7 @@ function loop(now) {
         if (gameTime < 0) gameTime = 0;
         const novoNivel = 1 + Math.floor(gameTime / 20);
         if (novoNivel !== level) level = novoNivel;
-        if (mapMode === 'Tempo' && gameTime >= LIMITE_TEMPO_MODO) { end(); return; }
+        if (mapMode === 'Tempo' && gameTime >= LIMITE_TEMPO_MODO) { fimPorTempo = true; end(); return; }
         if (mapMode === 'Caos' && gameTime >= proximoEventoCaos) dispararEventoCaos();
         const intervaloMovimento = 1000 / velocidadeAtual();
         if (now - lastMove >= intervaloMovimento) {
@@ -2940,6 +3139,9 @@ function atualizarStatusJogador() {
 
 function startRound() {
     reset();
+    fimPorTempo = false;
+    conquistaStats().starts++;
+    salvarConquistas();
     run = false;
     paused = false;
     nexusFpsFrames = 0;
@@ -3023,6 +3225,7 @@ function end() {
         if (!historiaAtiva) {
             registrarMetricaMissao('runs', (missionState.runs || 0) + 1);
             registrarMetricaMissao('best', Math.max(missionState.best || 0, score));
+            registrarEstatisticaPartida();
         }
     }
 
@@ -3043,6 +3246,7 @@ function end() {
 }
 
 function home() {
+    if (run) abandonarSequencia();
     run = false;
     paused = false;
     const appEl = document.querySelector('.app');
@@ -3332,6 +3536,7 @@ function venceuNivelHistoria() {
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
         atualizarConquistasSeVisivel();
+        verificarNovasConquistas();
     }
     vibrar([40, 30, 40, 30, 80]);
     mostrarResultadoHistoria(true, nivel, recompensaMoedas);
@@ -3601,6 +3806,7 @@ $('cont').onclick = () => {
     }
 };
 $('reset').onclick = () => {
+    if (run) abandonarSequencia();
     reset();
     paused = false;
     $('overlay').classList.add('hide');
@@ -3708,7 +3914,7 @@ function renderModos() {
     el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : 'REGRAS DO MODO'}</small></button>`).join('');
     el.querySelectorAll('[data-modo]').forEach(btn => btn.addEventListener('click', () => { draftMode = btn.dataset.modo; renderModos(); }));
 }
-function confirmarTema() { theme = draftTheme; localStorage.snakeTheme = theme; apply(); atualizarStatusJogador(); renderTemas(); salvarProgresso(); showScreen('home'); }
+function confirmarTema() { theme = draftTheme; localStorage.snakeTheme = theme; apply(); atualizarStatusJogador(); renderTemas(); salvarProgresso(); registrarTemaUsado(theme); showScreen('home'); }
 function confirmarDificuldade() { diff = draftDiff; localStorage.snakeDiff = diff; atualizarStatusJogador(); renderDificuldades(); salvarProgresso(); showScreen('home'); }
 function confirmarModo() { mapMode = draftMode; localStorage.snakeMapMode = mapMode; atualizarStatusJogador(); renderModos(); salvarProgresso(); showScreen('home'); }
 
@@ -3903,6 +4109,7 @@ function renderSkins() {
             apply();
             renderSkins();
             salvarProgresso();
+            verificarNovasConquistas();
         };
     });
 }
@@ -3926,6 +4133,7 @@ reset();
 draw();
 recuperarRecompensaMissaoPendente();
 recuperarRecompensaConquistaPendente();
+registrarAcesso();
 atualizarStatusJogador();
 if (!$('nexusIntro') && !$('home').classList.contains('hide')) nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
 renderTemas();
