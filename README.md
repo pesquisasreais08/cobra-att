@@ -1,11 +1,15 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:020b08,30:064b2b,60:00a854,85:00c2a8,100:7c3aed&height=280&section=header&text=%F0%9F%90%8D%20NEXUS&fontSize=72&fontColor=ffffff&fontAlignY=36&desc=O%20CL%C3%81SSICO%20JOGO%20DA%20COBRINHA%2C%20REINVENTADO.&descSize=17&descAlignY=60&descColor=e3ffed&animation=fadeIn" alt="NEXUS — banner"/>
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0f0c29,35:00c9ff,70:00a854,100:8cffb7&height=280&section=header&text=PYTHON%20SNAKE&fontSize=58&fontColor=ffffff&fontAlignY=36&desc=UMA%20MA%C3%87%C3%83.%20UM%20MAPA.%20NENHUMA%20SEGUNDA%20CHANCE.&descSize=16&descAlignY=60&descColor=e3ffed&animation=fadeIn" alt="Python Snake — banner"/>
 
-### Mais do que sobreviver. É sobre dominar o mapa.
+<br/>
 
-O **NEXUS** é o clássico jogo da cobrinha transformado em uma jornada de
-evolução, coleção e competição — direto no navegador, sem instalar nada.
+# Você conhece as regras. Você não conhece este mapa.
+
+**Python Snake** pega o jogo da cobrinha que todo mundo já jogou
+e transforma cada partida em uma corrida por recorde, coleção e lugar no ranking.
+
+<br/>
 
 <a href="https://diegoalvesds.github.io/python-snake/">
   <img src="https://img.shields.io/badge/%E2%96%B6%20JOGAR%20AGORA-00B85A?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Jogar agora"/>
@@ -24,156 +28,169 @@ evolução, coleção e competição — direto no navegador, sem instalar nada.
 
 <br/><br/>
 
-[**Destaques**](#-destaques) •
-[**Modos de jogo**](#-modos-de-jogo) •
-[**Progressão**](#-progress%C3%A3o) •
-[**Como jogar**](#-como-jogar) •
-[**Tecnologias**](#-tecnologias)
+<a href="#-comece-em-segundos">Como jogar</a> •
+<a href="#-nove-arenas-nove-jeitos-de-perder">Modos</a> •
+<a href="#-sua-cobra-suas-regras">Skins e temas</a> •
+<a href="#-progresso-que-acompanha-você">Progressão</a> •
+<a href="#-bastidores">Tecnologia</a>
 
-</div>
+<br/><br/>
 
----
-
-<div align="center">
-
-| 🐍 | 🎨 | 🗺️ | 🏆 |
+| 🐍 **50+ skins** | 🎨 **18 temas** | 🗺️ **9 modos** | 🏆 **Ranking global** |
 |:---:|:---:|:---:|:---:|
-| **50+ skins** | **18 temas** | **9 modos** | **Ranking global** |
-| Colecione estilos | Explore cenários | Domine regras novas | Conquiste seu lugar |
+| para colecionar | para explorar | para dominar | para conquistar |
 
 </div>
 
 ---
 
-## ✨ Destaques
+## 🎮 Comece em segundos
 
-<table>
-<tr>
-<td width="50%" valign="top">
+Sem download, sem instalação, sem manual. Você entra, escolhe quem quer ser na arena e joga.
 
-### 💎 Skins que contam uma história
+**1. Monte sua partida** — Escolha seu **nickname**, um tema, um modo de mapa e a dificuldade.
 
-Da **Sólida** às raridades como **Fênix** e **Dragão Ancestral**, cada skin
-muda a presença da sua cobra na arena. Antes de decidir, use a prévia com
-uma cobra IA e veja cada visual em movimento.
+**2. Aperte o play** — Pressione `▶ PLAY` e vá atrás da primeira maçã. É ela que começa tudo: pontos, crescimento e pressão.
 
-</td>
-<td width="50%" valign="top">
+**3. Não se enrosque** — Cresça o máximo que conseguir sem encostar no próprio corpo. Quanto maior a cobra, menor a margem para errar.
 
-### 🌌 Cenários que mudam a partida
-
-Viaje pelo **Cosmos**, enfrente o **Vulcão**, sobreviva à **Tempestade**,
-relaxe na **Sakura** ou encare o vazio do **Abismo**. Cada tema tem uma
-atmosfera viva, animada e única.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### ☁️ Seu progresso acompanha você
-
-Entre com **Google, Facebook ou e-mail** e mantenha moedas, XP, nickname,
-skins e conquistas sincronizados na nuvem. Troque de dispositivo sem
-abandonar sua história.
-
-</td>
-<td width="50%" valign="top">
-
-### 🏆 Ranking global
-
-O ranking registra quem domina cada modo e dificuldade. Procure seu
-nickname, desafie amigos e volte para provar que seu último recorde
-não foi sorte.
-
-</td>
-</tr>
-</table>
-
----
-
-## 🎯 Modos de jogo
-
-| Modo | A experiência |
+| Onde você joga | Como você comanda |
 |:--|:--|
-| 🟢 **Clássico** | O desafio eterno: cresça, sobreviva e bata seu recorde. |
-| 🧱 **Sem Parede** | Atravesse as bordas e use o mapa a seu favor. |
-| ♾️ **Infinito** | Continue enquanto seus reflexos aguentarem. |
-| ⚡ **Velocidade** | Cada segundo conta. Reaja antes que seja tarde. |
-| ⏳ **Tempo** | Pontuação sob pressão: decida rápido, execute melhor. |
-| 🚧 **Obstáculos** | O mapa luta contra você. Encontre sua rota. |
-| 🎲 **Caos** | Espere o inesperado — e vença mesmo assim. |
-| 🪞 **Espelho** | Uma nova perspectiva para quem já domina o básico. |
-| 🦕 **Gigante 2x** | Grande demais para errar, grande o bastante para impressionar. |
+| 💻 **PC** | Setas `← ↑ ↓ →` ou `W A S D` · `ESC` para pausar |
+| 📱 **Celular** | Swipe na tela ou D-pad virtual · vibração a cada momento importante |
 
-<div align="center">
-
-**Normal para começar. Insano para ser lembrado.**
-
-</div>
+> [!TIP]
+> Comece no **Normal** para aprender o mapa. Mude para o **Insano** quando quiser ser lembrado.
 
 ---
 
-## ⭐ Progressão
+## 🗺️ Nove arenas, nove jeitos de perder
+
+O objetivo nunca muda: comer, crescer e sobreviver. O que muda é o mapa tentando te derrubar de um jeito diferente a cada modo.
+
+### Para aprender o jogo
+
+| Modo | O que te espera |
+|:--|:--|
+| 🟢 **Clássico** | A regra original, sem atalhos: cresça, sobreviva e bata seu recorde. |
+| 🧱 **Sem Parede** | As bordas deixam de ser o fim. Atravesse e use o mapa a seu favor. |
+| ♾️ **Infinito** | Sem linha de chegada. A partida dura o que os seus reflexos aguentarem. |
+
+### Para jogar sob pressão
+
+| Modo | O que te espera |
+|:--|:--|
+| ⚡ **Velocidade** | Tudo acontece mais rápido. Reaja antes que seja tarde. |
+| ⏳ **Tempo** | Pontos contra o relógio: decida rápido, execute melhor. |
+| 🦕 **Gigante 2x** | Um mapa enorme, uma cobra enorme e espaço de sobra para errar feio. |
+
+### Para quem já domina o básico
+
+| Modo | O que te espera |
+|:--|:--|
+| 🚧 **Obstáculos** | O mapa luta contra você. Encontre sua rota entre as barreiras. |
+| 🎲 **Caos** | Espere o inesperado — e vença mesmo assim. |
+| 🪞 **Espelho** | Uma nova perspectiva para quem acha que já viu tudo. |
+
+---
+
+## 🎨 Sua cobra, suas regras
+
+Duas cobras podem ter o mesmo tamanho. Nenhuma precisa ter a mesma cara.
+
+### Skins que você conquista jogando
+
+São **mais de 50 skins** para colecionar, da **Sólida**, com a qual você começa, até raridades como a **Fênix** e o **Dragão Ancestral**. Cada uma muda a presença da sua cobra na arena — e mostra, sem dizer uma palavra, o quanto você já jogou.
+
+Antes de gastar suas moedas, use a **prévia com uma cobra IA** e veja o visual em movimento. Você só decide depois de ver a skin em ação.
+
+### Temas que mudam o clima da partida
+
+São **18 temas** vivos e animados. Viaje pelo **Cosmos**, enfrente a intensidade do **Vulcão**, sobreviva à **Tempestade**, relaxe na **Sakura** ou encare o vazio do **Abismo**.
+
+O mapa é o mesmo. A sensação, nunca.
+
+---
+
+## ⭐ Progresso que acompanha você
+
+Aqui, nenhuma maçã é só um ponto. Cada partida alimenta a próxima.
 
 ```text
 JOGUE  →  COLETE  →  EVOLUA  →  DESBLOQUEIE  →  CONQUISTE
 ```
 
-Cada maçã vale mais do que pontos: ela rende moedas, acelera sua evolução
-e aproxima você de skins exclusivas.
+| Você ganha | Para quê |
+|:--|:--|
+| 🪙 **Moedas** | Comprar skins e personalizações novas. |
+| ⭐ **XP** | Subir de nível e desbloquear recompensas. |
+| 🏅 **Recordes** | Provar, partida após partida, que você está evoluindo. |
 
-- 🪙 **Moedas** — sua chave para conquistar novas skins e personalizações.
-- ⭐ **XP** — seu caminho para subir de nível e desbloquear recompensas.
-- 🏅 **Recordes** — a prova de que você está evoluindo a cada partida.
+E nada disso fica preso em um aparelho só. Entre com **Google, Facebook ou e-mail** e suas moedas, XP, nickname, skins e conquistas ficam sincronizados com o **Supabase**. Você troca de dispositivo e continua exatamente de onde parou.
 
 ---
 
-## 🎮 Como jogar
+## 🏆 Jogar bem é o começo. Deixar seu nome é o objetivo.
 
-1. **Prepare a arena** — escolha seu nickname, tema, modo de mapa e dificuldade.
-2. **Inicie a corrida** — pressione `▶ PLAY`, encontre a primeira maçã e monte sua sequência.
-3. **Sobreviva com estilo** — cresça sem encostar no próprio corpo e leia o mapa antes de virar.
+O **ranking global** registra quem domina cada modo e cada dificuldade. Não é um placar decorativo: é a lista de quem você precisa passar.
 
-| Plataforma | Controles |
-|:--|:--|
-| 💻 **PC** | `← ↑ ↓ →` ou `W A S D` · `ESC` para pausar |
-| 📱 **Celular** | Swipe na tela ou D-pad virtual · vibração para uma resposta mais imersiva |
+Procure seu nickname, desafie seus amigos e volte para provar que o último recorde não foi sorte.
+
+<div align="center">
+
+### A arena está aberta. O topo ainda está esperando alguém.
+
+[![Jogar e subir no ranking](https://img.shields.io/badge/%F0%9F%8F%86%20ENFRENTAR%20O%20RANKING-ffb000?style=for-the-badge&logo=trophy&logoColor=161616)](https://diegoalvesds.github.io/python-snake/)
+
+</div>
 
 ---
 
-## 🔧 Tecnologias
+## ⚙️ Bastidores
 
-| Tecnologia | Missão |
+O que começou como um projeto em **Python**, criado durante os estudos de Desenvolvimento de Sistemas, virou uma experiência completa que roda direto no navegador — sem instalar nada.
+
+| Tecnologia | O papel dela no jogo |
 |:--|:--|
-| **JavaScript** | Motor do jogo: movimentação, colisões, lógica, economia e progressão. |
-| **Canvas API** | Renderização do mapa, cobra, alimentos, skins e efeitos visuais. |
-| **HTML5 + CSS3** | Interface responsiva, menus e ambientação dinâmica. |
-| **Supabase** | Autenticação, sincronização de progresso e ranking global. |
+| **JavaScript** | O motor: movimentação, colisões, lógica, economia e progressão. |
+| **Canvas API** | O desenho: mapa, cobra, alimentos, skins e efeitos visuais. |
+| **HTML5 + CSS3** | A interface responsiva, os menus e a ambientação de cada tema. |
+| **Supabase** | Login, sincronização do progresso e ranking global. |
 
-O projeto começou como um **Snake em Python** durante os estudos de
-Desenvolvimento de Sistemas e evoluiu para a web, onde qualquer pessoa
-pode jogar pelo navegador.
+O projeto inteiro cabe em três arquivos:
 
-## 🚀 Rodar localmente
+```text
+python-snake/
+├── index.html   → estrutura e telas do jogo
+├── style.css    → visual, temas e responsividade
+└── script.js    → lógica, modos, skins e progressão
+```
+
+### Rode na sua máquina
 
 ```bash
 git clone https://github.com/DiegoAlvesDs/python-snake.git
 cd python-snake
 ```
 
-Abra o arquivo `index.html` no navegador. Sem instalações, sem
-dependências, sem espera.
-
-> [!TIP]
-> As novidades de cada versão ficam dentro do próprio jogo, no botão
-> **“📋 Novidades da versão”**.
+Depois, abra o `index.html` no navegador. Sem instalações, sem dependências, sem espera.
 
 ---
 
+<details>
+<summary><strong>📋 O jogo continua evoluindo</strong></summary>
+
+<br/>
+
+As novidades de cada versão ficam registradas dentro do próprio jogo, no botão **“📋 Novidades da versão”**. Entre, jogue e acompanhe a próxima evolução.
+
+</details>
+
+<br/>
+
 <div align="center">
 
-### A primeira maçã é fácil. A última é lendária. 🐍
+## A primeira maçã é fácil. A última é lendária.
 
 <a href="https://diegoalvesds.github.io/python-snake/">
   <img src="https://img.shields.io/badge/%F0%9F%90%8D%20ENTRAR%20NA%20ARENA-00c060?style=for-the-badge&logo=gamepad&logoColor=white" alt="Entrar na arena"/>
@@ -181,13 +198,12 @@ dependências, sem espera.
 
 <br/><br/>
 
-Criado por [**Diego Alves**](https://github.com/DiegoAlvesDs)
+Criado por [**Diego Alves**](https://github.com/DiegoAlvesDs) — de um primeiro Snake em Python a um universo web em constante evolução.
 
-Se o projeto te divertiu, deixe uma estrela ⭐ — ela ajuda a próxima
-evolução a chegar ainda mais longe.
+Se o projeto te divertiu, deixe uma estrela. Ela ajuda a próxima evolução a chegar ainda mais longe. ⭐
 
-<br/>
+<br/><br/>
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:7c3aed,30:00c2a8,65:00a854,100:020b08&height=150&section=footer" alt="NEXUS — rodapé"/>
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:8cffb7,30:00a854,65:00c9ff,100:0f0c29&height=170&section=footer" alt="Python Snake — rodapé"/>
 
 </div>
