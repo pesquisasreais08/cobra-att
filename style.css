@@ -107,15 +107,9 @@ header{
     border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
     position: relative;
 }
-header::after{
-    content: "";
-    position: absolute;
-    left: 0; right: 0; bottom: -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--border) 90%, white), transparent);
-    opacity: .8;
-}
-header b{
+header a{
+    text-decoration: none;
+    cursor: pointer;
     font-size: 13.5px;
     letter-spacing: .4px;
     background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--border) 70%, white));
@@ -143,7 +137,7 @@ header button{
     from{ opacity: 0; transform: translateY(6px); }
     to{ opacity: 1; transform: translateY(0); }
 }
-#home:not(.hide),#menuSkins:not(.hide),#ranking:not(.hide),#game:not(.hide),#historiaNiveis:not(.hide),#historiaCutscene:not(.hide),#historiaEpilogo:not(.hide),#devPanel:not(.hide){
+#home:not(.hide),#menuSkins:not(.hide),#ranking:not(.hide),#game:not(.hide),#historiaNiveis:not(.hide),#historiaCutscene:not(.hide),#historiaEpilogo:not(.hide){
     animation: fadeIn .28s ease;
 }
 .screen{
@@ -1270,7 +1264,7 @@ header > b{
 /* =========================================================
    ESCOLHA DE NICK (uma vez só)
 ========================================================= */
-#modalNick,#modalDev{
+#modalNick{
     position: fixed;
     inset: 0;
     background: rgba(2, 6, 4, .72);
@@ -1282,7 +1276,7 @@ header > b{
     overflow-y: auto;
     touch-action: pan-y;
 }
-#modalNick > div,#modalDev > div{
+#modalNick > div{
     width: min(390px, 92vw);
     padding: 28px 24px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, white 4%), color-mix(in srgb, var(--bg) 88%, black 10%));
@@ -1292,20 +1286,20 @@ header > b{
     box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .04) inset, 0 0 40px -10px color-mix(in srgb, var(--border) 30%, transparent);
     animation: popIn .28s ease;
 }
-#modalNick h2,#modalDev h2{
+#modalNick h2{
     font-family: 'Press Start 2P', monospace;
     font-size: 22px;
     margin: 0 0 12px;
     letter-spacing: .5px;
     text-shadow: 0 0 20px color-mix(in srgb, var(--border) 40%, transparent);
 }
-#modalNick .loginSub,#modalDev .loginSub{
+#modalNick .loginSub{
     margin: 0 0 18px;
     font-size: 12.5px;
     line-height: 1.55;
     opacity: .85;
 }
-#modalNick input,#modalDev input{
+#modalNick input{
     display: block;
     width: 100%;
     height: 50px;
@@ -1318,7 +1312,7 @@ header > b{
     outline: 0;
     padding: 10px;
 }
-#modalNick input:focus,#modalDev input:focus{
+#modalNick input:focus{
     border-color: var(--border);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--border) 25%, transparent);
 }
@@ -1465,71 +1459,6 @@ header > b{
     display: inline;
     font-size: inherit;
     margin: 0;
-}
-
-/* =========================================================
-   MODO DEV (painel privado)
-========================================================= */
-.devAviso{
-    width: min(460px, 92vw);
-    margin: 0 auto 16px !important;
-    line-height: 1.5;
-}
-.devCampos{
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: min(460px, 92vw);
-    margin: 0 auto 16px;
-}
-.devLinha{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, .035);
-    border: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
-    text-align: left;
-}
-.devRotulo{
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
-    font-weight: 600;
-}
-.devRotulo small{
-    display: block;
-    margin: 0;
-    font-size: 10.5px;
-    font-weight: 400;
-    opacity: .55;
-}
-.screen .devLinha input{
-    width: 110px;
-    height: 40px;
-    margin: 0;
-    flex-shrink: 0;
-}
-.devToggle{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: min(460px, 92vw);
-    margin: 0 auto 12px;
-    font-size: 13.5px;
-    cursor: pointer;
-}
-.screen .devToggle input[type="checkbox"]{
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    padding: 0;
-    accent-color: var(--border);
 }
 
 /* NEXUS NETWORK — Central de Comando */
@@ -1694,7 +1623,7 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 @media(prefers-reduced-motion:reduce){#nexusIntro *,#nexusIntro *::before,#nexusIntro *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* Refinamento NEXUS: páginas dedicadas, progresso e cobra vetorial */
-#tituloHeader{color:#80eaff!important;text-shadow:0 0 12px rgba(42,205,255,.38);font-size:10px;letter-spacing:1.3px}
+#tituloHeader{color:#80eaff!important;text-shadow:0 0 12px rgba(42,205,255,.38);font-size:10px;letter-spacing:1.3px;text-decoration:none;cursor:pointer}
 .nexus-intro-grid{translate:var(--intro-pointer-x,0) var(--intro-pointer-y,0);will-change:background-position,translate}
 .nexus-intro-orb{translate:calc(var(--intro-pointer-x,0px)*-.45) calc(var(--intro-pointer-y,0px)*-.45);will-change:translate}
 .nexus-intro-content{translate:calc(var(--intro-pointer-x,0px)*.18) calc(var(--intro-pointer-y,0px)*.18)}
