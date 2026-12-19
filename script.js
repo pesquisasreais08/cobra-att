@@ -538,7 +538,7 @@ function resgatarMissao(id) {
     coins = missionState.pendingReward.coinsAfter;
     localStorage.snakeCoins = coins;
     missionState.pendingReward = null;
-    salvarMissoes(); atualizarStatusJogador(); renderMissoes(); salvarProgresso(); verificarNovasConquistas();
+    salvarMissoes(); atualizarStatusJogador(); renderMissoes(); salvarProgresso(); verificarNovasConquistas(true);
 }
 function recuperarRecompensaMissaoPendente() {
     const pendente = missionState.pendingReward;
@@ -758,7 +758,7 @@ function resgatarConquista(id) {
     localStorage.snakeCoins = coins;
     localStorage.snakeXP = totalXP;
     conquistaState.pendingReward = null;
-    salvarConquistas(); atualizarStatusJogador(); renderConquistas(); salvarProgresso();
+    salvarConquistas(); atualizarStatusJogador(); renderConquistas(); salvarProgresso(); verificarNovasConquistas(true);
 }
 function recuperarRecompensaConquistaPendente() {
     const pendente = conquistaState.pendingReward;
@@ -811,7 +811,7 @@ function registrarAcesso() {
         conquistaState.notifiedSeeded = true;
     }
     salvarConquistas(false);
-    verificarNovasConquistas();
+    verificarNovasConquistas(true);
 }
 function registrarEstatisticaPartida() {
     const st = conquistaStats();
@@ -828,7 +828,7 @@ function registrarEstatisticaPartida() {
     if (fimPorTempo) st.runsTempoSemColisao = (st.runsTempoSemColisao || 0) + 1;
     fimPorTempo = false;
     salvarConquistas();
-    verificarNovasConquistas();
+    verificarNovasConquistas(true);
 }
 function abandonarSequencia() {
     const st = conquistaStats();
@@ -839,8 +839,18 @@ function abandonarSequencia() {
 let conquistaToastFila = [];
 let conquistaToastAtivo = false;
 let conquistaToastToken = 0;
-function verificarNovasConquistas() {
+let ultimaVerificacaoConquistas = 0;
+function verificarNovasConquistas(forcar = false) {
     if (!conquistaState.notifiedSeeded) return;
+    /* Defesa contra lag: a verificação varre as 43 conquistas e é chamada
+       a cada maçã comida (registrarMetricaMissao). Sem limite, isso vira
+       trabalho repetido no caminho quente do jogo e, quando há desbloqueio,
+       dispara gravação + sincronização com a conta. No máximo 1 vez por
+       segundo, salvo em eventos discretos (fim de partida, abertura do jogo,
+       resgate), que passam forcar=true e continuam imediatos. */
+    const agora = Date.now();
+    if (!forcar && agora - ultimaVerificacaoConquistas < 1000) return;
+    ultimaVerificacaoConquistas = agora;
     const novas = ACHIEVEMENT_DEFS.filter(a => conquistaCompleta(a) && !conquistaState.notified.includes(a.id));
     if (!novas.length) return;
     novas.forEach(a => { conquistaState.notified.push(a.id); mostrarNotificacaoConquista(a); });
@@ -3536,7 +3546,7 @@ function venceuNivelHistoria() {
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
         atualizarConquistasSeVisivel();
-        verificarNovasConquistas();
+        verificarNovasConquistas(true);
     }
     vibrar([40, 30, 40, 30, 80]);
     mostrarResultadoHistoria(true, nivel, recompensaMoedas);
@@ -4109,7 +4119,7 @@ function renderSkins() {
             apply();
             renderSkins();
             salvarProgresso();
-            verificarNovasConquistas();
+            verificarNovasConquistas(true);
         };
     });
 }
