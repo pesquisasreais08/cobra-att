@@ -10,7 +10,7 @@
     <title>NEXUS — Snake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=44">
+    <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
     <section id="nexusIntro" aria-label="Entrada NEXUS">
@@ -358,6 +358,7 @@
                     Normal
                 </span>
                 <span id="nexusFPS" aria-label="Quadros por segundo">FPS <b id="nexusFPSValor">--</b></span>
+                <button id="btnDica" type="button" aria-label="Ver dica">💡 DICA</button>
             </div>
             <div id="wrap">
                 <canvas id="canvas"></canvas>
@@ -365,6 +366,7 @@
                     MAPA 60×60
                 </label>
                 <div id="toastEvento" class="hide"></div>
+                <div id="toastDica" class="hide"></div>
                 <div id="contagem" class="hide"></div>
             </div>
             <!-- D-PAD DE SETAS -->
@@ -424,9 +426,34 @@
             <button id="pularNick" class="btnFecharNick">Escolher depois</button>
         </div>
     </div>
+    <!-- ETAPA 2: AVALIAÇÃO E AJUDA -->
+    <div id="modalAvaliacao" class="hide">
+        <div>
+            <h2>📝 AVALIAÇÃO</h2>
+            <p class="loginSub" id="avaliacaoTitulo">Como foi esse conteúdo?</p>
+            <p class="avaliacaoPergunta">O conteúdo estava fácil?</p>
+            <div class="avaliacaoDificuldade">
+                <button type="button" data-dificuldade="facil">😊 Fácil</button>
+                <button type="button" data-dificuldade="medio">😐 Médio</button>
+                <button type="button" data-dificuldade="dificil">😰 Difícil</button>
+            </div>
+            <label class="avaliacaoLabel" for="avaliacaoFeedback">O que precisa melhorar?</label>
+            <textarea id="avaliacaoFeedback" maxlength="200" rows="3" placeholder="Conte em poucas palavras (opcional)"></textarea>
+            <div class="avaliacaoRevisao">
+                <p class="avaliacaoPergunta">📋 Revisão do resultado</p>
+                <div class="avaliacaoRevisaoBotoes">
+                    <button type="button" id="avaliacaoVerCorrecao">Mostrar correção</button>
+                    <button type="button" id="avaliacaoVerAcertos">Apenas ver acertos</button>
+                </div>
+                <div id="avaliacaoRevisaoLista"></div>
+            </div>
+            <button id="avaliacaoSalvar" class="btnEmail">✓ SALVAR AVALIAÇÃO</button>
+            <button id="avaliacaoPular" class="btnFecharNick">Pular</button>
+        </div>
+    </div>
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
     <div id="nexusAchievementToast" class="hide" role="status" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=44"></script>
+    <script src="script.js?v=45"></script>
 </body>
 </html>

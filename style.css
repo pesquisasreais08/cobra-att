@@ -1686,3 +1686,179 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 @media(max-width:760px){.nexus-mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nexus-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-settings-page-grid{grid-template-columns:1fr}.nexus-settings-page-grid button{min-height:132px}.nexus-profile-summary{gap:7px 11px}.nexus-profile-summary .nexus-card-action{margin-left:0}}
 @media(max-width:480px){.nexus-quick-nav{grid-template-columns:1fr}.nexus-profile-summary>span{font-size:8px}.nexus-profile-summary>span:first-child{font-size:10px}.nexus-mission-grid,.nexus-difficulty-grid{grid-template-columns:1fr}.nexus-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:45vh}.nexus-mode-grid{grid-template-columns:1fr;max-height:58vh}.nexus-mission-summary{align-items:flex-start;flex-direction:column}.nexus-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-selection-preview{gap:12px;padding:13px}.nexus-page-actions{position:sticky;bottom:-1px;padding:10px 0;background:linear-gradient(transparent,#050b16 25%)}.nexus-page-actions button{flex:1;min-width:0}}
 @media(prefers-reduced-motion:reduce){.nexus-intro-grid,.nexus-intro-orb,.nexus-intro-content,.epilogueSnakeSegments,.cutsceneCobrinha svg{translate:0 0!important;animation:none!important;will-change:auto}}
+
+/* =========================================================
+   ETAPA 2 — AVALIAÇÃO E AJUDA (mesmo visual NEXUS)
+========================================================= */
+#modalAvaliacao{
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 4, .72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: grid;
+    place-items: center;
+    z-index: 40;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+#modalAvaliacao > div{
+    width: min(390px, 92vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 28px 24px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, white 4%), color-mix(in srgb, var(--bg) 88%, black 10%));
+    border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+    border-radius: 22px;
+    text-align: center;
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .04) inset, 0 0 40px -10px color-mix(in srgb, var(--border) 30%, transparent);
+    animation: popIn .28s ease;
+}
+#modalAvaliacao h2{
+    font-family: 'Press Start 2P', monospace;
+    font-size: 20px;
+    margin: 0 0 12px;
+    letter-spacing: .5px;
+    text-shadow: 0 0 20px color-mix(in srgb, var(--border) 40%, transparent);
+}
+#modalAvaliacao .loginSub{
+    margin: 0 0 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    opacity: .85;
+}
+.avaliacaoPergunta{
+    margin: 14px 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #eaf8ff;
+    text-align: left;
+}
+.avaliacaoDificuldade{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+.avaliacaoDificuldade button{
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 11px;
+    border-radius: 10px;
+}
+.avaliacaoDificuldade button.selecionada{
+    border-color: #58dff3;
+    background: rgba(37, 137, 166, .35);
+    box-shadow: 0 0 16px rgba(52, 207, 237, .25);
+    color: #eaffff;
+}
+.avaliacaoLabel{
+    display: block;
+    margin: 16px 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #eaf8ff;
+    text-align: left;
+}
+#avaliacaoFeedback{
+    display: block;
+    width: 100%;
+    min-height: 64px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, .05);
+    color: var(--text);
+    font-family: 'Space Grotesk', system-ui, Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: 0;
+}
+#avaliacaoFeedback:focus{
+    border-color: var(--border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--border) 25%, transparent);
+}
+.avaliacaoRevisao{
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(104, 164, 204, .18);
+}
+.avaliacaoRevisaoBotoes{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.avaliacaoRevisaoBotoes button{
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 10px;
+}
+#avaliacaoRevisaoLista{
+    margin-top: 10px;
+    text-align: left;
+}
+.avaliacaoRevisaoItem{
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    margin: 6px 0;
+    border: 1px solid rgba(104, 164, 204, .16);
+    border-radius: 10px;
+    background: rgba(9, 18, 34, .8);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.avaliacaoRevisaoItem.acerto{border-color: rgba(61, 231, 190, .42)}
+.avaliacaoRevisaoItem.erro{border-color: rgba(255, 128, 144, .45)}
+.avaliacaoRevisaoIcone{
+    font-weight: 700;
+    font-size: 14px;
+}
+.avaliacaoRevisaoItem.acerto .avaliacaoRevisaoIcone{color: #3de7be}
+.avaliacaoRevisaoItem.erro .avaliacaoRevisaoIcone{color: #ff8090}
+.avaliacaoRevisaoTexto small{
+    display: block;
+    margin-top: 3px;
+    color: #91a4ba;
+    font-size: 11px;
+}
+.avaliacaoRevisaoVazio{
+    margin: 8px 0;
+    color: #91a4ba;
+    font-size: 12px;
+}
+#avaliacaoSalvar{
+    width: 100%;
+    margin-top: 16px;
+}
+#toastDica{
+    position: absolute;
+    left: 50%;
+    top: 16px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92%;
+    background: rgba(0, 0, 0, .65);
+    backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    padding: 9px 18px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.4;
+    z-index: 5;
+    box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--border) 55%, transparent);
+}
+#toastDica:not(.hide){
+    animation: toastPop .25s ease;
+}
+#btnDica{
+    padding: 4px 10px;
+    min-height: 0;
+    font-size: 11px;
+    border-radius: 999px;
+}

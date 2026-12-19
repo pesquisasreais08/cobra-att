@@ -218,6 +218,9 @@ async function sincronizarProgresso() {
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_conquistas) {
             mesclarConquistas(usuarioLogado.user_metadata.nexus_conquistas);
         }
+        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_avaliacoes) {
+            mesclarAvaliacoes(usuarioLogado.user_metadata.nexus_avaliacoes);
+        }
         if (lista && lista.length) {
             aplicarProgresso(lista[0]);
             await salvarProgresso();
@@ -539,6 +542,8 @@ function resgatarMissao(id) {
     localStorage.snakeCoins = coins;
     missionState.pendingReward = null;
     salvarMissoes(); atualizarStatusJogador(); renderMissoes(); salvarProgresso(); verificarNovasConquistas(true);
+    /* Etapa 2: avaliação do conteúdo após resgatar a missão. */
+    abrirAvaliacao({ chave: 'missao:' + m.id, titulo: m.title, itens: montarItensRevisaoMissao(m) });
 }
 function recuperarRecompensaMissaoPendente() {
     const pendente = missionState.pendingReward;
@@ -920,6 +925,182 @@ function corEscura(hex) {
 function misturarComPreto(hex, fator) {
     const a = hexParaRgb(hex), f = 1 - fator;
     return `rgb(${a[0] * f | 0}, ${a[1] * f | 0}, ${a[2] * f | 0})`;
+}
+
+/* =========================================================
+   ETAPA 2 — SISTEMA DE AVALIAÇÃO E AJUDA
+   - Avaliação do conteúdo (Fácil / Médio / Difícil) + campo
+     curto "o que precisa melhorar", após concluir uma fase
+     da História ou resgatar uma missão.
+   - Revisão genérica do resultado ("Mostrar correção" /
+     "Apenas ver acertos"), aplicada por enquanto aos
+     objetivos/métricas da fase/missão concluída. O
+     componente recebe itens {texto, acerto, detalhe} e
+     depois pode receber perguntas de quiz sem mudar a
+     interface.
+   - Dicas contextuais durante a partida, no mesmo padrão
+     visual do toast de evento (#toastEvento), com dicas
+     por modo e por tipo de objetivo da História. Nenhum
+     conteúdo de curso é inventado aqui.
+   Armazenamento no mesmo padrão das missões/conquistas:
+   localStorage (snakeNexusAvaliacoes) + user_metadata
+   .nexus_avaliacoes, com mesclagem por chave (a avaliação
+   mais recente de cada conteúdo vence). Nenhuma tabela
+   nova no Supabase nesta etapa.
+========================================================= */
+const AVALIACAO_DEFAULT = { itens: {} };
+let avaliacaoState = lerDadoLocal('snakeNexusAvaliacoes', AVALIACAO_DEFAULT, v => v && typeof v === 'object') || { ...AVALIACAO_DEFAULT };
+avaliacaoState = { ...AVALIACAO_DEFAULT, ...avaliacaoState, itens: (avaliacaoState.itens && typeof avaliacaoState.itens === 'object') ? avaliacaoState.itens : {} };
+let avaliacaoSaveTimer = 0;
+let avaliacaoContexto = null;
+let avaliacaoDificuldade = null;
+let avaliacaoDicaTimer = 0;
+let avaliacaoDicaIndice = 0;
+
+function escaparHtmlAvaliacao(texto) {
+    return String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function mesclarAvaliacoes(remoto) {
+    if (!remoto || typeof remoto !== 'object') return;
+    const itensRemotos = remoto.itens && typeof remoto.itens === 'object' ? remoto.itens : {};
+    Object.keys(itensRemotos).forEach(chave => {
+        const item = itensRemotos[chave];
+        if (!item || typeof item !== 'object') return;
+        const local = avaliacaoState.itens[chave];
+        if (!local || String(item.data || '') >= String(local.data || '')) avaliacaoState.itens[chave] = item;
+    });
+    salvarAvaliacoes(false);
+}
+function salvarAvaliacoes(syncConta = true) {
+    try { localStorage.setItem('snakeNexusAvaliacoes', JSON.stringify(avaliacaoState)); }
+    catch (erro) { console.warn('Não foi possível salvar avaliações localmente.', erro); }
+    if (syncConta && usuarioLogado && sb) {
+        clearTimeout(avaliacaoSaveTimer);
+        avaliacaoSaveTimer = setTimeout(async () => {
+            try {
+                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_avaliacoes: avaliacaoState };
+                const { data, error } = await sb.auth.updateUser({ data: metadata });
+                if (error) console.warn('Sincronização das avaliações indisponível:', error.message);
+                else if (data && data.user) usuarioLogado = data.user;
+            } catch (erro) { console.warn('Sincronização das avaliações indisponível.', erro); }
+        }, 5000);
+    }
+}
+function registrarAvaliacao(chave, dificuldade, feedback) {
+    if (!chave) return;
+    avaliacaoState.itens[chave] = {
+        dificuldade: dificuldade || null,
+        feedback: String(feedback || '').trim().slice(0, 200),
+        data: new Date().toISOString()
+    };
+    salvarAvaliacoes();
+}
+
+/* --- Revisão genérica do resultado --- */
+function renderRevisaoAvaliacao(modo) {
+    const lista = $('avaliacaoRevisaoLista');
+    if (!lista || !avaliacaoContexto) return;
+    const itens = Array.isArray(avaliacaoContexto.itens) ? avaliacaoContexto.itens : [];
+    const visiveis = modo === 'acertos' ? itens.filter(item => item.acerto) : itens;
+    if (!visiveis.length) {
+        lista.innerHTML = `<p class="avaliacaoRevisaoVazio">${modo === 'acertos' ? 'Nenhum acerto registrado neste resultado.' : 'Nada para revisar neste resultado.'}</p>`;
+        return;
+    }
+    lista.innerHTML = visiveis.map(item => `
+        <div class="avaliacaoRevisaoItem ${item.acerto ? 'acerto' : 'erro'}">
+            <span class="avaliacaoRevisaoIcone">${item.acerto ? '✓' : '✗'}</span>
+            <span class="avaliacaoRevisaoTexto">${escaparHtmlAvaliacao(item.texto)}${item.detalhe ? `<small>${escaparHtmlAvaliacao(item.detalhe)}</small>` : ''}</span>
+        </div>`).join('');
+    lista.querySelectorAll('.avaliacaoRevisaoItem').forEach(el => el.classList.remove('hide'));
+}
+function montarItensRevisaoHistoria(nivel, recompensaMoedas) {
+    /* Mesma fórmula de recompensa de venceuNivelHistoria. */
+    const recompensaXP = 30 + nivel.id * 8;
+    const objetivo = nivel.objetivo || {};
+    let detalheObjetivo = '';
+    if (objetivo.tipo === 'macas') detalheObjetivo = `Maçãs comidas: ${historiaMacasComidas} / ${objetivo.valor}`;
+    else if (objetivo.tipo === 'pontos') detalheObjetivo = `Pontuação: ${score} / ${objetivo.valor}`;
+    else if (objetivo.tipo === 'tempo') detalheObjetivo = `Tempo: ${Math.floor(gameTime)}s / ${objetivo.valor}s`;
+    else if (objetivo.tipo === 'macasEmTempo') detalheObjetivo = `Maçãs: ${historiaMacasComidas} / ${objetivo.macas} em ${objetivo.tempo}s`;
+    return [
+        { texto: descreverObjetivoHistoria(objetivo), acerto: true, detalhe: detalheObjetivo },
+        { texto: 'Recompensa da fase', acerto: true, detalhe: `+${recompensaMoedas} 🪙 · +${recompensaXP} XP` }
+    ];
+}
+function montarItensRevisaoMissao(missao) {
+    return [
+        { texto: missao.title, acerto: true, detalhe: missao.text },
+        { texto: 'Meta alcançada', acerto: true, detalhe: `${progressoMissao(missao)} / ${missao.goal} · Recompensa: +${missao.reward} ◈` }
+    ];
+}
+function abrirAvaliacao(contexto) {
+    if (!contexto || !contexto.chave) return;
+    const modal = $('modalAvaliacao');
+    if (!modal) return;
+    avaliacaoContexto = contexto;
+    const anterior = avaliacaoState.itens[contexto.chave] || {};
+    avaliacaoDificuldade = anterior.dificuldade || null;
+    if ($('avaliacaoTitulo')) $('avaliacaoTitulo').textContent = contexto.titulo;
+    document.querySelectorAll('#modalAvaliacao [data-dificuldade]').forEach(btn => {
+        btn.classList.toggle('selecionada', btn.dataset.dificuldade === avaliacaoDificuldade);
+    });
+    if ($('avaliacaoFeedback')) $('avaliacaoFeedback').value = anterior.feedback || '';
+    if ($('avaliacaoRevisaoLista')) $('avaliacaoRevisaoLista').innerHTML = '';
+    modal.classList.remove('hide');
+}
+function fecharAvaliacao() {
+    const modal = $('modalAvaliacao');
+    if (modal) modal.classList.add('hide');
+    avaliacaoContexto = null;
+    avaliacaoDificuldade = null;
+}
+function salvarAvaliacaoAtual() {
+    if (!avaliacaoContexto) { fecharAvaliacao(); return; }
+    if (avaliacaoDificuldade || ($('avaliacaoFeedback') && $('avaliacaoFeedback').value.trim())) {
+        registrarAvaliacao(avaliacaoContexto.chave, avaliacaoDificuldade, $('avaliacaoFeedback') ? $('avaliacaoFeedback').value : '');
+    }
+    fecharAvaliacao();
+}
+ligarBotao('avaliacaoSalvar', salvarAvaliacaoAtual);
+ligarBotao('avaliacaoPular', fecharAvaliacao);
+ligarBotao('avaliacaoVerCorrecao', () => renderRevisaoAvaliacao('correcao'));
+ligarBotao('avaliacaoVerAcertos', () => renderRevisaoAvaliacao('acertos'));
+document.querySelectorAll('#modalAvaliacao [data-dificuldade]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        avaliacaoDificuldade = btn.dataset.dificuldade;
+        document.querySelectorAll('#modalAvaliacao [data-dificuldade]').forEach(b => b.classList.toggle('selecionada', b === btn));
+    });
+});
+
+/* --- Dicas contextuais durante a partida --- */
+const DICAS_MODO = {
+    Classico: ['💡 Planeje a rota antes de virar: a cobra não freia.', '💡 Coma em zigue-zague perto da borda para não se encurralar.'],
+    SemParede: ['💡 Sem parede: sair por um lado faz você reaparecer do outro — use isso para fugir.', '💡 Atravessar a borda pode te colocar direto numa maçã do outro lado.'],
+    Infinito: ['💡 No modo Infinito, a cobra não cresce: foque só em não bater.', '💡 Sem crescer, dá para passar por frestas que seriam impossíveis no Clássico.'],
+    Velocidade: ['💡 No modo Velocidade, vire com antecedência: tudo acontece mais rápido.', '💡 Toques curtos no direcional valem mais que viradas bruscas.'],
+    Tempo: ['💡 No modo Tempo, cada segundo conta: vá direto nas maçãs mais próximas.', '💡 Não perca tempo contornando o mapa inteiro por uma maçã só.'],
+    Obstaculos: ['💡 Desvie dos obstáculos com calma: um caminho mais longo é melhor que uma batida.', '💡 Use as bordas como guia para contornar os blocos.'],
+    Caos: ['💡 No modo Caos, fique de olho no aviso de evento: ele muda o jogo.', '💡 Quando o evento aparecer, afaste-se do meio do mapa.'],
+    Espelho: ['💡 No modo Espelho, os controles são invertidos: pense na direção oposta.', '💡 Vire devagar no Espelho até o cérebro acostumar.'],
+    Gigante: ['💡 No modo Gigante, a cobra é maior: vire mais cedo nas curvas.', '💡 Com a cobra grande, o centro do mapa é mais seguro que os cantos.']
+};
+const DICAS_OBJETIVO = {
+    macas: ['💡 Objetivo: coma as maçãs sem pressa — cada uma conta.', '💡 Trace rotas que passem por várias maçãs em sequência.'],
+    pontos: ['💡 Objetivo: pontos — coma sem parar e evite voltas inúteis.', '💡 Pontos sobem com as maçãs: não pare para admirar o mapa.'],
+    tempo: ['💡 Objetivo: sobreviva — fuja de cantos fechados e inimigos.', '💡 Para sobreviver, faça círculos largos no centro do mapa.'],
+    macasEmTempo: ['💡 Objetivo: maçãs contra o relógio — vá sempre na mais próxima.', '💡 Não persiga a maçã mais longe: o tempo é curto.']
+};
+function mostrarDicaContextual() {
+    const el = $('toastDica');
+    if (!el) return;
+    let dicas = DICAS_MODO[mapMode] || DICAS_MODO.Classico;
+    if (historiaAtiva && historiaObjetivo) dicas = DICAS_OBJETIVO[historiaObjetivo.tipo] || dicas;
+    const dica = dicas[avaliacaoDicaIndice % dicas.length];
+    avaliacaoDicaIndice++;
+    el.textContent = dica;
+    el.classList.remove('hide');
+    clearTimeout(avaliacaoDicaTimer);
+    avaliacaoDicaTimer = setTimeout(() => el.classList.add('hide'), 6000);
 }
 
 /* =========================================================
@@ -3161,6 +3342,8 @@ function startRound() {
     showScreen('game');
     resize();
     draw();
+    /* Etapa 2: dica contextual no início da partida/fase. */
+    mostrarDicaContextual();
     iniciarContagemRegressiva();
 }
 function begin() {
@@ -3550,6 +3733,9 @@ function venceuNivelHistoria() {
     }
     vibrar([40, 30, 40, 30, 80]);
     mostrarResultadoHistoria(true, nivel, recompensaMoedas);
+    /* Etapa 2: avaliação do conteúdo após concluir a fase
+       (modo dev não registra nada, como o restante do jogo). */
+    if (!devAtivo()) abrirAvaliacao({ chave: 'historia:' + nivel.id, titulo: `Fase ${nivel.id}: ${nivel.nome}`, itens: montarItensRevisaoHistoria(nivel, recompensaMoedas) });
 }
 
 function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas) {
@@ -3793,6 +3979,7 @@ $('rank').onclick = showRank;
 $('back').onclick = home;
 $('menu').onclick = () => { if (run) togglePause(); else home(); };
 $('pause').onclick = togglePause;
+ligarBotao('btnDica', () => mostrarDicaContextual());
 $('cont').onclick = () => {
     if (!run) {
         $('overlay').classList.add('hide');
