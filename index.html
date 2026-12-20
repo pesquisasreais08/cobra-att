@@ -10,7 +10,7 @@
     <title>NEXUS — Snake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=50">
+    <link rel="stylesheet" href="style.css?v=51">
 </head>
 <body>
     <section id="nexusIntro" aria-label="Entrada NEXUS">
@@ -83,23 +83,12 @@
                     </article>
                 </div>
 
-                <article class="nexus-diaria-card" id="diariaCard" aria-label="Lição do dia">
-                    <div class="nexus-diaria-topo">
-                        <span class="nexus-card-index">04 / ROTINA DIÁRIA</span>
-                        <span class="nexus-diaria-streak" id="diariaStreak">🔥 0 DIAS SEGUIDOS</span>
-                    </div>
-                    <span class="nexus-card-icon" aria-hidden="true" id="diariaIcone">🎯</span>
-                    <h2>LIÇÃO DO DIA</h2>
-                    <h3 id="diariaTitulo">—</h3>
-                    <p id="diariaDescricao">—</p>
-                    <div class="nexus-mission-track"><i id="diariaBarra" style="width:0%"></i></div>
-                    <div class="nexus-mission-foot"><span id="diariaProgressoTexto">0 / 0</span><b>+30 XP · +30 🪙</b></div>
-                    <div class="nexus-diaria-rodape">
-                        <span class="nexus-diaria-status" id="diariaStatus">EM ANDAMENTO</span>
-                        <span class="nexus-diaria-fonte" id="diariaFonte">📅 Data local · sem validação do servidor</span>
-                    </div>
-                    <button id="diariaResgatar" type="button" class="nexus-card-action" disabled>CONCLUA A LIÇÃO PARA RESGATAR</button>
-                </article>
+
+                <nav class="nexus-area-nav" aria-label="Áreas do NEXUS">
+                    <button type="button" class="is-ativo" aria-current="page">🎮 JOGO <span>CENTRAL DE COMANDO · VOCÊ ESTÁ AQUI</span></button>
+                    <button id="openAprendizado" type="button">📚 APRENDIZADO <span>LIÇÃO DO DIA · CURSOS · PROGRESSO</span></button>
+                    <button id="openAreaGeral" type="button">⚙ ÁREA GERAL <span>CONTA · NOTAS · COMUNIDADE</span></button>
+                </nav>
 
                 <div class="nexus-player-panel">
                     <div class="nexus-player-label"><span class="nexus-pulse-dot"></span> PERFIL DO JOGADOR</div>
@@ -113,9 +102,6 @@
                 <nav class="nexus-quick-nav" aria-label="Áreas do sistema">
                     <button id="openMissions">◈ MISSÕES <span id="homeMissionProgress">0 / 6</span></button>
                     <button id="openAchievements">🏆 CONQUISTAS <span id="homeAchievementsProgress">0 / 14</span></button>
-                    <button id="openCourses">📚 CURSOS <span id="homeCursoSelecionado">NENHUM SELECIONADO</span></button>
-                    <button id="openCommunity">💬 COMUNIDADE <span id="homeCommunitySummary">SUGESTÕES E DÚVIDAS</span></button>
-                    <button id="openRecommendations">🔗 RECOMENDAÇÕES <span id="homeRecommendationsSummary">UDEMY · YOUTUBE</span></button>
                     <button id="openSettings">⚙ CONFIGURAÇÃO <span id="homeConfigSummary">Grama · Normal · Clássico</span></button>
                 </nav>
 
@@ -133,11 +119,11 @@
 
         <section id="playerProfile" class="screen hide nexus-page">
             <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">IDENTIDADE DO OPERADOR</span><h2>PERFIL DO <em>JOGADOR</em></h2>
-            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>NICKNAME</small><b id="profileNickPage">JOGADOR</b></article><article><small>NÍVEL</small><b id="profileLevelPage">1</b></article><article><small>EXPERIÊNCIA</small><b id="profileXPPage">0 XP</b></article><article><small>MOEDAS</small><b id="profileCoinsPage">0</b></article><article><small>SKIN ATIVA</small><b id="profileSkinPage">Sólida</b></article><article><small>TEMA ATIVO</small><b id="profileThemePage">Grama</b></article><article><small>SEQUÊNCIA · LIÇÃO DO DIA</small><b id="profileStreakDiaria">🔥 0 dias</b></article><article><small>LIÇÃO DE HOJE</small><b id="profileLicaoHoje">Pendente</b></article></div>
+            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>NICKNAME</small><b id="profileNickPage">JOGADOR</b></article><article><small>NÍVEL</small><b id="profileLevelPage">1</b></article><article><small>EXPERIÊNCIA</small><b id="profileXPPage">0 XP</b></article><article><small>MOEDAS</small><b id="profileCoinsPage">0</b></article><article><small>SKIN ATIVA</small><b id="profileSkinPage">Sólida</b></article><article><small>TEMA ATIVO</small><b id="profileThemePage">Grama</b></article></div>
                 <label class="nexus-profile-nick-label" for="name">NICKNAME</label><input id="name" maxlength="12" placeholder="Escolha seu nickname" aria-label="Nickname do jogador">
-                <div id="authLoggedOut" class="authBox"><button id="openLogin" class="btnLogin">↗ VINCULAR CONTA</button></div><div id="authLoggedIn" class="authBox hide"><span id="authAvatar" class="authAvatar"></span><span id="authNomeUsuario" class="authNomeUsuario"></span><button id="btnLogout" class="btnLogout">SAIR</button></div>
+                
             </div>
-            <button id="profileSkins">◈ GERENCIAR SKINS</button><button id="profileRank">⌑ ABRIR RANKING</button><button id="profileAchievements">🏆 VER CONQUISTAS</button>
+            <button id="profileSkins">◈ GERENCIAR SKINS</button><button id="profileRank">⌑ ABRIR RANKING</button><button id="profileAchievements">🏆 VER CONQUISTAS</button><button id="profileConta">👤 CONTA E LOGIN</button>
         </section>
 
         <section id="settingsPage" class="screen hide nexus-page">
@@ -170,22 +156,15 @@
         </section>
 
         <section id="coursesPage" class="screen hide nexus-page">
-            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">APRENDA JOGANDO</span><h2>SELEÇÃO DE <em>CURSOS</em></h2><p class="nexus-page-intro">Escolha um curso para acompanhar no NEXUS. A escolha fica salva neste dispositivo e na sua conta. O Curso Snake já está disponível: 8 lições dentro do jogo, ensinando programação com o código do próprio Snake. Só aparecem aqui cursos que já existem de verdade — nada de curso inventado para preencher a lista.</p>
+            <button class="nexus-page-back" data-aprendizado>← APRENDIZADO</button><span class="nexus-overline">APRENDA JOGANDO</span><h2>SELEÇÃO DE <em>CURSOS</em></h2><p class="nexus-page-intro">Escolha um curso para acompanhar no NEXUS. A escolha fica salva neste dispositivo e na sua conta. O conteúdo de aprendizado mora no “Meus Cursos” (diegocapacapa/cursos): o cartão “Curso Snake” abaixo só seleciona e abre esse curso em outra aba. Só aparecem aqui cursos que já existem de verdade — nada de curso inventado para preencher a lista.</p>
             <div class="nexus-mission-summary"><b id="coursesSummary">2 cursos disponíveis</b><span>O curso selecionado fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
             <div id="coursesList" class="nexus-mission-grid"></div>
-            <p class="nexus-curso-nota">“Meus Cursos” abre em outra aba, no site do curso. O progresso dentro dele é do próprio site do curso e não é copiado para o NEXUS. O Curso Snake roda dentro do NEXUS e o progresso dele fica salvo aqui.</p>
+            <p class="nexus-curso-nota">“Meus Cursos” abre em outra aba, no site do curso. O progresso dentro dele é do próprio site e não é copiado para o NEXUS. O progresso antigo das lições do Curso Snake (antes da v51) continua visível no Progresso dos Estudos.</p>
             <button id="coursesGoRecommendations" type="button">🔗 VER RECOMENDAÇÕES EXTERNAS ↗</button>
         </section>
 
-        <section id="cursoSnakePage" class="screen hide nexus-page">
-            <button class="nexus-page-back" id="cursoSnakeVoltarCursos">← SELEÇÃO DE CURSOS</button><span class="nexus-overline">APRENDA JOGANDO · ETAPA 7</span><h2>CURSO <em>SNAKE</em></h2><p class="nexus-page-intro">Aprenda programação com o código do próprio Snake: cada lição explica uma peça do jogo, mostra o código com exemplo executável, traz um quiz rápido e um desafio — e indica o capítulo do “Meus Cursos” para aprofundar. Concluir uma lição dá +20 XP e +20 🪙, com +10 XP extra se o quiz for 100%.</p>
-            <div class="nexus-mission-summary"><b id="cursoSnakeSummary">0 / 8 lições concluídas</b><span>O progresso fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
-            <div id="cursoSnakeLista" class="nexus-mission-grid"></div>
-            <div id="cursoSnakeLicao" class="hide"></div>
-        </section>
-
         <section id="recomendacoesPage" class="screen hide nexus-page">
-            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">APRENDA FORA DO JOGO</span><h2>RECOMENDAÇÕES <em>EXTERNAS</em></h2><p class="nexus-page-intro">Cursos e canais de fora do NEXUS para aprofundar o que você vê no jogo, organizados por tema. Os links abrem em outra aba, no site de cada plataforma. O progresso neles é do próprio site e não é copiado para o NEXUS. Só entram aqui links verificados — nenhum curso ou vídeo inventado.</p>
+            <button class="nexus-page-back" data-aprendizado>← APRENDIZADO</button><span class="nexus-overline">APRENDA FORA DO JOGO</span><h2>RECOMENDAÇÕES <em>EXTERNAS</em></h2><p class="nexus-page-intro">Cursos e canais de fora do NEXUS para aprofundar o que você vê no jogo, organizados por tema. Os links abrem em outra aba, no site de cada plataforma. O progresso neles é do próprio site e não é copiado para o NEXUS. Só entram aqui links verificados — nenhum curso ou vídeo inventado.</p>
             <div class="nexus-mission-summary"><b id="recommendationsSummary">9 recomendações verificadas</b><span>Udemy e YouTube · sem Spotify: nada de música ou podcast foi prometido aqui.</span></div>
             <div id="recommendationsFilters" class="nexus-reco-filtros" role="group" aria-label="Filtrar recomendações por tema"></div>
             <div id="recommendationsList" class="nexus-mission-grid"></div>
@@ -193,7 +172,7 @@
         </section>
 
         <section id="communityPage" class="screen hide nexus-page">
-            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">CANAL DA COMUNIDADE</span><h2>COMUNIDADE <em>NEXUS</em></h2><p class="nexus-page-intro">Perguntas frequentes, sugestões anônimas e dúvidas — sem nome e sem e-mail obrigatórios. O que você envia fica registrado para moderação e só aparece publicamente depois de aprovado.</p>
+            <button class="nexus-page-back" id="comunidadeVoltar">← VOLTAR</button><span class="nexus-overline">CANAL DA COMUNIDADE</span><h2>COMUNIDADE <em>NEXUS</em></h2><p class="nexus-page-intro">Perguntas frequentes, sugestões anônimas e dúvidas — sem nome e sem e-mail obrigatórios. O que você envia fica registrado para moderação e só aparece publicamente depois de aprovado.</p>
             <div class="nexus-mission-summary"><b id="communitySummary">Nenhum envio registrado ainda</b><span>Os envios ficam salvos neste dispositivo e sincronizam nos metadados da conta conectada quando disponível.</span></div>
             <div class="nexus-comunidade-grid">
                 <div class="nexus-comunidade-coluna">
@@ -207,6 +186,11 @@
                             <option value="duvida">❓ Dúvida</option>
                             <option value="problema">🐛 Problema no jogo</option>
                         </select>
+                        <label class="nexus-avaliacao-rotulo" for="comunidadeArea">ÁREA DO ENVIO</label>
+                        <select id="comunidadeArea" class="nexus-comunidade-select" aria-label="Área do envio">
+                            <option value="jogo">🎮 Jogo</option>
+                            <option value="aprendizado">📚 Aprendizado</option>
+                        </select>
                         <label class="nexus-avaliacao-rotulo" for="comunidadeTexto">SUA MENSAGEM</label>
                         <textarea id="comunidadeTexto" class="nexus-feedback-texto" maxlength="500" rows="4" placeholder="Ex.: seria legal ter um modo noturno com mais maçãs douradas..."></textarea>
                         <button id="comunidadeEnviar" type="button" class="nexus-avaliacao-enviar">ENVIAR ANONIMAMENTE</button>
@@ -219,10 +203,107 @@
                 </div>
                 <div class="nexus-comunidade-coluna">
                     <h3 class="nexus-comunidade-subtitulo">PERGUNTAS E RESPOSTAS</h3>
+                    <div id="comunidadeQaFiltros" class="nexus-reco-filtros" role="group" aria-label="Filtrar perguntas por área"></div>
                     <div id="comunidadeQaList" class="nexus-comunidade-qa"></div>
                     <p class="nexus-curso-nota">Não achou a sua dúvida aqui? Envie pelo formulário ao lado — se ela for comum a vários jogadores, a resposta entra nesta lista depois de aprovada.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="aprendizadoPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">ÁREA DE APRENDIZADO</span><h2>ÁREA DE <em>APRENDIZADO</em></h2>
+            <p class="nexus-page-intro">Lição do dia, cursos, recomendações e progresso dos estudos — o conteúdo de aprendizado do NEXUS mora aqui. O jogo em si continua na Central de Comando.</p>
+            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>XP DE APRENDIZADO</small><b id="aprendizadoXpTotal">0 XP</b></article><article><small>SEQUÊNCIA · LIÇÃO DO DIA</small><b id="profileStreakDiaria">🔥 0 dias</b></article><article><small>LIÇÃO DE HOJE</small><b id="profileLicaoHoje">Pendente</b></article><article><small>CURSO SELECIONADO</small><b id="homeCursoSelecionado">NENHUM SELECIONADO</b></article></div></div>
+                <article class="nexus-diaria-card" id="diariaCard" aria-label="Lição do dia">
+                    <div class="nexus-diaria-topo">
+                        <span class="nexus-card-index">04 / ROTINA DIÁRIA</span>
+                        <span class="nexus-diaria-streak" id="diariaStreak">🔥 0 DIAS SEGUIDOS</span>
+                    </div>
+                    <span class="nexus-card-icon" aria-hidden="true" id="diariaIcone">🎯</span>
+                    <h2>LIÇÃO DO DIA</h2>
+                    <h3 id="diariaTitulo">—</h3>
+                    <p id="diariaDescricao">—</p>
+                    <div class="nexus-mission-track"><i id="diariaBarra" style="width:0%"></i></div>
+                    <div class="nexus-mission-foot"><span id="diariaProgressoTexto">0 / 0</span><b>+30 XP DE APRENDIZADO</b></div>
+                    <div class="nexus-diaria-rodape">
+                        <span class="nexus-diaria-status" id="diariaStatus">EM ANDAMENTO</span>
+                        <span class="nexus-diaria-fonte" id="diariaFonte">📅 Data local · sem validação do servidor</span>
+                    </div>
+                    <button id="diariaResgatar" type="button" class="nexus-card-action" disabled>CONCLUA A LIÇÃO PARA RESGATAR</button>
+                </article>
+            <div class="nexus-command-grid" aria-label="Acessos de aprendizado">
+                <article class="nexus-command-card nexus-card-notes">
+                    <span class="nexus-card-index">01 / CURSOS</span>
+                    <span class="nexus-card-icon" aria-hidden="true">📚</span>
+                    <h2>CURSOS</h2>
+                    <p>Escolha um curso para acompanhar.</p>
+                    <button id="openCourses" class="nexus-card-action">ABRIR CURSOS <span>↗</span></button>
+                </article>
+                <article class="nexus-command-card nexus-card-story">
+                    <span class="nexus-card-index">02 / FORA DO JOGO</span>
+                    <span class="nexus-card-icon" aria-hidden="true">🔗</span>
+                    <h2>RECOMENDAÇÕES</h2>
+                    <p>Cursos e canais verificados para aprofundar.</p>
+                    <button id="openRecommendations" class="nexus-card-action">VER RECOMENDAÇÕES <span>↗</span></button>
+                </article>
+                <article class="nexus-command-card nexus-card-play">
+                    <span class="nexus-card-index">03 / HISTÓRICO</span>
+                    <span class="nexus-card-icon" aria-hidden="true">📈</span>
+                    <h2>PROGRESSO DOS ESTUDOS</h2>
+                    <p>Lição do dia, cursos e avaliações de lição.</p>
+                    <button id="openProgressoEstudos" class="nexus-card-action">ABRIR PROGRESSO <span>↗</span></button>
+                </article>
+            </div>
+            <nav class="nexus-quick-nav" aria-label="Mais da área de aprendizado">
+                <button id="openCommunityAprendizado">💬 COMUNIDADE · APRENDIZADO <span>PERGUNTAS E DÚVIDAS</span></button>
+            </nav>
+            <p class="nexus-curso-nota">O progresso nos cursos externos é do próprio site e não é copiado para o NEXUS. A avaliação de lição (o que você achou de uma lição) fica no Progresso dos Estudos; a avaliação de fase e de missão continua no Jogo.</p>
+        </section>
+
+        <section id="areaGeralPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">ÁREA GERAL</span><h2>ÁREA <em>GERAL</em></h2>
+            <p class="nexus-page-intro">Conta, notas de atualização e comunidade — tudo que não é nem jogo nem estudo.</p>
+            <div class="nexus-command-grid" aria-label="Acessos da área geral">
+                <article class="nexus-command-card nexus-card-play">
+                    <span class="nexus-card-index">01 / CONTA</span>
+                    <span class="nexus-card-icon" aria-hidden="true">👤</span>
+                    <h2>CONTA E LOGIN</h2>
+                    <p>Vincule uma conta para sincronizar o progresso.</p>
+                    <button id="openConta" class="nexus-card-action">ABRIR CONTA <span>↗</span></button>
+                </article>
+                <article class="nexus-command-card nexus-card-notes">
+                    <span class="nexus-card-index">02 / REGISTROS</span>
+                    <span class="nexus-card-icon" aria-hidden="true">▤</span>
+                    <h2>NOTAS</h2>
+                    <p>Veja o que mudou e acompanhe a evolução.</p>
+                    <button id="abrirNotasGeral" class="nexus-card-action">ABRIR NOTAS <span>↗</span></button>
+                </article>
+                <article class="nexus-command-card nexus-card-story">
+                    <span class="nexus-card-index">03 / COMUNIDADE</span>
+                    <span class="nexus-card-icon" aria-hidden="true">💬</span>
+                    <h2>COMUNIDADE</h2>
+                    <p>Sugestões anônimas e perguntas e respostas.</p>
+                    <span class="nexus-card-progress" id="homeCommunitySummary">SUGESTÕES E DÚVIDAS</span>
+                    <button id="openCommunity" class="nexus-card-action">ABRIR COMUNIDADE <span>↗</span></button>
+                </article>
+            </div>
+        </section>
+
+        <section id="contaPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-area-geral>← ÁREA GERAL</button><span class="nexus-overline">ÁREA GERAL · CONTA</span><h2>CONTA E <em>LOGIN</em></h2>
+            <p class="nexus-page-intro">Vincule uma conta para sincronizar seu progresso (nível, XP do jogo, moedas, missões, conquistas, lição do dia e XP de aprendizado) nos dados da conta.</p>
+            <div class="nexus-profile-card">
+                <div id="authLoggedOut" class="authBox"><button id="openLogin" class="btnLogin">↗ VINCULAR CONTA</button></div><div id="authLoggedIn" class="authBox hide"><span id="authAvatar" class="authAvatar"></span><span id="authNomeUsuario" class="authNomeUsuario"></span><button id="btnLogout" class="btnLogout">SAIR</button></div>
+                <p class="nexus-curso-nota">O login não muda seu nickname no jogo nem apaga o progresso deste dispositivo.</p>
+            </div>
+        </section>
+
+        <section id="progressoPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-aprendizado>← APRENDIZADO</button><span class="nexus-overline">ÁREA DE APRENDIZADO · HISTÓRICO</span><h2>PROGRESSO DOS <em>ESTUDOS</em></h2>
+            <p class="nexus-page-intro">Histórico de aprendizagem — só leitura do que já está salvo. Nada de novo é coletado aqui.</p>
+            <div id="progressoResumo" class="nexus-mission-summary"></div>
+            <div id="progressoConteudo"></div>
+            <p class="nexus-curso-nota">O progresso das lições feitas no site externo “Meus Cursos” fica no próprio site e ainda não é sincronizado de volta para o NEXUS. As avaliações de lição abaixo são as que você já registrou; a avaliação de fase e de missão continua no Jogo.</p>
         </section>
 
         <section id="themesPage" class="screen hide nexus-page">
@@ -244,159 +325,164 @@
             <span class="nexus-overline">NEXUS NETWORK · ARQUIVO 03</span>
             <h2>NOTAS DE <em>ATUALIZAÇÃO</em></h2>
             <p class="notasSub">Tudo que mudou no jogo, do mais recente pro mais antigo</p>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
+                <span class="notaTag">v51</span>
+                <b>🗂️ Reorganização em 3 áreas (JOGO / APRENDIZADO / ÁREA GERAL)</b>
+                <p>O NEXUS agora tem três áreas: a Central de Comando continua sendo o Jogo; a Lição do Dia, os cursos, as recomendações e o novo Progresso dos Estudos moram na área de Aprendizado; conta, notas e comunidade ficam na Área Geral. O Curso Snake deixou de rodar dentro do jogo: o conteúdo de aprendizado agora vive no “Meus Cursos” (diegocapacapa/cursos) e o cartão do Curso Snake só seleciona e abre esse curso em outra aba. A recompensa da Lição do Dia virou XP de aprendizado, separado do XP do jogo, e o progresso antigo das lições do Curso Snake continua visível no Progresso dos Estudos. Nada foi apagado: conquistas, missões, skins, temas e fases continuam iguais.</p>
+            </div>
+            <div class="notaItem novo"><span class="notaArea notaArea--aprendizado">APRENDIZADO</span>
                 <span class="notaTag">v50</span>
                 <b>🐍 Curso Snake (Etapa 7)</b>
                 <p>O curso do próprio NEXUS chegou: 8 lições dentro do jogo ensinando programação com o código do Snake (variáveis, condicionais, laços, listas, funções, colisão e o projeto final), com exemplo de código e botão “Executar”, quiz de 2 perguntas por lição, 3 minigames e desafio prático. Cada lição concluída dá +20 XP e +20 🪙 (+10 XP extra com quiz 100%), e indica o capítulo do “Meus Cursos” para aprofundar. O progresso fica salvo no dispositivo e na conta.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--aprendizado">APRENDIZADO</span>
                 <span class="notaTag">v49</span>
                 <b>🔗 Recomendações externas (Etapa 6)</b>
                 <p>Nova tela de recomendações na Central de Comando e na tela de cursos: links verificados de Udemy e YouTube organizados por tema (Python, HTML, CSS, JavaScript e Java), com filtro por linguagem. Os links abrem em outra aba e o progresso neles não é copiado para o NEXUS.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
                 <span class="notaTag">v48</span>
                 <b>💬 Comunidade (Etapa 5)</b>
                 <p>Nova tela de comunidade na Central de Comando: perguntas e respostas frequentes, envio anônimo de sugestões, dúvidas e problemas (sem nome nem e-mail), com limite anti-spam de 60 segundos entre envios. Os envios ficam salvos no dispositivo e na conta, só aparecem para quem enviou e aguardam moderação — nada do que outros jogadores enviam aparece em público sem aprovação.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--aprendizado">APRENDIZADO</span>
                 <span class="notaTag">v47</span>
                 <b>📚 Seleção de cursos (Etapa 4)</b>
                 <p>Nova tela de cursos na Central de Comando: dá pra escolher o curso “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos, já disponível em outra aba) e ver o Curso Snake como “em breve”, para a Etapa 7. A escolha fica salva no dispositivo e na conta, e será reaproveitada pelo Curso Snake depois.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--aprendizado">APRENDIZADO</span>
                 <span class="notaTag">v46</span>
                 <b>📅 Lição do dia e streak (Etapa 3)</b>
                 <p>Todo dia tem um desafio novo na Central de Comando — pontos, maçãs, partidas, modo do dia, fase da História ou sobrevivência — com recompensa de +30 XP e +30 moedas. A sequência de dias seguidos aparece na Central e no Perfil, e a data do dia é validada pelo servidor Supabase para não valer mudar a data do aparelho.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v45</span>
                 <b>📝 Avaliação e ajuda (Etapa 2)</b>
                 <p>Depois de concluir uma fase da História ou resgatar uma missão, dá pra dizer se o conteúdo estava fácil, médio ou difícil e escrever o que você precisa melhorar. Dicas aparecem durante a partida, e o resultado da fase ou da missão pode ser revisado com “Mostrar correção” ou “Apenas ver acertos”.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v41</span>
                 <b>◈ Missões e configurações em áreas próprias</b>
                 <p>Quadro de missões com progresso persistente e recompensas resgatáveis, páginas de tema, dificuldade e modo, perfil mais compacto e cobra vetorial nas cenas da História.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v40</span>
                 <b>🌌 Portal NEXUS e efeitos de energia</b>
                 <p>Entrada “Beyond the Grid” recuperada, efeitos visuais ao coletar maçãs, reinício seguro da História e indicador de FPS durante a partida.</p>
             </div>
-            <div class="notaItem novo">
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v39</span>
                 <b>🗺️ Mapas da História sem encolher errado</b>
                 <p>Corrigido: fases com mapa maior que 75 (como a 3, 11 e 15) encolhiam de cara nos primeiros segundos. Agora o mapa começa no tamanho certo da fase e só diminui com o tempo, como nos outros modos.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v38</span>
                 <b>🔥 História bem mais difícil</b>
                 <p>Objetivos ficaram mais apertados e ganharam variedade: agora tem desafios de <b>sobreviver poucos segundos</b> e o novo tipo <b>"coma X maçãs em Y segundos"</b> (a Fase 19 pede <b>15 maçãs em 10 segundos</b>!). Se o tempo acabar, a fase falha.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v38</span>
                 <b>🐍 Cobras inimigas: fases de fuga</b>
                 <p>Várias fases agora têm <b>cobras inimigas</b> te caçando pelo mapa. Encostou em uma, acabou — a ideia é fugir enquanto cumpre o objetivo. Elas aparecem avisadas na cutscene antes da fase.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v38</span>
                 <b>🎬 Cutscenes animadas</b>
                 <p>As cutscenes deixaram de ser só texto: agora tem um mini vídeo com o cenário do tema, o brilho-guia pulsando, a cobrinha em movimento (e as sombras inimigas atrás dela nas fases de fuga), com a história aparecendo como legenda, palavra por palavra.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v37</span>
                 <b>🗺️ Mapas e tamanhos variados nas 20 fases</b>
                 <p>Cada fase da História agora tem seu próprio tamanho de mapa e seu próprio modo (Sem Parede, Obstáculos, Espelho, Caos, Infinito, Gigante...) — nada mais de mapa igual toda hora.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v37</span>
                 <b>🎚️ Escolha a dificuldade de cada fase</b>
                 <p>Antes de começar qualquer fase da História, agora dá pra escolher entre <b>Normal</b> ou <b>Insano</b> na tela da cutscene.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v37</span>
                 <b>🏡 Epílogo da história</b>
                 <p>Ao concluir a Fase 20, uma cutscene final fecha a jornada da cobrinha até encontrar seu ninho de volta no Cosmos.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v36</span>
                 <b>🗺️ Só ficou o Cosmos</b>
                 <p>Removemos os cenários animados de Abismo, Vulcão, Tempestade, Retrô e Sakura. Agora o único tema com cenário totalmente animado é o <b>Cosmos</b>.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v36</span>
                 <b>🐢 Sistema de nível mais lento (−5%)</b>
                 <p>A cobra agora acelera um pouco mais devagar conforme o nível sobe durante a partida — ficou uns 5% mais tranquilo de acompanhar.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v36</span>
                 <b>📖 Cada fase da História com seu próprio ritmo</b>
                 <p>Além do objetivo, agora cada uma das 20 fases do Modo História tem sua própria velocidade — algumas mais lentas pra explorar, outras bem mais tensas.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v35</span>
                 <b>📖 Modo História</b>
                 <p>Chegou o Modo História, com 20 fases e uma cutscene curta antes de cada uma. A cobrinha perdeu seu ninho numa tempestade cósmica e atravessa terras diferentes até achar o caminho de volta pra casa. Progresso salvo à parte do modo arcade.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v34</span>
                 <b>⚡ Jogo otimizado</b>
                 <p>Reduzimos bastante o uso de efeitos pesados no desenho da cobra e dos cenários animados. Cobras compridas agora desenham muito mais rápido, e os mapas animados ficaram bem mais leves.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v34</span>
                 <b>🎨 3 skins redesenhadas</b>
                 <p>Espinhada, Camuflada e Fogo ganharam um visual novo.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v32</span>
                 <b>🌈 Maçã colorida caprichada</b>
                 <p>A maçã RGB saiu do quadradinho e virou fruta de verdade: corpo redondo com brilho, reflexo, cabinho e folha — e o <b>arco-íris girando</b> sem parar. As maçãs normais também ficaram mais brilhantes, na medida certa pra não atrapalhar.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v31</span>
                 <b>🍎 Mais maçãs na tela</b>
                 <p>O modo <b>Clássico</b> agora tem <b>6 maçãs</b> ao mesmo tempo, e todos os outros modos têm <b>4</b>. Mais ação e menos espera!</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v30</span>
                 <b>✅ Gigante 2x 100% testado</b>
                 <p>Testamos <b>todas as 50 skins</b> no modo Gigante 2x: colisão, desenho e brilho — tudo funcionando. Lembrando: lá a cobra tem <b>2 células de largura</b>, então encostou, morreu!</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>🗺️ 6 temas novos com cenário vivo!</b>
                 <p>Chegaram <b>Abismo</b> (fundo do mar), <b>Vulcão</b> (lava e brasas), <b>Tempestade</b> (chuva e relâmpagos), <b>Retrô</b> (sol listrado anos 80), <b>Sakura</b> (cerejeiras e pétalas caindo) — e o Cosmos agora é vizinho deles. Todos ficaram nas <b>últimas linhas da lista de temas</b>!</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>👁 Prévia no olhinho (celular)</b>
                 <p>No celular, cada skin ganhou um <b>olhinho 👁 no canto do quadradinho</b>: toque para ver a prévia grande daquela skin e toque de novo para fechar. As miniaturas agora ficam paradas, então o menu de skins ficou <b>muito mais leve</b> — nada de lag!</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
                 <b>🪶 Jogo mais leve</b>
                 <p>O modo online foi removido por completo (não estava nos planos). O jogo carrega mais rápido e pesa menos na memória.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>🌌 Tema novo: Cosmos</b>
                 <p>Saiu o Outono, entrou o Cosmos: céu de espaço profundo animado atrás da partida.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>🍎 Maçã e mapa caprichados</b>
                 <p>A maçã virou uma fruta de verdade: brilhante, com reflexo, cabinho e folha — e pulsa. O mapa ganhou borda com brilho e obstáculos 3D no modo Obstáculos.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
                 <b>🎮 Controles adaptados por plataforma</b>
                 <p>O jogo agora detecta se você está no PC ou no celular. No PC as setas somem (joga com WASD/setas e ESC pausa); no celular o D-pad ficou maior e agora o celular <b>vibra quando a cobra morre</b>.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>🐍 Prévia de skins viciante</b>
                 <p>Cada skin mostra uma <b>simulação de verdade</b> ao lado do menu: uma cobrinha IA andando, caçando a maçã e crescendo com a skin escolhida. Passe o mouse numa skin da lista para testar na hora!</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>✨ Skins refeitas e animadas</b>
                 <p>Samurai Carmesim, Cavaleiro Medieval, Realeza, Dragão Ancestral, Dourada, Espinhosa, Vulcão, Circuito Neon, Plasma, Rúnico, Estelar, Celestial, Aurora, Sombria, Elétrica, Obsidiana, Pixel Art, Abóbora Maldita e Natalina — todas com efeitos novos.</p>
             </div>
-            <div class="notaItem">
+            <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <b>🖥️ Mais espaço na partida</b>
                 <p>A barra de cima agora some durante o jogo e volta no menu — tela mais limpa sem mudar o tamanho do mapa.</p>
             </div>
@@ -551,6 +637,6 @@
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
     <div id="nexusAchievementToast" class="hide" role="status" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=50"></script>
+    <script src="script.js?v=51"></script>
 </body>
 </html>

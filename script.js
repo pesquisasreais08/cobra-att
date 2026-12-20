@@ -224,6 +224,9 @@ async function sincronizarProgresso() {
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_diaria) {
             mesclarDiaria(usuarioLogado.user_metadata.nexus_diaria);
         }
+        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_aprendizado) {
+            mesclarAprendizado(usuarioLogado.user_metadata.nexus_aprendizado);
+        }
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_cursos) {
             mesclarCursos(usuarioLogado.user_metadata.nexus_cursos);
         }
@@ -870,7 +873,7 @@ function voltarDaRevisao() {
     if (!revisaoAtual) { showScreen('home'); return; }
     if (revisaoAtual.origem === 'overlay') { showScreen('game'); $('overlay').classList.remove('hide'); }
     else if (revisaoAtual.origem === 'missoes') showScreen('missionPage');
-    else if (revisaoAtual.origem === 'cursoSnake') showScreen('cursoSnakePage'); /* Etapa 7: volta para a lição aberta. */
+    else if (revisaoAtual.origem === 'aprendizado') showScreen('progressoPage'); /* v51: avaliação de lição volta ao Progresso dos Estudos. */
     else showScreen('home');
 }
 function itensRevisaoFase(nivel, sucesso, recompensaMoedas) {
@@ -920,8 +923,52 @@ function itensRevisaoMissao(m) {
    mesma função recomputarStreak() da Etapa 1, aplicada à
    lista de dias com lição concluída.
 ========================================================= */
-const DIARIA_RECOMPENSA_XP = 30;
-const DIARIA_RECOMPENSA_MOEDAS = 30;
+const DIARIA_RECOMPENSA_XP = 30; /* v51: XP de aprendizado, nao mais XP/moedas do jogo. */
+
+/* =========================================================
+   REORGANIZACAO v51 — XP DE APRENDIZADO (separado do jogo)
+   A recompensa da licao do dia agora soma XP de aprendizado,
+   nao coins/totalXP do jogo, e nao chama verificarNovasConquistas()
+   (o totalXP do jogo passa a crescer mais devagar: sem +30/dia e
+   sem +20 por licao do Curso Snake, que saiu do jogo).
+   Armazenamento no mesmo padrao das etapas anteriores:
+   localStorage (snakeNexusAprendizado) + user_metadata.
+   nexus_aprendizado, sem tabela nova no Supabase e sem campo
+   novo na tabela perfis. resgates guarda os dias ja resgatados
+   (um por dia, sem duplicar).
+========================================================= */
+const APRENDIZADO_DEFAULT = { xp: 0, resgates: [], atualizadoEm: '' };
+let aprendizadoState = lerDadoLocal('snakeNexusAprendizado', APRENDIZADO_DEFAULT, v => v && typeof v === 'object') || { ...APRENDIZADO_DEFAULT };
+aprendizadoState = {
+    ...APRENDIZADO_DEFAULT,
+    ...aprendizadoState,
+    xp: Math.max(0, Math.floor(Number(aprendizadoState.xp) || 0)),
+    resgates: Array.isArray(aprendizadoState.resgates) ? [...new Set(aprendizadoState.resgates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [],
+    atualizadoEm: typeof aprendizadoState.atualizadoEm === 'string' ? aprendizadoState.atualizadoEm : ''
+};
+let aprendizadoSaveTimer = 0;
+function salvarAprendizado(syncConta = true) {
+    try { localStorage.setItem('snakeNexusAprendizado', JSON.stringify(aprendizadoState)); }
+    catch (erro) { console.warn('Não foi possível salvar o XP de aprendizado localmente.', erro); }
+    if (syncConta && usuarioLogado && sb) {
+        clearTimeout(aprendizadoSaveTimer);
+        aprendizadoSaveTimer = setTimeout(async () => {
+            try {
+                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_aprendizado: aprendizadoState };
+                const { data, error } = await sb.auth.updateUser({ data: metadata });
+                if (error) console.warn('Sincronização do XP de aprendizado indisponível:', error.message);
+                else if (data && data.user) usuarioLogado = data.user;
+            } catch (erro) { console.warn('Sincronização do XP de aprendizado indisponível.', erro); }
+        }, 5000);
+    }
+}
+function mesclarAprendizado(remoto) {
+    if (!remoto || typeof remoto !== 'object') return;
+    aprendizadoState.xp = Math.max(aprendizadoState.xp || 0, Math.floor(Number(remoto.xp) || 0));
+    const datasValidas = lista => (Array.isArray(lista) ? lista.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : []);
+    aprendizadoState.resgates = [...new Set([...(aprendizadoState.resgates || []), ...datasValidas(remoto.resgates)])].sort();
+    salvarAprendizado(false);
+}
 const DIARIA_MODELOS = [
     { tipo: 'pontos', icone: '🎯', titulo: 'Pontuação certeira', texto: meta => `Faça ${meta} pontos em uma única partida oficial.`, metas: [100, 150, 200, 300] },
     { tipo: 'macas', icone: '🍎', titulo: 'Colheita do dia', texto: meta => `Coma ${meta} maçãs em uma única partida oficial.`, metas: [10, 15, 20, 25] },
@@ -1004,7 +1051,7 @@ diariaState = {
     fonteData: diariaState.fonteData === 'servidor' ? 'servidor' : 'local',
     ultimaDataServidor: typeof diariaState.ultimaDataServidor === 'string' ? diariaState.ultimaDataServidor : ''
 };
-if (!diariaState.recompensaPendente || !diariaState.concluidas.includes(diariaState.recompensaPendente.dia) || !diariaState.resgatadas.includes(diariaState.recompensaPendente.dia) || !Number.isFinite(Number(diariaState.recompensaPendente.coinsAfter)) || !Number.isFinite(Number(diariaState.recompensaPendente.xpAfter))) diariaState.recompensaPendente = null;
+if (!diariaState.recompensaPendente || !diariaState.concluidas.includes(diariaState.recompensaPendente.dia) || !diariaState.resgatadas.includes(diariaState.recompensaPendente.dia) || !Number.isFinite(Number(diariaState.recompensaPendente.xpAprendizadoAfter))) diariaState.recompensaPendente = null;
 let diariaSaveTimer = 0;
 function salvarDiaria(syncConta = true) {
     try { localStorage.setItem('snakeNexusDiaria', JSON.stringify(diariaState)); }
@@ -1100,26 +1147,29 @@ function registrarConclusaoDiaria() {
 function resgatarDiaria() {
     const dia = diaDeHoje();
     if (!diariaState.concluidas.includes(dia) || diariaState.resgatadas.includes(dia)) return;
-    /* Diário local em duas fases: recuperar uma interrupção sem repetir pagamento. */
+    /* Diário local em duas fases: recuperar uma interrupção sem repetir pagamento.
+       v51: a recompensa é XP de aprendizado — não soma coins/totalXP do jogo e
+       não chama verificarNovasConquistas(). */
     diariaState.resgatadas.push(dia);
-    diariaState.recompensaPendente = { dia, coinsAfter: coins + DIARIA_RECOMPENSA_MOEDAS, xpAfter: totalXP + DIARIA_RECOMPENSA_XP };
+    diariaState.recompensaPendente = { dia, xpAprendizadoAfter: aprendizadoState.xp + DIARIA_RECOMPENSA_XP };
     try { localStorage.setItem('snakeNexusDiaria', JSON.stringify(diariaState)); }
     catch (erro) { diariaState.resgatadas = diariaState.resgatadas.filter(d => d !== dia); diariaState.recompensaPendente = null; console.error('Não foi possível registrar a recompensa da lição do dia.', erro); return; }
-    coins = diariaState.recompensaPendente.coinsAfter;
-    totalXP = diariaState.recompensaPendente.xpAfter;
-    localStorage.snakeCoins = coins;
-    localStorage.snakeXP = totalXP;
+    aprendizadoState.xp = diariaState.recompensaPendente.xpAprendizadoAfter;
+    if (!aprendizadoState.resgates.includes(dia)) aprendizadoState.resgates.push(dia);
+    aprendizadoState.resgates.sort();
+    aprendizadoState.atualizadoEm = new Date().toISOString();
     diariaState.recompensaPendente = null;
-    salvarDiaria(); atualizarStatusJogador(); renderDiaria(); salvarProgresso();
+    salvarAprendizado();
+    salvarDiaria(); atualizarStatusJogador(); renderDiaria(); renderAprendizado();
 }
 function recuperarRecompensaDiariaPendente() {
     const pendente = diariaState.recompensaPendente;
     if (!pendente) return;
-    coins = Math.max(coins, Number(pendente.coinsAfter) || coins);
-    totalXP = Math.max(totalXP, Number(pendente.xpAfter) || totalXP);
-    localStorage.snakeCoins = coins;
-    localStorage.snakeXP = totalXP;
+    /* v51: a recompensa pendente é XP de aprendizado. */
+    aprendizadoState.xp = Math.max(aprendizadoState.xp, Number(pendente.xpAprendizadoAfter) || aprendizadoState.xp);
+    if (pendente.dia && !aprendizadoState.resgates.includes(pendente.dia)) aprendizadoState.resgates.push(pendente.dia);
     diariaState.recompensaPendente = null;
+    salvarAprendizado(false);
     salvarDiaria(false);
 }
 let diariaToastToken = 0;
@@ -1127,9 +1177,9 @@ function mostrarNotificacaoDiaria() {
     const el = $('nexusAchievementToast');
     if (!el || conquistaToastAtivo || !el.classList.contains('hide')) return; /* não atrapalha o aviso de conquista */
     const token = ++diariaToastToken;
-    el.innerHTML = `<b>📅 Lição do dia concluída!</b><span>Volte à Central de Comando para resgatar +${DIARIA_RECOMPENSA_XP} XP · +${DIARIA_RECOMPENSA_MOEDAS} 🪙</span>`;
+    el.innerHTML = `<b>📅 Lição do dia concluída!</b><span>Volte à área de Aprendizado para resgatar +${DIARIA_RECOMPENSA_XP} XP de aprendizado</span>`;
     el.classList.remove('hide');
-    el.onclick = () => { el.classList.add('hide'); showScreen('home'); };
+    el.onclick = () => { el.classList.add('hide'); showScreen('aprendizadoPage'); };
     setTimeout(() => { if (token !== diariaToastToken) return; el.classList.add('hide'); }, 4500);
 }
 function renderDiaria() {
@@ -1149,10 +1199,11 @@ function renderDiaria() {
     const botao = $('diariaResgatar');
     if (botao) {
         botao.disabled = !concluida || resgatada;
-        botao.textContent = resgatada ? '✓ RECOMPENSA RESGATADA' : concluida ? `RESGATAR +${DIARIA_RECOMPENSA_XP} XP · +${DIARIA_RECOMPENSA_MOEDAS} 🪙` : 'CONCLUA A LIÇÃO PARA RESGATAR';
+        botao.textContent = resgatada ? '✓ RECOMPENSA RESGATADA' : concluida ? `RESGATAR +${DIARIA_RECOMPENSA_XP} XP DE APRENDIZADO` : 'CONCLUA A LIÇÃO PARA RESGATAR';
     }
     const card = $('diariaCard');
     if (card) card.classList.toggle('is-complete', concluida);
+    if ($('aprendizadoXpTotal')) $('aprendizadoXpTotal').textContent = `${aprendizadoState.xp} XP`; /* v51: XP de aprendizado na home de Aprendizado. */
     if ($('profileStreakDiaria')) $('profileStreakDiaria').textContent = `🔥 ${streak} ${streak === 1 ? 'dia' : 'dias'}`;
     if ($('profileLicaoHoje')) $('profileLicaoHoje').textContent = resgatada ? 'Concluída ✓' : concluida ? 'Concluída · resgate disponível' : 'Pendente';
 }
@@ -1173,16 +1224,15 @@ function renderDiaria() {
      (verificado em 19/12/2026). Disponível: abre em
      outra aba. O progresso dentro dele é do próprio
      site do curso e não é copiado para o NEXUS.
-   - "curso-snake": Curso Snake. ETAPA 7 (19/12/2026):
-     implementado dentro do NEXUS — 8 lições originais que
-     ensinam programação explicando o código do próprio
-     Snake (variáveis, condicionais, laços, listas, funções
-     e colisão), com exemplo de código e botão "Executar"
-     que revela a saída esperada, quiz de 2 perguntas por
-     lição e 3 minigames, no mesmo padrão do curso externo.
-     Aprofunda nas lições do "Meus Cursos" (diegocapacapa/
-     cursos) por links para o site — NÃO foi copiado para
-     dentro do NEXUS (ver bloco ETAPA 7).
+   - "curso-snake": Curso Snake. REORGANIZAÇÃO v51
+     (19/12/2026): o conteúdo de aprendizado saiu do jogo
+     e mora no "Meus Cursos" (diegocapacapa/cursos). O
+     cartão aqui é só seleção + link: abre o curso em
+     outra aba. As 8 lições, quizzes e minigames embutidos
+     da Etapa 7 foram removidos do NEXUS; o progresso
+     antigo deles (snakeNexusCursoSnake) continua legível
+     no Progresso dos Estudos, mas o progresso feito no
+     site externo não é sincronizado de volta para o NEXUS.
    Armazenamento no mesmo padrão das etapas anteriores:
    localStorage (snakeNexusCursos) + user_metadata.
    nexus_cursos, sem tabela nova no Supabase e sem
@@ -1196,7 +1246,7 @@ function renderDiaria() {
 ========================================================= */
 const CURSOS_CATALOGO = [
     { id: 'meus-cursos', icone: '📚', titulo: 'Meus Cursos', grupo: 'DISPONÍVEL', linguagens: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], capitulos: 18, texto: 'Guia interativo de 18 capítulos — Python, HTML, CSS, JavaScript e Java — com explicação curta, exemplo de código e exercício de múltipla escolha em cada capítulo.', url: 'https://diegocapacapa.github.io/cursos/', repo: 'https://github.com/diegocapacapa/cursos', disponivel: true },
-    { id: 'curso-snake', icone: '🐍', titulo: 'Curso Snake', grupo: 'DISPONÍVEL · ETAPA 7', linguagens: ['Python', 'JavaScript'], capitulos: 8, texto: 'O curso do próprio NEXUS: aprenda programação jogando e criando o Snake — 8 lições dentro do jogo, com código, quiz e minigames, e aprofundamento no “Meus Cursos”.', url: '', repo: '', disponivel: true, interno: true }
+    { id: 'curso-snake', icone: '🐍', titulo: 'Curso Snake', grupo: 'EXTERNO · MEUS CURSOS', linguagens: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], capitulos: 18, texto: 'O conteúdo de aprendizado do NEXUS agora vive no “Meus Cursos”: guia interativo de 18 capítulos — Python, HTML, CSS, JavaScript e Java. Este cartão só seleciona e abre o curso em outra aba.', url: 'https://diegocapacapa.github.io/cursos/', repo: 'https://github.com/diegocapacapa/cursos', disponivel: true }
 ];
 const CURSOS_IDS = CURSOS_CATALOGO.map(c => c.id);
 function cursoDoCatalogo(id) { return CURSOS_CATALOGO.find(c => c.id === id) || null; }
@@ -1260,234 +1310,33 @@ function renderCursos() {
         const selecionado = cursosState.selecionado === c.id;
         const estado = selecionado ? '✓ CURSO SELECIONADO' : c.disponivel ? 'DISPONÍVEL' : 'EM BREVE';
         const tags = c.linguagens.map(l => `<span class="nexus-curso-tag">${l}</span>`).join('');
-        const rodape = c.disponivel ? (c.interno ? `${c.capitulos} lições · dentro do NEXUS` : `${c.capitulos} capítulos · guia interativo`) : 'Conteúdo na Etapa 7';
-        const abrir = c.interno
-            ? `<button type="button" class="nexus-curso-abrir nexus-curso-abrir--btn" data-abrir-curso-snake>ABRIR CURSO SNAKE 🐍</button>`
-            : c.disponivel
+        const rodape = c.disponivel ? `${c.capitulos} capítulos · guia interativo` : 'Conteúdo na Etapa 7';
+        const abrir = c.disponivel
             ? `<a class="nexus-curso-abrir" href="${c.url}" target="_blank" rel="noopener noreferrer">ABRIR CURSO ↗</a>`
             : `<span class="nexus-curso-abrir nexus-curso-abrir--off">ABRIR · EM BREVE</span>`;
-        return `<article class="nexus-mission-card ${selecionado ? 'is-curso-selected' : ''} ${c.disponivel ? '' : 'is-locked'}"><span class="nexus-mission-group">${c.grupo}</span><span class="nexus-mission-state">${estado}</span><span class="nexus-achievement-icon" aria-hidden="true">${c.icone}</span><h3>${c.titulo}</h3><p>${c.texto}</p><div class="nexus-curso-tags">${tags}</div><div class="nexus-mission-foot"><span>${rodape}</span><b>${c.interno ? 'DENTRO DO NEXUS' : c.disponivel ? 'SITE EXTERNO' : 'ETAPA 7'}</b></div>${abrir}<button data-selecionar-curso="${c.id}" ${selecionado ? 'disabled' : ''}>${selecionado ? '✓ SELECIONADO' : 'SELECIONAR CURSO'}</button></article>`;
+        return `<article class="nexus-mission-card ${selecionado ? 'is-curso-selected' : ''} ${c.disponivel ? '' : 'is-locked'}"><span class="nexus-mission-group">${c.grupo}</span><span class="nexus-mission-state">${estado}</span><span class="nexus-achievement-icon" aria-hidden="true">${c.icone}</span><h3>${c.titulo}</h3><p>${c.texto}</p><div class="nexus-curso-tags">${tags}</div><div class="nexus-mission-foot"><span>${rodape}</span><b>${c.disponivel ? 'SITE EXTERNO' : 'EM BREVE'}</b></div>${abrir}<button data-selecionar-curso="${c.id}" ${selecionado ? 'disabled' : ''}>${selecionado ? '✓ SELECIONADO' : 'SELECIONAR CURSO'}</button></article>`;
     }).join('');
     list.querySelectorAll('[data-selecionar-curso]').forEach(button => button.addEventListener('click', () => selecionarCurso(button.dataset.selecionarCurso)));
-    list.querySelectorAll('[data-abrir-curso-snake]').forEach(button => button.addEventListener('click', () => showScreen('cursoSnakePage')));
     atualizarResumoCursos();
 }
 
 /* =========================================================
-   ETAPA 7 — CURSO SNAKE (última etapa)
-   O curso do próprio NEXUS, dentro do jogo.
-
-   ANÁLISE DO CURSO JÁ EXISTENTE (feita antes de escrever
-   qualquer lição — 19/12/2026, repositório público
-   diegocapacapa/cursos, arquivo único index.html de
-   713 KB, site ao vivo em https://diegocapacapa.github.io/cursos/):
-   - 5 linguagens (Python, HTML, CSS, JavaScript e Java),
-     18 capítulos cada = 90 capítulos no total. Cada
-     capítulo tem explicação curta, exemplo de código com
-     botão "Executar" que revela a saída esperada, 2
-     perguntas de múltipla escolha (com dica) e um desafio
-     prático, além de "marcar capítulo como concluído".
-   - O conteúdo é GERAL (aprender a linguagem), não fala
-     do Snake: nenhum capítulo explica como o jogo
-     funciona, e o curso tem a sua própria aplicação
-     (temas, busca, conquistas próprias, progresso em
-     localStorage dele).
-   - Os ids de capítulo se REPETEM entre as linguagens
-     (#variaveis existe em Python, JavaScript e Java;
-     #intro existe nas 5): um link profundo com # não
-     abre com segurança o capítulo da linguagem certa.
-     Por isso os links de aprofundamento apontam para a
-     página inicial do curso e NOMEIAM a linguagem e o
-     capítulo exato a procurar — nunca um # ambíguo.
-   DECISÃO (nada copiado): copiar o index.html inteiro
-   (713 KB) para dentro do NEXUS duplicaria o curso, o
-   peso e a manutenção, e não ensinaria o Snake. Em vez
-   disso:
-   - 8 lições ORIGINAIS do NEXUS, escritas aqui, que
-     ensinam programação explicando o código do próprio
-     Snake (variáveis, condicionais, laços, listas,
-     funções, colisão e o projeto final), no MESMO
-     padrão do curso externo: explicação curta, exemplo
-     de código com "▶ Executar" revelando a saída
-     esperada, quiz de 2 perguntas por lição (com dica e
-     explicação) e desafio prático.
-   - 3 minigames educativos dentro das lições: decidir a
-     direção da cobra (condicionais), escolher a linha de
-     código certa para crescer a cobra (listas) e montar
-     o jogo na ordem certa (projeto final).
-   - Cada lição indica o aprofundamento no "Meus Cursos"
-     (linguagem + capítulo exato), com link para o site.
-   REUTILIZAÇÃO (nada reinventado):
-   - Avaliação/ajuda da Etapa 2: ao concluir a lição, o
-     painel "Como foi a lição?" (fácil/médio/difícil +
-     feedback, tipo 'licao') e a revisão do quiz usam o
-     componente genérico abrirRevisaoResultado() com
-     "Mostrar correção" / "Apenas ver acertos".
-   - Seleção de cursos da Etapa 4: o cartão "Curso
-     Snake" agora é DISPONÍVEL e abre esta tela; a
-     escolha continua em snakeNexusCursos.
-   - Streak/lição do dia da Etapa 3 NÃO é alterada: a
-     lição do dia continua sendo o desafio do jogo; as
-     lições do curso são outra trilha.
-   - Conquistas da Etapa 1: nenhuma conquista nova foi
-     criada (as 43 continuam as mesmas); concluir lição
-     chama verificarNovasConquistas(true) porque o XP
-     ganho pode desbloquear conquistas de nível.
-   RECOMPENSAS: +20 XP e +20 moedas por lição concluída,
-   uma única vez por lição (sem duplicar); +10 XP extra
-   quando o quiz da lição é 100% de acertos. Concluir
-   exige responder as 2 perguntas do quiz e, quando a
-   lição tem minigame, completá-lo — errar não bloqueia:
-   dá para tentar de novo até acertar.
-   ARMAZENAMENTO (mesmo padrão das etapas anteriores):
-   localStorage (snakeNexusCursoSnake) + user_metadata.
-   nexus_curso_snake, sem tabela nova no Supabase e sem
-   duplicar dados: concluidas guarda uma entrada por
-   lição (data, acertos, total, bônus) e respostas guarda
-   as respostas do quiz (para a revisão funcionar depois).
-   O progresso do "Meus Cursos" continua sendo do site
-   dele e não é copiado para o NEXUS.
+   REORGANIZAÇÃO v51 — CURSO SNAKE FORA DO JOGO
+   Decisão do Diego (19/12/2026): o conteúdo de aprendizado
+   mora no "Meus Cursos" (diegocapacapa/cursos); o NEXUS só
+   linka para lá. As 8 lições, quizzes e minigames embutidos
+   da Etapa 7 foram removidos daqui — junto com a função que
+   concluía lições e sua soma de XP/moedas do jogo (+20 XP e
+   +20 🪙 por lição, +10 XP de bônus no quiz 100%): o totalXP
+   do jogo passa a crescer mais devagar.
+   O que fica, só para leitura do histórico: o registro antigo
+   das lições concluídas (localStorage snakeNexusCursoSnake +
+   user_metadata.nexus_curso_snake), usado pela tela de
+   Progresso dos Estudos. Nada de novo é escrito aqui: o
+   progresso feito no site externo ainda NÃO é sincronizado
+   de volta para o NEXUS.
 ========================================================= */
 const CURSO_SNAKE_URL = 'https://diegocapacapa.github.io/cursos/';
-const CURSO_SNAKE_RECOMPENSA_XP = 20;
-const CURSO_SNAKE_RECOMPENSA_MOEDAS = 20;
-const CURSO_SNAKE_BONUS_XP = 10;
-const CURSO_SNAKE_LICOES = [
-    {
-        id: 'licao-1', numero: 1, icone: '🐍', titulo: 'O que é programar?',
-        descricao: 'O Snake é um programa: entenda o que isso significa.',
-        explicacao: `<p>Um <b>programa</b> é uma sequência de instruções que o computador segue, uma por uma. O NEXUS é um programa: ele desenha a cobra, espera você apertar uma tecla, move a cobra, verifica se ela comeu a maçã e repete tudo de novo — centenas de vezes por minuto.</p><p>Este jogo foi escrito em <b>JavaScript</b>, a linguagem que dá vida às páginas da internet, e nasceu em <b>Python</b>, a linguagem que o Diego usou na primeira versão. Nas próximas lições, você vai abrir o "capô" do Snake e ver cada peça funcionando.</p>`,
-        codigo: { linguagem: 'JavaScript', texto: 'console.log("Olá, Snake!");\nconsole.log("Vamos programar jogando.");', saida: 'Olá, Snake!\nVamos programar jogando.' },
-        desafio: 'Abra o console do navegador (F12) e digite console.log("eu vou criar um jogo"); — o que aparece na tela?',
-        quiz: [
-            { pergunta: 'O que é um programa?', opcoes: ['Uma sequência de instruções que o computador segue', 'Um tipo de vírus de computador', 'Só o desenho de um jogo na tela'], correta: 0, dica: 'Pense no que o computador faz quando você aperta uma tecla no jogo.', explicacao: 'Um programa é uma sequência de instruções: desenhar, esperar a tecla, mover, verificar, repetir.' },
-            { pergunta: 'Em qual linguagem o NEXUS roda no navegador?', opcoes: ['Só em Python', 'Em JavaScript (com HTML e CSS)', 'Em Java'], correta: 1, dica: 'O jogo que você está jogando agora roda dentro de uma página da internet.', explicacao: 'O NEXUS usa JavaScript, HTML e CSS no navegador. Ele nasceu em Python, mas a versão atual é JavaScript.' }
-        ],
-        minigame: null,
-        aprofundar: [{ linguagem: 'Python', capitulo: 'O que é Python' }, { linguagem: 'JavaScript', capitulo: 'Introdução ao JavaScript' }]
-    },
-    {
-        id: 'licao-2', numero: 2, icone: '🔢', titulo: 'Variáveis: o placar e a cobra',
-        descricao: 'Guarde valores com nomes: pontos, vidas e a posição da cobra.',
-        explicacao: `<p>Uma <b>variável</b> é uma caixinha com nome onde o programa guarda um valor — e o valor pode mudar durante o jogo. O placar é uma variável: começa em 0 e aumenta toda vez que a cobra come uma maçã.</p><p>A cobra também é guardada numa variável, e a posição dela é outro valor que muda o tempo todo. Sem variáveis, o jogo não lembraria de nada: nem quantos pontos você fez, nem onde a cobra está.</p>`,
-        codigo: { linguagem: 'JavaScript', texto: 'let pontos = 0;\nlet cobra = [{ x: 5, y: 5 }];\n\npontos = pontos + 10;\nconsole.log("Pontos: " + pontos);', saida: 'Pontos: 10' },
-        desafio: 'Se cada maçã vale 10 pontos, quantos pontos você tem depois de comer 3 maçãs? Escreva a conta como o programa faria: pontos = 0 + 10 + 10 + 10.',
-        quiz: [
-            { pergunta: 'O que uma variável guarda?', opcoes: ['Um valor com um nome, que pode mudar', 'Só o desenho da tela', 'O nome do jogador, para sempre'], correta: 0, dica: 'O placar muda durante a partida — e mesmo assim continua sendo "pontos".', explicacao: 'Variável = nome + valor que pode mudar. "pontos" começa em 0 e cresce a cada maçã.' },
-            { pergunta: 'No exemplo, quanto vale "pontos" depois de comer 1 maçã?', opcoes: ['0', '1', '10'], correta: 2, dica: 'Olhe a linha pontos = pontos + 10 e a saída do exemplo.', explicacao: 'pontos começa em 0; 0 + 10 = 10. Cada maçã soma 10 ao placar.' }
-        ],
-        minigame: null,
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Variáveis e tipos' }, { linguagem: 'JavaScript', capitulo: 'Variáveis e tipos de dados' }]
-    },
-    {
-        id: 'licao-3', numero: 3, icone: '↩️', titulo: 'Condicionais: decidir a direção',
-        descricao: 'O jogo decide o tempo todo: "se apertar para cima, vire para cima".',
-        explicacao: `<p>Uma <b>condicional</b> é uma decisão: <b>se</b> uma condição for verdadeira, faça uma coisa; <b>senão</b>, faça outra. Toda vez que você aperta uma tecla, o Snake decide para onde virar — e ele também decide o que NÃO fazer: a cobra nunca pode virar 180° e morder o próprio pescoço.</p><p>Experimente no minigame abaixo: a maçã está acima da cobra e o corpo dela está logo abaixo. Para onde ela deve ir?</p>`,
-        codigo: { linguagem: 'JavaScript', texto: 'if (tecla === "ArrowUp") {\n    direcao = "cima";\n} else if (tecla === "ArrowDown") {\n    direcao = "baixo";\n} else {\n    // outra tecla: a cobra segue reto\n}', saida: 'Tecla "ArrowUp" → direcao = "cima"' },
-        desafio: 'Pense: por que o jogo impede a cobra de virar 180° de uma vez? O que aconteceria no primeiro passo depois da virada?',
-        quiz: [
-            { pergunta: 'O que o "if" faz no código do jogo?', opcoes: ['Decide o que fazer quando uma condição é verdadeira', 'Repete o jogo para sempre', 'Desenha a cobra na tela'], correta: 0, dica: 'Ele testa uma condição — como a tecla apertada — e escolhe o que executar.', explicacao: 'O if testa a condição e só executa o bloco quando ela é verdadeira.' },
-            { pergunta: 'Por que a cobra não pode virar 180° de uma vez?', opcoes: ['Porque ela bateria no próprio corpo no passo seguinte', 'Porque o jogo não tem a tecla de ré', 'Porque a maçã some da tela'], correta: 0, dica: 'Imagine a cabeça virando para trás, direto para onde está o pescoço.', explicacao: 'Virar 180° colocaria a cabeça sobre o próprio corpo — colisão imediata. Por isso o jogo bloqueia.' }
-        ],
-        minigame: {
-            tipo: 'direcao', titulo: 'MINIGAME · DECIDA A DIREÇÃO',
-            texto: 'A maçã está acima da cabeça da cobra e o corpo dela está logo abaixo. Toque na direção certa para comer a maçã sem bater em nada.',
-            correta: 'cima',
-            feedbacks: {
-                cima: 'Isso! A cobra subiu, comeu a maçã e cresceu — é exatamente o que o "if" decide no jogo.',
-                baixo: 'Ops! Abaixo está o próprio corpo da cobra — ela bateria nele. Tente outra direção.',
-                esquerda: 'A cobra foi para a esquerda e passou longe da maçã. A maçã está acima — tente de novo.',
-                direita: 'A cobra foi para a direita e passou longe da maçã. A maçã está acima — tente de novo.'
-            }
-        },
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Condicionais' }, { linguagem: 'JavaScript', capitulo: 'Condicionais' }]
-    },
-    {
-        id: 'licao-4', numero: 4, icone: '🔁', titulo: 'Laços: o jogo nunca para',
-        descricao: 'Um laço repete a mesma rotina: mover, verificar, desenhar.',
-        explicacao: `<p>Um <b>laço</b> (loop) repete um bloco de código várias vezes sem você precisar escrevê-lo de novo. O coração do Snake é um laço: a cada fração de segundo, o jogo <b>move</b> a cobra, <b>verifica</b> se ela comeu a maçã ou bateu em algo e <b>desenha</b> tudo de novo.</p><p>É esse laço que faz o jogo parecer vivo. Sem ele, a cobra andaria um passo só e pararia para sempre.</p>`,
-        codigo: { linguagem: 'JavaScript', texto: '// a cada 120 milissegundos, o jogo repete:\nsetInterval(function () {\n    moverCobra();\n    verificarColisao();\n    desenhar();\n}, 120);', saida: 'Passo 1: a cobra andou\nPasso 2: a cobra andou\nPasso 3: a cobra andou\n... (repete até o fim da partida)' },
-        desafio: 'Se o intervalo fosse 500 milissegundos em vez de 120, a cobra ficaria mais rápida ou mais lenta? Por quê?',
-        quiz: [
-            { pergunta: 'Para que serve o laço principal do Snake?', opcoes: ['Repetir mover → verificar → desenhar, várias vezes por segundo', 'Sortear a posição da maçã uma única vez', 'Salvar o recorde no ranking'], correta: 0, dica: 'É ele que faz a cobra andar sem parar.', explicacao: 'O laço repete a rotina do jogo (mover, verificar, desenhar) até a partida terminar.' },
-            { pergunta: 'O que o número 120 faz no exemplo?', opcoes: ['Diz quantos milissegundos esperar entre cada repetição', 'Diz quantas maçãs aparecem no mapa', 'Diz o tamanho da cobra'], correta: 0, dica: 'setInterval recebe uma função e um tempo em milissegundos.', explicacao: '120 é o intervalo em milissegundos: quanto menor, mais rápido o jogo; quanto maior, mais devagar.' }
-        ],
-        minigame: null,
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Laços de repetição' }, { linguagem: 'JavaScript', capitulo: 'Laços de repetição' }]
-    },
-    {
-        id: 'licao-5', numero: 5, icone: '📋', titulo: 'Listas: o corpo da cobra',
-        descricao: 'A cobra é uma lista de posições: a cabeça entra na frente, o rabo sai atrás.',
-        explicacao: `<p>Uma <b>lista</b> guarda vários valores em ordem, um atrás do outro. O corpo da cobra É uma lista: cada item é a posição de um pedaço dela, e o primeiro item é sempre a cabeça.</p><p>Para andar, o jogo coloca uma <b>nova cabeça</b> na frente da lista e tira o <b>último pedaço</b> de trás — a cobra parece deslizar. E quando ela come uma maçã, o jogo simplesmente NÃO tira o rabo: a lista fica maior, e a cobra cresce.</p>`,
-        codigo: { linguagem: 'JavaScript', texto: '// cobra = lista de posições, cabeça primeiro\ncobra.unshift(novaCabeca); // entra na frente\ncobra.pop();               // sai o último de trás\n// comeu maçã? não tira o rabo: a cobra cresce!', saida: 'Antes: 3 pedaços\nDepois de andar: 3 pedaços\nDepois de comer: 4 pedaços' },
-        desafio: 'Uma cobra tem 5 pedaços e come 2 maçãs seguidas sem andar entre elas. Quantos pedaços ela passa a ter? (Dica: cada maçã impede o rabo de sair uma vez.)',
-        quiz: [
-            { pergunta: 'O que é a cobra dentro do código do jogo?', opcoes: ['Uma lista de posições, com a cabeça no primeiro lugar', 'Um número que conta as maçãs', 'Uma imagem fixa que não muda'], correta: 0, dica: 'Cada pedaço da cobra é uma posição (x, y) guardada em ordem.', explicacao: 'A cobra é uma lista: [cabeça, pedaço, pedaço, rabo]. A ordem da lista é a ordem do corpo.' },
-            { pergunta: 'Como a cobra cresce quando come uma maçã?', opcoes: ['O jogo não tira o último pedaço naquele passo', 'O jogo desenha uma cobra nova maior', 'O jogo soma +1 ao placar e só'], correta: 0, dica: 'Andar é "entra cabeça, sai rabo". Comer é "entra cabeça, rabo fica".', explicacao: 'Normalmente o rabo sai a cada passo. Ao comer, o rabo não sai — a lista ganha um item e a cobra cresce.' }
-        ],
-        minigame: {
-            tipo: 'codigo', titulo: 'MINIGAME · A LINHA CERTA',
-            texto: 'A cobra acabou de comer uma maçã e precisa CRESCER. Qual linha de código faz isso acontecer?',
-            opcoes: ['cobra.pop();', 'cobra.shift();', 'cobra.unshift(novaCabeca); // sem tirar o rabo', 'cobra = [];'],
-            correta: 2,
-            feedbacks: [
-                'pop() tira o ÚLTIMO pedaço — isso faria a cobra encolher, não crescer.',
-                'shift() tira o PRIMEIRO pedaço, ou seja, a cabeça — a cobra perderia a cabeça!',
-                'Exato! Entrar a nova cabeça na frente SEM tirar o rabo é o truque que faz a cobra crescer.',
-                'Isso apagaria a cobra inteira! A lista ficaria vazia e o jogo acabaria.'
-            ]
-        },
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Listas' }, { linguagem: 'JavaScript', capitulo: 'Arrays (listas)' }]
-    },
-    {
-        id: 'licao-6', numero: 6, icone: '🍎', titulo: 'Funções: comer a maçã',
-        descricao: 'Uma função é um bloco com nome que o jogo chama quando precisa.',
-        explicacao: `<p>Uma <b>função</b> é um bloco de código com nome, que você escreve uma vez e chama quantas vezes quiser. Em vez de repetir "somar pontos, crescer a cobra, sortear uma maçã nova" em todo lugar, o jogo guarda isso numa função chamada <b>comerMaca</b> — e toda vez que a cabeça encosta na maçã, ele só diz: <b>comerMaca()</b>.</p><p>Funções deixam o código organizado: cada uma resolve um pedacinho do jogo, com um nome que explica o que ela faz.</p>`,
-        codigo: { linguagem: 'JavaScript', texto: 'function comerMaca() {\n    pontos = pontos + 10;\n    crescerCobra();\n    sortearNovaMaca();\n}\n\n// quando a cabeça encosta na maçã:\ncomerMaca();', saida: 'Pontos: 10\nA cobra cresceu!\nNova maçã sorteada.' },
-        desafio: 'Invente o nome de uma função que faria a cobra virar para a esquerda. O nome precisa dizer o que ela faz (ex.: virarEsquerda).',
-        quiz: [
-            { pergunta: 'O que é uma função?', opcoes: ['Um bloco de código com nome, que pode ser chamado várias vezes', 'Um erro que aparece quando o jogo trava', 'O botão de pausar a partida'], correta: 0, dica: 'Você escreve uma vez e usa sempre que precisar, só chamando pelo nome.', explicacao: 'Função = bloco nomeado e reutilizável. comerMaca() é chamada toda vez que a cobra come.' },
-            { pergunta: 'No exemplo, o que "pontos = pontos + 10" faz dentro da função?', opcoes: ['Soma 10 ao placar toda vez que a função é chamada', 'Zera o placar quando o jogo começa', 'Conta quantas maçãs existem no mapa'], correta: 0, dica: 'A função roda uma vez por maçã comida.', explicacao: 'Cada chamada de comerMaca() soma 10 ao placar — por isso o placar cresce maçã por maçã.' }
-        ],
-        minigame: null,
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Funções' }, { linguagem: 'JavaScript', capitulo: 'Funções' }]
-    },
-    {
-        id: 'licao-7', numero: 7, icone: '💥', titulo: 'Colisão: quando o jogo acaba',
-        descricao: 'Bater na parede ou no próprio corpo: o jogo verifica tudo, a cada passo.',
-        explicacao: `<p>A cada passo do laço, o jogo verifica duas coisas: a cabeça saiu do mapa (bateu na parede)? A cabeça encostou em algum pedaço do próprio corpo? Se qualquer uma for verdadeira, é <b>fim de jogo</b>.</p><p>Isso é uma condicional com o operador <b>OU</b> (||): basta UMA das duas ser verdadeira para o jogo acabar. É o mesmo "ou" que você usa no dia a dia: "se chover OU eu estiver cansado, fico em casa".</p>`,
-        codigo: { linguagem: 'JavaScript', texto: 'if (bateuNaParede || bateuNoCorpo) {\n    fimDeJogo();\n} else {\n    continuarJogando();\n}', saida: 'Bateu na parede? não\nBateu no corpo? não\n→ continuarJogando()' },
-        desafio: 'No modo Sem Parede, atravessar a borda leva a cobra para o outro lado. O que muda na verificação de colisão desse modo?',
-        quiz: [
-            { pergunta: 'Quando o jogo termina por colisão?', opcoes: ['Quando a cabeça bate na parede OU no próprio corpo', 'Só quando a cobra come 100 maçãs', 'Quando o tempo da partida acaba sozinho'], correta: 0, dica: 'São duas verificações, e basta uma delas ser verdadeira.', explicacao: 'Parede ou corpo: qualquer uma das duas encerra a partida. Por isso as duas são verificadas a cada passo.' },
-            { pergunta: 'O que o operador || (OU) significa na verificação?', opcoes: ['Basta uma das condições ser verdadeira para o bloco rodar', 'As duas condições precisam ser verdadeiras ao mesmo tempo', 'Ele soma os dois valores'], correta: 0, dica: 'Com OU, uma só já basta — diferente do E (&&), que exige as duas.', explicacao: 'Com ||, o fim de jogo acontece se bater na parede, se bater no corpo, ou nos dois.' }
-        ],
-        minigame: null,
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Operadores' }, { linguagem: 'JavaScript', capitulo: 'Operadores' }]
-    },
-    {
-        id: 'licao-8', numero: 8, icone: '🏁', titulo: 'Monte seu Snake',
-        descricao: 'Projeto final: junte todas as peças na ordem certa e crie o jogo.',
-        explicacao: `<p>Você já viu todas as peças do Snake: <b>variáveis</b> guardam o placar e a cobra, <b>condicionais</b> decidem a direção e o fim do jogo, o <b>laço</b> repete tudo, a <b>lista</b> é o corpo da cobra e as <b>funções</b> organizam cada ação.</p><p>Agora monte o jogo: toque nos passos abaixo <b>na ordem em que o programa precisa deles</b>. Se errar a ordem, o jogo não funciona — igual na programação de verdade.</p>`,
-        codigo: { linguagem: 'JavaScript', texto: '// o jogo completo, em 4 passos:\ncriarCobra();\n// (laço) mover → comer → verificar\n// fim de jogo quando bater', saida: 'Cobra criada!\nLaço rodando: mover, comer, verificar...\nJogo pronto para jogar. 🐍' },
-        desafio: 'Depois de montar o jogo aqui, abra o "Meus Cursos" e faça o projeto final de JavaScript (lista de tarefas interativa) — é o mesmo raciocínio, com outro programa.',
-        quiz: [
-            { pergunta: 'Qual é o primeiro passo para montar o jogo?', opcoes: ['Criar a cobra e o placar (variáveis iniciais)', 'Verificar se a cobra bateu em algo', 'Sortear a décima maçã'], correta: 0, dica: 'Antes de mover qualquer coisa, o jogo precisa existir: cobra, placar e maçã.', explicacao: 'Primeiro o jogo cria a cobra e zera o placar — sem isso não há nada para mover ou verificar.' },
-            { pergunta: 'O que acontece se o jogo nunca verificar colisão?', opcoes: ['A cobra atravessaria paredes e o próprio corpo sem o jogo acabar', 'A cobra ficaria mais rápida', 'As maçãs parariam de aparecer'], correta: 0, dica: 'Sem a verificação, nada detecta a batida — o jogo não saberia quando terminar.', explicacao: 'A verificação de colisão é o que encerra a partida. Sem ela, a cobra atravessaria tudo para sempre.' }
-        ],
-        minigame: {
-            tipo: 'ordem', titulo: 'MINIGAME · MONTE O JOGO',
-            texto: 'Toque nos passos na ordem certa em que o programa precisa deles. Se errar, a sequência recomeça.',
-            passos: [
-                { texto: 'Verificar se a cobra bateu', ordem: 4 },
-                { texto: 'Criar a cobra e zerar o placar', ordem: 1 },
-                { texto: 'Comer a maçã e crescer', ordem: 3 },
-                { texto: 'Mover a cobra na direção certa', ordem: 2 }
-            ]
-        },
-        aprofundar: [{ linguagem: 'Python', capitulo: 'Projeto final' }, { linguagem: 'JavaScript', capitulo: 'Projeto final: lista de tarefas interativa' }]
-    }
-];
 const CURSO_SNAKE_DEFAULT = { concluidas: {}, respostas: {}, atualizadoEm: '' };
 let cursoSnakeState = lerDadoLocal('snakeNexusCursoSnake', CURSO_SNAKE_DEFAULT, v => v && typeof v === 'object') || { ...CURSO_SNAKE_DEFAULT };
 cursoSnakeState = {
@@ -1497,331 +1346,51 @@ cursoSnakeState = {
     respostas: (cursoSnakeState.respostas && typeof cursoSnakeState.respostas === 'object' && !Array.isArray(cursoSnakeState.respostas)) ? cursoSnakeState.respostas : {},
     atualizadoEm: typeof cursoSnakeState.atualizadoEm === 'string' ? cursoSnakeState.atualizadoEm : ''
 };
-/* Normaliza: só lições que existem, respostas só com índices válidos. */
+/* Normaliza o histórico antigo, sem exigir as lições removidas:
+   só entradas com id de lição válido e números coerentes. */
 Object.keys(cursoSnakeState.concluidas).forEach(id => {
-    const licao = CURSO_SNAKE_LICOES.find(l => l.id === id);
     const c = cursoSnakeState.concluidas[id];
-    if (!licao || !c || typeof c !== 'object') { delete cursoSnakeState.concluidas[id]; return; }
+    if (!/^licao-\d+$/.test(id) || !c || typeof c !== 'object') { delete cursoSnakeState.concluidas[id]; return; }
     cursoSnakeState.concluidas[id] = {
         data: typeof c.data === 'string' ? c.data : '',
-        acertos: Math.max(0, Math.min(licao.quiz.length, Math.floor(Number(c.acertos) || 0))),
-        total: licao.quiz.length,
+        acertos: Math.max(0, Math.floor(Number(c.acertos) || 0)),
+        total: Math.max(0, Math.floor(Number(c.total) || 0)),
         bonus: c.bonus === true
     };
 });
 Object.keys(cursoSnakeState.respostas).forEach(id => {
-    const licao = CURSO_SNAKE_LICOES.find(l => l.id === id);
     const r = cursoSnakeState.respostas[id];
-    if (!licao || !Array.isArray(r)) { delete cursoSnakeState.respostas[id]; return; }
-    cursoSnakeState.respostas[id] = licao.quiz.map((q, i) => {
-        const v = r[i];
-        return (typeof v === 'number' && v >= 0 && v < q.opcoes.length) ? v : null;
-    });
+    if (!/^licao-\d+$/.test(id) || !Array.isArray(r)) { delete cursoSnakeState.respostas[id]; return; }
+    cursoSnakeState.respostas[id] = r.map(v => (v === null || Number.isInteger(v)) ? v : null);
 });
-let cursoSnakeSaveTimer = 0;
-let cursoSnakeLicaoAtual = null;
-let cursoSnakeSaidaVisivel = {};
-let cursoSnakeMinigameEstado = {};
-function salvarCursoSnake(syncConta = true) {
-    try { localStorage.setItem('snakeNexusCursoSnake', JSON.stringify(cursoSnakeState)); }
-    catch (erro) { console.warn('Não foi possível salvar o progresso do Curso Snake localmente.', erro); }
-    if (syncConta && usuarioLogado && sb) {
-        clearTimeout(cursoSnakeSaveTimer);
-        cursoSnakeSaveTimer = setTimeout(async () => {
-            try {
-                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_curso_snake: cursoSnakeState };
-                const { data, error } = await sb.auth.updateUser({ data: metadata });
-                if (error) console.warn('Sincronização do Curso Snake indisponível:', error.message);
-                else if (data && data.user) usuarioLogado = data.user;
-            } catch (erro) { console.warn('Sincronização do Curso Snake indisponível.', erro); }
-        }, 5000);
-    }
-}
 function mesclarCursoSnake(remoto) {
     if (!remoto || typeof remoto !== 'object') return;
     let mudou = false;
-    if (remoto.concluidas && typeof remoto.concluidas === 'object') {
-        Object.entries(remoto.concluidas).forEach(([id, c]) => {
-            const licao = CURSO_SNAKE_LICOES.find(l => l.id === id);
-            if (!licao || !c || typeof c !== 'object') return;
-            if (!cursoSnakeState.concluidas[id]) {
-                cursoSnakeState.concluidas[id] = {
-                    data: typeof c.data === 'string' ? c.data : '',
-                    acertos: Math.max(0, Math.min(licao.quiz.length, Math.floor(Number(c.acertos) || 0))),
-                    total: licao.quiz.length,
-                    bonus: c.bonus === true
-                };
-                mudou = true;
-            }
-        });
-    }
-    if (remoto.respostas && typeof remoto.respostas === 'object') {
-        Object.entries(remoto.respostas).forEach(([id, r]) => {
-            const licao = CURSO_SNAKE_LICOES.find(l => l.id === id);
-            if (!licao || !Array.isArray(r)) return;
-            const local = cursoSnakeState.respostas[id];
-            const remotoValido = licao.quiz.map((q, i) => {
-                const v = r[i];
-                return (typeof v === 'number' && v >= 0 && v < q.opcoes.length) ? v : null;
-            });
-            const qtdRemoto = remotoValido.filter(v => v !== null).length;
-            const qtdLocal = local ? local.filter(v => v !== null).length : 0;
-            if (qtdRemoto > qtdLocal) { cursoSnakeState.respostas[id] = remotoValido; mudou = true; }
-        });
-    }
-    if (mudou) salvarCursoSnake(false);
-}
-function cursoSnakeLicao(id) { return CURSO_SNAKE_LICOES.find(l => l.id === id) || null; }
-function cursoSnakeConcluida(id) { return !!cursoSnakeState.concluidas[id]; }
-function cursoSnakeRespostas(id) {
-    const licao = cursoSnakeLicao(id);
-    if (!licao) return [];
-    const salvo = cursoSnakeState.respostas[id];
-    return Array.isArray(salvo) ? licao.quiz.map((q, i) => (typeof salvo[i] === 'number' ? salvo[i] : null)) : licao.quiz.map(() => null);
-}
-function cursoSnakeAcertos(id) {
-    const licao = cursoSnakeLicao(id);
-    if (!licao) return 0;
-    return cursoSnakeRespostas(id).filter((r, i) => r !== null && r === licao.quiz[i].correta).length;
-}
-function cursoSnakeMinigameFeito(id) {
-    const licao = cursoSnakeLicao(id);
-    if (!licao || !licao.minigame) return true;
-    return !!(cursoSnakeMinigameEstado[id] && cursoSnakeMinigameEstado[id].feito);
-}
-function cursoSnakePodeConcluir(id) {
-    const licao = cursoSnakeLicao(id);
-    if (!licao) return false;
-    const respostas = cursoSnakeRespostas(id);
-    return respostas.every(r => r !== null) && cursoSnakeMinigameFeito(id);
-}
-function renderCursoSnake() {
-    const lista = $('cursoSnakeLista');
-    const licaoEl = $('cursoSnakeLicao');
-    if (!lista) return;
-    const feitas = CURSO_SNAKE_LICOES.filter(l => cursoSnakeConcluida(l.id)).length;
-    if ($('cursoSnakeSummary')) $('cursoSnakeSummary').textContent = `${feitas} / ${CURSO_SNAKE_LICOES.length} lições concluídas · +${CURSO_SNAKE_RECOMPENSA_XP} XP e +${CURSO_SNAKE_RECOMPENSA_MOEDAS} 🪙 por lição`;
-    if (cursoSnakeLicaoAtual && cursoSnakeLicao(cursoSnakeLicaoAtual)) {
-        lista.classList.add('hide');
-        if (licaoEl) { licaoEl.classList.remove('hide'); renderCursoSnakeLicao(cursoSnakeLicaoAtual); }
-        return;
-    }
-    if (licaoEl) licaoEl.classList.add('hide');
-    lista.classList.remove('hide');
-    lista.innerHTML = CURSO_SNAKE_LICOES.map(l => {
-        const feita = cursoSnakeConcluida(l.id);
-        const c = cursoSnakeState.concluidas[l.id];
-        const estado = feita ? `✓ CONCLUÍDA · ${c.acertos}/${c.total} NO QUIZ` : 'DISPONÍVEL';
-        const tags = `<span class="nexus-curso-tag">JavaScript</span><span class="nexus-curso-tag">Python</span>${l.minigame ? '<span class="nexus-curso-tag">🎮 MINIGAME</span>' : ''}`;
-        return `<article class="nexus-mission-card ${feita ? 'is-curso-selected' : ''}"><span class="nexus-mission-group">LIÇÃO ${String(l.numero).padStart(2, '0')} / 08</span><span class="nexus-mission-state">${estado}</span><span class="nexus-achievement-icon" aria-hidden="true">${l.icone}</span><h3>${l.titulo}</h3><p>${l.descricao}</p><div class="nexus-curso-tags">${tags}</div><div class="nexus-mission-foot"><span>Quiz · ${l.quiz.length} perguntas</span><b>${feita ? 'REVISAR LIÇÃO' : 'COMEÇAR'}</b></div><button data-abrir-licao="${l.id}">${feita ? 'REVISAR LIÇÃO' : 'COMEÇAR LIÇÃO →'}</button></article>`;
-    }).join('');
-    lista.querySelectorAll('[data-abrir-licao]').forEach(button => button.addEventListener('click', () => abrirLicaoCursoSnake(button.dataset.abrirLicao)));
-}
-function abrirLicaoCursoSnake(id) {
-    const licao = cursoSnakeLicao(id);
-    if (!licao) return;
-    cursoSnakeLicaoAtual = id;
-    if (!cursoSnakeMinigameEstado[id]) cursoSnakeMinigameEstado[id] = { feito: !!cursoSnakeState.concluidas[id], sequencia: [], ultimoFeedback: '' };
-    renderCursoSnake();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-function voltarListaCursoSnake() {
-    cursoSnakeLicaoAtual = null;
-    renderCursoSnake();
-}
-function htmlMinigameCursoSnake(licao) {
-    const mg = licao.minigame;
-    if (!mg) return '';
-    const estado = cursoSnakeMinigameEstado[licao.id] || { feito: false, sequencia: [], ultimoFeedback: '' };
-    if (mg.tipo === 'direcao') {
-        const botoes = [['cima', '⬆ CIMA'], ['baixo', '⬇ BAIXO'], ['esquerda', '⬅ ESQUERDA'], ['direita', '➡ DIREITA']].map(([dir, rotulo]) =>
-            `<button type="button" class="nexus-curso-snake-direcao" data-direcao="${dir}" ${estado.feito ? 'disabled' : ''}>${rotulo}</button>`).join('');
-        return `<div class="nexus-curso-snake-minigame"><span class="nexus-avaliacao-overline">${mg.titulo}</span><p>${mg.texto}</p>
-            <div class="nexus-curso-snake-grade" aria-label="Mini mapa: maçã acima da cobra, corpo abaixo">
-                <span></span><span class="is-maca">🍎</span><span></span>
-                <span></span><span></span><span></span>
-                <span></span><span class="is-cabeca">🐍</span><span></span>
-                <span></span><span class="is-corpo">🟢</span><span></span>
-                <span></span><span></span><span></span>
-            </div>
-            <div class="nexus-curso-snake-direcoes">${botoes}</div>
-            ${estado.ultimoFeedback ? `<p class="nexus-curso-snake-feedback ${estado.feito ? 'is-certo' : ''}">${estado.ultimoFeedback}</p>` : ''}
-            ${estado.feito ? '<p class="nexus-avaliacao-confirmacao">✓ Minigame concluído!</p>' : ''}</div>`;
-    }
-    if (mg.tipo === 'codigo') {
-        const opcoes = mg.opcoes.map((linha, i) =>
-            `<button type="button" class="nexus-curso-snake-opcao ${estado.escolha === i ? (i === mg.correta ? 'is-certa' : 'is-errada') : ''}" data-codigo-opcao="${i}" ${estado.feito ? 'disabled' : ''}><code>${linha}</code></button>`).join('');
-        return `<div class="nexus-curso-snake-minigame"><span class="nexus-avaliacao-overline">${mg.titulo}</span><p>${mg.texto}</p>
-            <div class="nexus-curso-snake-opcoes">${opcoes}</div>
-            ${estado.ultimoFeedback ? `<p class="nexus-curso-snake-feedback ${estado.feito ? 'is-certo' : ''}">${estado.ultimoFeedback}</p>` : ''}
-            ${estado.feito ? '<p class="nexus-avaliacao-confirmacao">✓ Minigame concluído!</p>' : ''}</div>`;
-    }
-    if (mg.tipo === 'ordem') {
-        const passos = mg.passos.map((p, i) => {
-            const pos = estado.sequencia.indexOf(i);
-            return `<button type="button" class="nexus-curso-snake-passo ${pos >= 0 ? 'is-escolhido' : ''}" data-ordem-passo="${i}" ${estado.feito ? 'disabled' : ''}>${pos >= 0 ? `<b>${pos + 1}º</b> ` : ''}${p.texto}</button>`;
-        }).join('');
-        return `<div class="nexus-curso-snake-minigame"><span class="nexus-avaliacao-overline">${mg.titulo}</span><p>${mg.texto}</p>
-            <div class="nexus-curso-snake-passos">${passos}</div>
-            ${estado.ultimoFeedback ? `<p class="nexus-curso-snake-feedback ${estado.feito ? 'is-certo' : ''}">${estado.ultimoFeedback}</p>` : ''}
-            ${estado.feito ? '<p class="nexus-avaliacao-confirmacao">✓ Minigame concluído — você montou o jogo na ordem certa!</p>' : ''}</div>`;
-    }
-    return '';
-}
-function renderCursoSnakeLicao(id) {
-    const licao = cursoSnakeLicao(id);
-    const el = $('cursoSnakeLicao');
-    if (!licao || !el) return;
-    const feita = cursoSnakeConcluida(id);
-    const respostas = cursoSnakeRespostas(id);
-    const saidaVisivel = !!cursoSnakeSaidaVisivel[id];
-    const podeConcluir = !feita && cursoSnakePodeConcluir(id);
-    const quizHtml = licao.quiz.map((q, qi) => {
-        const escolha = respostas[qi];
-        const opcoes = q.opcoes.map((op, oi) => {
-            const classe = escolha === null ? '' : oi === q.correta ? 'is-certa' : oi === escolha ? 'is-errada' : '';
-            return `<button type="button" class="nexus-curso-snake-opcao ${classe}" data-quiz="${qi}" data-opcao="${oi}" ${escolha !== null ? 'disabled' : ''}>${op}</button>`;
-        }).join('');
-        const feedback = escolha === null ? '' : escolha === q.correta
-            ? `<p class="nexus-curso-snake-feedback is-certo">✓ Correto! ${q.explicacao}</p>`
-            : `<p class="nexus-curso-snake-feedback">✗ Não foi essa. ${q.explicacao}</p><p class="nexus-curso-snake-dica">💡 Dica: ${q.dica}</p>`;
-        return `<div class="nexus-curso-snake-pergunta"><b>PERGUNTA ${qi + 1} / ${licao.quiz.length}</b><p>${q.pergunta}</p><div class="nexus-curso-snake-opcoes">${opcoes}</div>${feedback}</div>`;
-    }).join('');
-    const aprofundarHtml = licao.aprofundar.map(a =>
-        `<li><b>${a.linguagem}</b> — capítulo “${a.capitulo}”</li>`).join('');
-    el.innerHTML = `
-        <button type="button" class="nexus-page-back" data-voltar-lista-curso>← TODAS AS LIÇÕES</button>
-        <span class="nexus-overline">CURSO SNAKE · LIÇÃO ${String(licao.numero).padStart(2, '0')} / 08</span>
-        <h2>${licao.titulo.toUpperCase()}</h2>
-        <p class="nexus-page-intro">${licao.descricao}</p>
-        <div class="nexus-curso-snake-texto">${licao.explicacao}</div>
-        <div class="nexus-curso-snake-codigo"><span class="nexus-avaliacao-overline">EXEMPLO · ${licao.codigo.linguagem}</span><pre><code>${licao.codigo.texto}</code></pre>
-            <button type="button" class="nexus-curso-snake-executar" data-executar-codigo>${saidaVisivel ? '✓ SAÍDA REVELADA' : '▶ EXECUTAR'}</button>
-            ${saidaVisivel ? `<pre class="nexus-curso-snake-saida"><code>SAÍDA ESPERADA\n${licao.codigo.saida}</code></pre>` : '<p class="nexus-avaliacao-obs">Tente prever o resultado antes de clicar — igual ao “Meus Cursos”.</p>'}
-        </div>
-        ${htmlMinigameCursoSnake(licao)}
-        <div class="nexus-curso-snake-quiz"><span class="nexus-avaliacao-overline">TESTE RÁPIDO · ${licao.quiz.length} PERGUNTAS</span>${quizHtml}</div>
-        <div class="nexus-curso-snake-desafio"><span class="nexus-avaliacao-overline">🧩 DESAFIO PRÁTICO</span><p>${licao.desafio}</p></div>
-        <div class="nexus-curso-snake-aprofundar"><span class="nexus-avaliacao-overline">📚 APROFUNDAR NO “MEUS CURSOS”</span><ul>${aprofundarHtml}</ul><a class="nexus-curso-abrir" href="${CURSO_SNAKE_URL}" target="_blank" rel="noopener noreferrer">ABRIR MEUS CURSOS ↗</a><p class="nexus-avaliacao-obs">No site, procure a linguagem e o capítulo pelo nome — os capítulos têm o mesmo nome nas linguagens, então o link abre a página inicial do curso.</p></div>
-        <div class="nexus-curso-snake-concluir">
-            ${feita
-                ? `<p class="nexus-avaliacao-confirmacao">✓ Lição concluída · ${cursoSnakeState.concluidas[id].acertos}/${cursoSnakeState.concluidas[id].total} no quiz${cursoSnakeState.concluidas[id].bonus ? ' · bônus de +10 XP' : ''} · recompensa já resgatada.</p>`
-                : `<button type="button" class="nexus-confirm" data-concluir-licao ${podeConcluir ? '' : 'disabled'}>CONCLUIR LIÇÃO · +${CURSO_SNAKE_RECOMPENSA_XP} XP · +${CURSO_SNAKE_RECOMPENSA_MOEDAS} 🪙</button>
-                   <p class="nexus-avaliacao-obs">${podeConcluir ? 'Tudo respondido! Conclua para resgatar a recompensa (uma única vez).' : 'Responda as 2 perguntas do quiz' + (licao.minigame ? ' e complete o minigame' : '') + ' para concluir a lição.'}</p>`}
-        </div>
-        <div id="cursoSnakeAvaliacao"></div>`;
-    el.querySelector('[data-voltar-lista-curso]').addEventListener('click', voltarListaCursoSnake);
-    el.querySelector('[data-executar-codigo]').addEventListener('click', () => {
-        cursoSnakeSaidaVisivel[id] = !cursoSnakeSaidaVisivel[id];
-        renderCursoSnakeLicao(id);
+    const concluidas = (remoto.concluidas && typeof remoto.concluidas === 'object' && !Array.isArray(remoto.concluidas)) ? remoto.concluidas : {};
+    Object.entries(concluidas).forEach(([id, c]) => {
+        if (!/^licao-\d+$/.test(id) || !c || typeof c !== 'object') return;
+        const atual = cursoSnakeState.concluidas[id];
+        const acertos = Math.max(0, Math.floor(Number(c.acertos) || 0));
+        if (!atual || acertos > (atual.acertos || 0)) {
+            cursoSnakeState.concluidas[id] = {
+                data: typeof c.data === 'string' ? c.data : (atual && atual.data) || '',
+                acertos, total: Math.max(0, Math.floor(Number(c.total) || 0)), bonus: c.bonus === true
+            };
+            mudou = true;
+        }
     });
-    el.querySelectorAll('[data-quiz]').forEach(btn => btn.addEventListener('click', () => responderQuizCursoSnake(id, Number(btn.dataset.quiz), Number(btn.dataset.opcao))));
-    el.querySelectorAll('[data-direcao]').forEach(btn => btn.addEventListener('click', () => jogarDirecaoCursoSnake(id, btn.dataset.direcao)));
-    el.querySelectorAll('[data-codigo-opcao]').forEach(btn => btn.addEventListener('click', () => escolherCodigoCursoSnake(id, Number(btn.dataset.codigoOpcao))));
-    el.querySelectorAll('[data-ordem-passo]').forEach(btn => btn.addEventListener('click', () => clicarPassoCursoSnake(id, Number(btn.dataset.ordemPasso))));
-    const btnConcluir = el.querySelector('[data-concluir-licao]');
-    if (btnConcluir) btnConcluir.addEventListener('click', () => concluirLicaoCursoSnake(id));
-    if (feita) {
-        ligarPainelAvaliacao($('cursoSnakeAvaliacao'), {
-            tipo: 'licao', ref: id, titulo: `a lição ${licao.numero} (“${licao.titulo}”)`,
-            revisao: () => abrirRevisaoResultado({
-                titulo: `Revisão — Lição ${licao.numero}: ${licao.titulo}`,
-                subtitulo: 'Quiz da lição concluída. Confira o que você acertou.',
-                itens: itensRevisaoCursoSnake(licao),
-                origem: 'cursoSnake'
-            })
-        });
-    }
+    const respostas = (remoto.respostas && typeof remoto.respostas === 'object' && !Array.isArray(remoto.respostas)) ? remoto.respostas : {};
+    Object.entries(respostas).forEach(([id, r]) => {
+        if (!/^licao-\d+$/.test(id) || !Array.isArray(r)) return;
+        const valido = r.map(v => (v === null || Number.isInteger(v)) ? v : null);
+        const local = cursoSnakeState.respostas[id];
+        const qtdRemoto = valido.filter(v => v !== null).length;
+        const qtdLocal = local ? local.filter(v => v !== null).length : 0;
+        if (qtdRemoto > qtdLocal) { cursoSnakeState.respostas[id] = valido; mudou = true; }
+    });
+    if (mudou) { try { localStorage.setItem('snakeNexusCursoSnake', JSON.stringify(cursoSnakeState)); } catch (erro) { console.warn('Não foi possível salvar o histórico do Curso Snake.', erro); } }
 }
-function responderQuizCursoSnake(licaoId, qi, escolha) {
-    const licao = cursoSnakeLicao(licaoId);
-    if (!licao || !licao.quiz[qi] || escolha < 0 || escolha >= licao.quiz[qi].opcoes.length) return;
-    const respostas = cursoSnakeRespostas(licaoId);
-    if (respostas[qi] !== null) return; /* uma resposta por pergunta: sem duplicar */
-    respostas[qi] = escolha;
-    cursoSnakeState.respostas[licaoId] = respostas;
-    cursoSnakeState.atualizadoEm = new Date().toISOString();
-    salvarCursoSnake();
-    renderCursoSnakeLicao(licaoId);
-}
-function jogarDirecaoCursoSnake(licaoId, direcao) {
-    const licao = cursoSnakeLicao(licaoId);
-    if (!licao || !licao.minigame || licao.minigame.tipo !== 'direcao') return;
-    const estado = cursoSnakeMinigameEstado[licaoId] || (cursoSnakeMinigameEstado[licaoId] = { feito: false, sequencia: [], ultimoFeedback: '' });
-    if (estado.feito) return;
-    estado.ultimoFeedback = licao.minigame.feedbacks[direcao] || '';
-    if (direcao === licao.minigame.correta) estado.feito = true;
-    renderCursoSnakeLicao(licaoId);
-}
-function escolherCodigoCursoSnake(licaoId, indice) {
-    const licao = cursoSnakeLicao(licaoId);
-    if (!licao || !licao.minigame || licao.minigame.tipo !== 'codigo') return;
-    const estado = cursoSnakeMinigameEstado[licaoId] || (cursoSnakeMinigameEstado[licaoId] = { feito: false, sequencia: [], ultimoFeedback: '' });
-    if (estado.feito) return;
-    estado.escolha = indice;
-    estado.ultimoFeedback = licao.minigame.feedbacks[indice] || '';
-    if (indice === licao.minigame.correta) estado.feito = true;
-    renderCursoSnakeLicao(licaoId);
-}
-function clicarPassoCursoSnake(licaoId, indicePasso) {
-    const licao = cursoSnakeLicao(licaoId);
-    if (!licao || !licao.minigame || licao.minigame.tipo !== 'ordem') return;
-    const estado = cursoSnakeMinigameEstado[licaoId] || (cursoSnakeMinigameEstado[licaoId] = { feito: false, sequencia: [], ultimoFeedback: '' });
-    if (estado.feito || estado.sequencia.includes(indicePasso)) return;
-    const passo = licao.minigame.passos[indicePasso];
-    const proximaOrdem = estado.sequencia.length + 1;
-    if (passo.ordem !== proximaOrdem) {
-        estado.sequencia = [];
-        estado.ultimoFeedback = `Ordem errada: “${passo.texto}” é o passo ${passo.ordem}º, não o ${proximaOrdem}º. A sequência recomeçou — tente de novo.`;
-        renderCursoSnakeLicao(licaoId);
-        return;
-    }
-    estado.sequencia.push(indicePasso);
-    if (estado.sequencia.length === licao.minigame.passos.length) {
-        estado.feito = true;
-        estado.ultimoFeedback = 'Ordem perfeita: criar → mover → comer → verificar. É assim que o jogo funciona!';
-    } else {
-        estado.ultimoFeedback = `Certo! “${passo.texto}” é o passo ${passo.ordem}º. Continue na ordem.`;
-    }
-    renderCursoSnakeLicao(licaoId);
-}
-function concluirLicaoCursoSnake(licaoId) {
-    const licao = cursoSnakeLicao(licaoId);
-    if (!licao || cursoSnakeConcluida(licaoId) || !cursoSnakePodeConcluir(licaoId)) return;
-    const acertos = cursoSnakeAcertos(licaoId);
-    const bonus = acertos === licao.quiz.length;
-    cursoSnakeState.concluidas[licaoId] = { data: new Date().toISOString(), acertos, total: licao.quiz.length, bonus };
-    cursoSnakeState.atualizadoEm = new Date().toISOString();
-    /* Recompensa em duas fases, no mesmo padrão da lição do dia: registra antes de pagar. */
-    try { localStorage.setItem('snakeNexusCursoSnake', JSON.stringify(cursoSnakeState)); }
-    catch (erro) { delete cursoSnakeState.concluidas[licaoId]; console.error('Não foi possível registrar a conclusão da lição.', erro); return; }
-    coins += CURSO_SNAKE_RECOMPENSA_MOEDAS;
-    totalXP += CURSO_SNAKE_RECOMPENSA_XP + (bonus ? CURSO_SNAKE_BONUS_XP : 0);
-    localStorage.snakeCoins = coins;
-    localStorage.snakeXP = totalXP;
-    salvarCursoSnake();
-    atualizarStatusJogador();
-    salvarProgresso();
-    verificarNovasConquistas(true);
-    renderCursoSnakeLicao(licaoId);
-    renderCursoSnake();
-}
-function itensRevisaoCursoSnake(licao) {
-    const respostas = cursoSnakeRespostas(licao.id);
-    const itens = licao.quiz.map((q, i) => ({
-        texto: q.pergunta,
-        correto: respostas[i] !== null && respostas[i] === q.correta,
-        detalhe: respostas[i] === null
-            ? `Não respondida. Resposta certa: “${q.opcoes[q.correta]}”. ${q.explicacao}`
-            : respostas[i] === q.correta
-                ? `Sua resposta: “${q.opcoes[respostas[i]]}”. ${q.explicacao}`
-                : `Sua resposta: “${q.opcoes[respostas[i]]}”. Resposta certa: “${q.opcoes[q.correta]}”. ${q.explicacao}`
-    }));
-    if (licao.minigame) itens.push({ texto: 'Minigame concluído', correto: true, detalhe: 'Você completou o desafio interativo da lição.' });
-    const c = cursoSnakeState.concluidas[licao.id];
-    if (c) itens.push({ texto: `Recompensa: +${CURSO_SNAKE_RECOMPENSA_XP} XP · +${CURSO_SNAKE_RECOMPENSA_MOEDAS} 🪙${c.bonus ? ` · bônus de +${CURSO_SNAKE_BONUS_XP} XP (quiz 100%)` : ''}`, correto: null });
-    return itens;
-}
+function cursoSnakeConcluidasCount() { return Object.keys(cursoSnakeState.concluidas || {}).length; }
 
 /* =========================================================
    COMUNIDADE (Etapa 5)
@@ -1895,14 +1464,14 @@ const COMUNIDADE_TIPOS = { sugestao: 'Sugestão', duvida: 'Dúvida', problema: '
 /* Q&A curado: só perguntas e respostas aprovadas, já no
    código. Nada aqui vem de texto enviado por usuário. */
 const COMUNIDADE_QA = [
-    { pergunta: 'Como meu progresso fica salvo?', resposta: 'O progresso (nível, XP, moedas, skins, missões, conquistas e lição do dia) fica salvo neste dispositivo e, quando você vincula uma conta, sincroniza nos dados da conta. O ranking é salvo no servidor e aparece para todos os jogadores.' },
-    { pergunta: 'Como ganho XP e moedas?', resposta: 'Jogando partidas oficiais, completando missões, desbloqueando conquistas e fazendo a lição do dia. Não há XP ou moedas por enviar sugestões ou dúvidas.' },
-    { pergunta: 'O que é a lição do dia e o streak?', resposta: 'Todo dia aparece um desafio novo na Central de Comando. Completar a lição dá +30 XP e +30 moedas, e jogar em dias seguidos aumenta a sua sequência (streak), que aparece no Perfil.' },
-    { pergunta: 'Como desbloqueio skins?', resposta: 'Na loja de skins, com as moedas ganhas no jogo. Cada skin tem um custo e um nível mínimo; a skin ativa aparece no seu Perfil.' },
-    { pergunta: 'O que são os cursos?', resposta: 'Na tela de Cursos você escolhe um curso para acompanhar. “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos por linguagem) já existe e abre em outra aba. O Curso Snake, o curso do próprio NEXUS com 8 lições dentro do jogo, já está disponível na Etapa 7.' },
-    { pergunta: 'Como funciona o ranking?', resposta: 'Ao terminar uma partida oficial, sua pontuação pode entrar no ranking daquele modo. O ranking mostra as melhores pontuações de todos os jogadores.' },
-    { pergunta: 'O jogo travou ou ficou lento. O que faço?', resposta: 'Recarregue a página com Ctrl+Shift+R (ou Cmd+Shift+R no Mac) para limpar o cache. Se estiver com o jogo aberto no editor (VS Code) ao mesmo tempo, feche essa janela do editor e teste só no navegador.' },
-    { pergunta: 'Minha sugestão vai aparecer para outros jogadores?', resposta: 'Não diretamente. Sugestões e dúvidas enviadas aqui ficam registradas para moderação e só entram na lista pública de perguntas e respostas depois de aprovadas. Você pode acompanhar os seus envios na lista “Meus envios” abaixo.' }
+    { area: 'jogo', pergunta: 'Como meu progresso fica salvo?', resposta: 'O progresso (nível, XP do jogo, moedas, skins, missões, conquistas, lição do dia e XP de aprendizado) fica salvo neste dispositivo e, quando você vincula uma conta, sincroniza nos dados da conta. O ranking é salvo no servidor e aparece para todos os jogadores.' },
+    { area: 'jogo', pergunta: 'Como ganho XP e moedas?', resposta: 'Jogando partidas oficiais, completando missões e desbloqueando conquistas. A lição do dia dá XP de aprendizado, separado do XP do jogo. Não há XP ou moedas por enviar sugestões ou dúvidas.' },
+    { area: 'aprendizado', pergunta: 'O que é a lição do dia e o streak?', resposta: 'Todo dia aparece um desafio novo na área de Aprendizado. Completar a lição dá +30 XP de aprendizado, e estudar em dias seguidos aumenta a sua sequência de estudos, que aparece na área de Aprendizado. Não confunda com a presença no jogo (dias de acesso), que conta para as conquistas de Dedicação.' },
+    { area: 'jogo', pergunta: 'Como desbloqueio skins?', resposta: 'Na loja de skins, com as moedas ganhas no jogo. Cada skin tem um custo e um nível mínimo; a skin ativa aparece no seu Perfil.' },
+    { area: 'aprendizado', pergunta: 'O que são os cursos?', resposta: 'Na área de Aprendizado, na tela de Cursos, você escolhe um curso para acompanhar. “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos por linguagem) já existe e abre em outra aba. O cartão “Curso Snake” só seleciona e abre esse mesmo curso em outra aba: o conteúdo de aprendizado mora no “Meus Cursos”, não dentro do jogo.' },
+    { area: 'jogo', pergunta: 'Como funciona o ranking?', resposta: 'Ao terminar uma partida oficial, sua pontuação pode entrar no ranking daquele modo. O ranking mostra as melhores pontuações de todos os jogadores.' },
+    { area: 'jogo', pergunta: 'O jogo travou ou ficou lento. O que faço?', resposta: 'Recarregue a página com Ctrl+Shift+R (ou Cmd+Shift+R no Mac) para limpar o cache. Se estiver com o jogo aberto no editor (VS Code) ao mesmo tempo, feche essa janela do editor e teste só no navegador.' },
+    { area: 'jogo', pergunta: 'Minha sugestão vai aparecer para outros jogadores?', resposta: 'Não diretamente. Sugestões e dúvidas enviadas aqui ficam registradas para moderação e só entram na lista pública de perguntas e respostas depois de aprovadas. Você pode acompanhar os seus envios na lista “Meus envios” abaixo.' }
 ];
 const COMUNIDADE_DEFAULT = { envios: [], ultimoEnvioEm: 0 };
 let comunidadeState = lerDadoLocal('snakeNexusComunidade', COMUNIDADE_DEFAULT, v => v && typeof v === 'object') || { ...COMUNIDADE_DEFAULT };
@@ -1935,7 +1504,7 @@ function mesclarComunidade(remoto) {
     const vistos = new Set(comunidadeState.envios.map(e => e.id));
     (Array.isArray(remoto.envios) ? remoto.envios : []).forEach(e => {
         if (e && typeof e === 'object' && typeof e.id === 'string' && COMUNIDADE_TIPOS[e.tipo] && typeof e.texto === 'string' && !vistos.has(e.id)) {
-            comunidadeState.envios.push({ id: e.id, tipo: e.tipo, texto: String(e.texto).slice(0, COMUNIDADE_MAX_TEXTO), criadoEm: typeof e.criadoEm === 'string' ? e.criadoEm : new Date().toISOString() });
+            comunidadeState.envios.push({ id: e.id, tipo: e.tipo, texto: String(e.texto).slice(0, COMUNIDADE_MAX_TEXTO), area: e.area === 'aprendizado' ? 'aprendizado' : 'jogo', criadoEm: typeof e.criadoEm === 'string' ? e.criadoEm : new Date().toISOString() });
             vistos.add(e.id);
         }
     });
@@ -1949,7 +1518,7 @@ function comunidadeSegundosParaProximoEnvio(agora = Date.now()) {
     const restante = comunidadeState.ultimoEnvioEm + COMUNIDADE_INTERVALO_MS - agora;
     return restante > 0 ? Math.ceil(restante / 1000) : 0;
 }
-function enviarComunidade(tipo, texto) {
+function enviarComunidade(tipo, texto, area) {
     const textoLimpo = String(texto || '').trim().slice(0, COMUNIDADE_MAX_TEXTO);
     if (!COMUNIDADE_TIPOS[tipo]) return { ok: false, erro: 'Escolha o tipo do envio (sugestão, dúvida ou problema).' };
     if (textoLimpo.length < COMUNIDADE_MIN_TEXTO) return { ok: false, erro: `Escreva pelo menos ${COMUNIDADE_MIN_TEXTO} caracteres.` };
@@ -1958,7 +1527,7 @@ function enviarComunidade(tipo, texto) {
     const agora = new Date();
     comunidadeState.envios.push({
         id: `c-${agora.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        tipo, texto: textoLimpo, criadoEm: agora.toISOString()
+        tipo, texto: textoLimpo, area: area === 'aprendizado' ? 'aprendizado' : 'jogo', criadoEm: agora.toISOString()
     });
     if (comunidadeState.envios.length > COMUNIDADE_MAX_ENVIOS) comunidadeState.envios = comunidadeState.envios.slice(-COMUNIDADE_MAX_ENVIOS);
     comunidadeState.ultimoEnvioEm = agora.getTime();
@@ -1974,11 +1543,25 @@ function atualizarResumoComunidade() {
 /* O Q&A é conteúdo curado do código (seguro em innerHTML).
    Os envios do jogador são montados com textContent, nunca
    como HTML, para o texto enviado não virar código. */
+let comunidadeAreaFiltro = 'todas'; /* v51: Q&A separado por área (jogo/aprendizado). */
+let comunidadeOrigem = 'geral'; /* v51: de onde a comunidade foi aberta ('geral' | 'aprendizado'). */
 function renderComunidade() {
+    const filtrosQa = $('comunidadeQaFiltros');
+    if (filtrosQa) {
+        const opcoes = [['todas', 'TODAS'], ['jogo', '🎮 JOGO'], ['aprendizado', '📚 APRENDIZADO']];
+        filtrosQa.innerHTML = opcoes.map(([valor, rotulo]) =>
+            `<button type="button" class="nexus-reco-filtro${comunidadeAreaFiltro === valor ? ' is-ativo' : ''}" data-comunidade-area="${valor}">${rotulo}</button>`).join('');
+        filtrosQa.querySelectorAll('[data-comunidade-area]').forEach(btn => btn.addEventListener('click', () => {
+            comunidadeAreaFiltro = btn.dataset.comunidadeArea;
+            renderComunidade();
+        }));
+    }
     const listaQa = $('comunidadeQaList');
     if (listaQa) {
-        listaQa.innerHTML = COMUNIDADE_QA.map(item =>
-            `<details class="nexus-qa-item"><summary>${item.pergunta}</summary><p>${item.resposta}</p></details>`).join('');
+        const visiveis = COMUNIDADE_QA.filter(item => comunidadeAreaFiltro === 'todas' || (item.area || 'jogo') === comunidadeAreaFiltro);
+        listaQa.innerHTML = visiveis.length ? visiveis.map(item =>
+            `<details class="nexus-qa-item"><summary>${item.pergunta}</summary><p>${item.resposta}</p></details>`).join('')
+            : `<p class="nexus-comunidade-vazio">Nenhuma pergunta curada nesta área ainda.</p>`;
     }
     const listaEnvios = $('comunidadeMeusEnvios');
     if (listaEnvios) {
@@ -2001,7 +1584,9 @@ function renderComunidade() {
                 catch (erro) { data.textContent = ''; }
                 const selo = document.createElement('i');
                 selo.textContent = 'AGUARDANDO MODERAÇÃO';
-                topo.append(tipo, data, selo);
+                const areaEnvio = document.createElement('span');
+                areaEnvio.textContent = envio.area === 'aprendizado' ? '📚 APRENDIZADO' : '🎮 JOGO';
+                topo.append(tipo, data, areaEnvio, selo);
                 const texto = document.createElement('p');
                 texto.textContent = envio.texto;
                 artigo.append(topo, texto);
@@ -2025,7 +1610,8 @@ function ligarComunidade() {
         const seletor = $('comunidadeTipo');
         const campo = $('comunidadeTexto');
         if (!seletor || !campo) return;
-        const resultado = enviarComunidade(seletor.value, campo.value);
+        const seletorArea = $('comunidadeArea');
+        const resultado = enviarComunidade(seletor.value, campo.value, seletorArea ? seletorArea.value : 'jogo');
         if (resultado.ok) {
             comunidadeAviso = '';
             comunidadeConfirmacao = '✓ Envio registrado — obrigado por ajudar a melhorar o NEXUS! Ele fica guardado para moderação e só aparece publicamente depois de aprovado.';
@@ -2119,6 +1705,76 @@ function renderRecomendacoes() {
         : `${visiveis.length} de ${RECOMENDACOES_CATALOGO.length} recomendações · ${recomendacoesFiltro}`;
 }
 
+
+/* =========================================================
+   REORGANIZAÇÃO v51 — ÁREAS (JOGO / APRENDIZADO / ÁREA GERAL)
+   renderAprendizado(): home da área de Aprendizado — mostra
+   a Lição do Dia (o card mora no HTML dessa tela) e o total
+   de XP de aprendizado. renderProgressoEstudos(): tela de
+   Progresso dos Estudos / Histórico de aprendizagem — só
+   leitura de snakeNexusCursoSnake + snakeNexusDiaria +
+   snakeNexusCursos (+ avaliações de lição já registradas em
+   snakeNexusAjuda), sem coletar dado novo. A avaliação de
+   lição (tipo 'licao') vive aqui, com o componente
+   revisaoResultado compartilhado; fase/missão ficam no Jogo.
+========================================================= */
+let notasOrigem = 'home'; /* v51: de onde as notas foram abertas ('home' | 'geral'). */
+function renderAprendizado() {
+    renderDiaria(); /* o card da Lição do Dia mora na home de Aprendizado. */
+    if ($('aprendizadoXpTotal')) $('aprendizadoXpTotal').textContent = `${aprendizadoState.xp} XP`;
+    atualizarResumoCursos();
+}
+function escaparHtml(texto) {
+    return String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function renderProgressoEstudos() {
+    const resumo = $('progressoResumo');
+    const conteudo = $('progressoConteudo');
+    if (!conteudo) return;
+    const concluidasDiaria = (diariaState.concluidas || []).length;
+    const resgatadasDiaria = (diariaState.resgatadas || []).length;
+    const curso = cursoSelecionado();
+    const licoesAntigas = cursoSnakeConcluidasCount();
+    const avaliacoesLicao = (ajudaState.avaliacoes || []).filter(a => a.tipo === 'licao');
+    if (resumo) resumo.innerHTML = `<b>${aprendizadoState.xp} XP DE APRENDIZADO</b><span>${concluidasDiaria} lição(ões) do dia concluída(s) · ${resgatadasDiaria} resgatada(s) · sequência de estudos: ${streakDiaria()} dia(s)</span>`;
+    const linhasDiaria = (diariaState.concluidas || []).slice(-7).reverse().map(d => {
+        const resgatada = (diariaState.resgatadas || []).includes(d);
+        return `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Lição do dia — ${escaparHtml(d)}</b><p>${resgatada ? 'Concluída e resgatada (+30 XP de aprendizado).' : 'Concluída · resgate disponível na área de Aprendizado.'}</p></div></li>`;
+    }).join('') || `<li class="nexus-revisao-vazio">Nenhuma lição do dia concluída ainda.</li>`;
+    const linhasCurso = licoesAntigas
+        ? Object.entries(cursoSnakeState.concluidas || {}).sort().map(([id, c]) =>
+            `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Curso Snake (antigo, antes da v51) — ${escaparHtml(id)}</b><p>Concluída em ${escaparHtml((c.data || '').slice(0, 10))} · quiz ${c.acertos}/${c.total}${c.bonus ? ' · bônus de quiz 100%' : ''}. O conteúdo agora vive no “Meus Cursos”.</p></div></li>`).join('')
+        : `<li class="nexus-revisao-vazio">Nenhuma lição do antigo Curso Snake concluída — o conteúdo agora vive no “Meus Cursos”.</li>`;
+    const linhasAvaliacoes = avaliacoesLicao.length ? avaliacoesLicao.map((a, i) => {
+        const fb = feedbackRegistrado('licao', a.ref);
+        return `<li class="nexus-revisao-item is-info"><span class="nexus-revisao-marca">★</span><div><b>Avaliação de lição: ${escaparHtml(a.titulo || a.ref)}</b><p>Você avaliou como “${escaparHtml(AJUDA_AVALIACAO_NIVEIS[a.nivel] || a.nivel)}”${a.data ? ` em ${escaparHtml(a.data.slice(0, 10))}` : ''}.${fb ? ` Feedback: “${escaparHtml(fb.texto)}”.` : ''}</p><button type="button" class="nexus-avaliacao-revisao" data-ver-avaliacao-licao="${i}">📋 VER REVISÃO</button></div></li>`;
+    }).join('') : `<li class="nexus-revisao-vazio">Nenhuma avaliação de lição registrada.</li>`;
+    conteudo.innerHTML = `
+        <h3 class="nexus-comunidade-subtitulo">LIÇÃO DO DIA (ÚLTIMAS 7)</h3>
+        <ul class="nexus-revisao-lista">${linhasDiaria}</ul>
+        <h3 class="nexus-comunidade-subtitulo">CURSO SELECIONADO</h3>
+        <ul class="nexus-revisao-lista"><li class="nexus-revisao-item is-info"><span class="nexus-revisao-marca">•</span><div><b>${curso ? escaparHtml(curso.titulo) : 'Nenhum curso selecionado'}</b><p>${curso ? 'Abre em outra aba, no site do curso. O progresso lá é do próprio site e não é sincronizado de volta para o NEXUS.' : 'Escolha um curso na tela de Cursos, na área de Aprendizado.'}</p></div></li></ul>
+        <h3 class="nexus-comunidade-subtitulo">CURSO SNAKE ANTIGO (ANTES DA v51)</h3>
+        <ul class="nexus-revisao-lista">${linhasCurso}</ul>
+        <h3 class="nexus-comunidade-subtitulo">AVALIAÇÕES DE LIÇÃO</h3>
+        <ul class="nexus-revisao-lista">${linhasAvaliacoes}</ul>`;
+    conteudo.querySelectorAll('[data-ver-avaliacao-licao]').forEach(btn => btn.addEventListener('click', () => {
+        const a = avaliacoesLicao[Number(btn.dataset.verAvaliacaoLicao)];
+        if (!a) return;
+        const fb = feedbackRegistrado('licao', a.ref);
+        const itens = [{ texto: `Avaliação da lição: ${a.titulo || a.ref}`, correto: true, detalhe: `Você avaliou como “${AJUDA_AVALIACAO_NIVEIS[a.nivel] || a.nivel}”.` }];
+        if (fb) itens.push({ texto: 'Seu feedback', correto: null, detalhe: escaparHtml(fb.texto) });
+        abrirRevisaoResultado({
+            titulo: 'Revisão — avaliação de lição',
+            subtitulo: 'Avaliação registrada na área de Aprendizado, com o mesmo componente de revisão do Jogo.',
+            itens, origem: 'aprendizado'
+        });
+    }));
+}
+function voltarDaComunidade() {
+    showScreen(comunidadeOrigem === 'aprendizado' ? 'aprendizadoPage' : 'areaGeralPage');
+}
+
 /* =========================================================
    CONQUISTAS (Etapa 1)
    Métricas reutilizadas do jogo: maçãs, partidas e melhor
@@ -2151,10 +1807,10 @@ const ACHIEVEMENT_DEFS = [
     { id: 'first-start', icon: '🎮', title: 'Primeiro contato', group: 'PRIMEIROS PASSOS', text: 'Inicie sua primeira partida.', metric: 'starts', goal: 1, rewardXP: 10, rewardCoins: 10 },
     { id: 'runs-50', icon: '🏅', title: 'Experiente', group: 'PRIMEIROS PASSOS', text: 'Finalize 50 partidas oficiais.', metric: 'runs', goal: 50, rewardXP: 60, rewardCoins: 60 },
     { id: 'runs-100', icon: '👑', title: 'Lenda viva', group: 'PRIMEIROS PASSOS', text: 'Finalize 100 partidas oficiais.', metric: 'runs', goal: 100, rewardXP: 120, rewardCoins: 120 },
-    /* --- Expansão: Dedicação (dias de acesso, data local) --- */
-    { id: 'streak-3', icon: '📅', title: 'Constância', group: 'DEDICAÇÃO', text: 'Acesse o jogo por 3 dias consecutivos.', metric: 'streak', goal: 3, rewardXP: 30, rewardCoins: 30 },
-    { id: 'streak-7', icon: '🔥', title: 'Determinação', group: 'DEDICAÇÃO', text: 'Acesse o jogo por 7 dias consecutivos.', metric: 'streak', goal: 7, rewardXP: 50, rewardCoins: 50 },
-    { id: 'streak-30', icon: '🚀', title: 'Imparável', group: 'DEDICAÇÃO', text: 'Acesse o jogo por 30 dias consecutivos.', metric: 'streak', goal: 30, rewardXP: 100, rewardCoins: 100 },
+    /* --- Expansão: Dedicação (dias de acesso / presença no jogo, data local) --- */
+    { id: 'streak-3', icon: '📅', title: 'Constância', group: 'DEDICAÇÃO', text: 'Presença no jogo: acesse o jogo em 3 dias de acesso consecutivos.', metric: 'streak', goal: 3, rewardXP: 30, rewardCoins: 30 },
+    { id: 'streak-7', icon: '🔥', title: 'Determinação', group: 'DEDICAÇÃO', text: 'Presença no jogo: acesse o jogo em 7 dias de acesso consecutivos.', metric: 'streak', goal: 7, rewardXP: 50, rewardCoins: 50 },
+    { id: 'streak-30', icon: '🚀', title: 'Imparável', group: 'DEDICAÇÃO', text: 'Presença no jogo: acesse o jogo em 30 dias de acesso consecutivos.', metric: 'streak', goal: 30, rewardXP: 100, rewardCoins: 100 },
     { id: 'days-100', icon: '🗓️', title: 'Comprometido', group: 'DEDICAÇÃO', text: 'Acesse o jogo em 100 dias diferentes.', metric: 'totalDays', goal: 100, rewardXP: 120, rewardCoins: 120 },
     { id: 'days-365', icon: '🌞', title: 'Sempre presente', group: 'DEDICAÇÃO', text: 'Acesse o jogo em 365 dias diferentes.', metric: 'totalDays', goal: 365, rewardXP: 200, rewardCoins: 200 },
     /* --- Expansão: Habilidade --- */
@@ -4618,7 +4274,7 @@ function loop(now) {
     requestAnimationFrame(loop);
 }
 
-const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'coursesPage', 'cursoSnakePage', 'communityPage', 'recomendacoesPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado'];
+const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'coursesPage', 'communityPage', 'recomendacoesPage', 'aprendizadoPage', 'areaGeralPage', 'contaPage', 'progressoPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado'];
 let nexusLogoRaf = null;
 let nexusLogoLastFrame = 0;
 function desenharLogoNexus(tempo = 0) {
@@ -4672,8 +4328,14 @@ function showScreen(id) {
         renderConquistas();
     } else if (id === 'coursesPage') {
         renderCursos();
-    } else if (id === 'cursoSnakePage') {
-        renderCursoSnake(); /* Etapa 7: lista de lições (ou a lição aberta, se houver). */
+    } else if (id === 'aprendizadoPage') {
+        renderAprendizado(); /* v51: home da área de Aprendizado. */
+    } else if (id === 'progressoPage') {
+        renderProgressoEstudos(); /* v51: histórico de aprendizagem. */
+    } else if (id === 'contaPage') {
+        atualizarUIAuth(); /* v51: Conta/Login mora na Área Geral. */
+    } else if (id === 'areaGeralPage') {
+        atualizarResumoComunidade();
     } else if (id === 'communityPage') {
         renderComunidade();
     } else if (id === 'recomendacoesPage') {
@@ -5446,9 +5108,9 @@ $('tomenu').onclick = () => {
 document.querySelectorAll('.voltarMenu').forEach(btn => { btn.onclick = home; });
 
 const elAbrirNotas = $('abrirNotas');
-if (elAbrirNotas) elAbrirNotas.onclick = () => showScreen('notasAtualizacao');
+if (elAbrirNotas) elAbrirNotas.onclick = () => { notasOrigem = 'home'; showScreen('notasAtualizacao'); };
 const elFecharNotas = $('fecharNotas');
-if (elFecharNotas) elFecharNotas.onclick = () => showScreen('home');
+if (elFecharNotas) elFecharNotas.onclick = () => showScreen(notasOrigem === 'geral' ? 'areaGeralPage' : 'home');
 const elAlternarPrevia = $('alternarPrevia');
 if (elAlternarPrevia) elAlternarPrevia.onclick = () => {
     const ligada = document.body.classList.toggle('previaLigada');
@@ -5459,12 +5121,19 @@ if (elAlternarPrevia) elAlternarPrevia.onclick = () => {
 function ligarBotao(id, acao) { const el = document.getElementById(id); if (el) el.onclick = acao; }
 ligarBotao('openLogin', () => $('modalLogin').classList.remove('hide'));
 ligarBotao('openProfile', () => showScreen('playerProfile'));
+ligarBotao('profileConta', () => showScreen('contaPage'));
 ligarBotao('openSettings', () => showScreen('settingsPage'));
 ligarBotao('openMissions', () => showScreen('missionPage'));
 ligarBotao('openAchievements', () => showScreen('achievementsPage'));
 ligarBotao('openCourses', () => showScreen('coursesPage'));
-ligarBotao('cursoSnakeVoltarCursos', () => { cursoSnakeLicaoAtual = null; showScreen('coursesPage'); });
-ligarBotao('openCommunity', () => showScreen('communityPage'));
+ligarBotao('openAprendizado', () => showScreen('aprendizadoPage'));
+ligarBotao('openAreaGeral', () => showScreen('areaGeralPage'));
+ligarBotao('openConta', () => showScreen('contaPage'));
+ligarBotao('openProgressoEstudos', () => showScreen('progressoPage'));
+ligarBotao('abrirNotasGeral', () => { notasOrigem = 'geral'; showScreen('notasAtualizacao'); });
+ligarBotao('comunidadeVoltar', voltarDaComunidade);
+ligarBotao('openCommunityAprendizado', () => { comunidadeOrigem = 'aprendizado'; comunidadeAreaFiltro = 'aprendizado'; showScreen('communityPage'); });
+ligarBotao('openCommunity', () => { comunidadeOrigem = 'geral'; comunidadeAreaFiltro = 'todas'; showScreen('communityPage'); });
 ligarBotao('openRecommendations', () => showScreen('recomendacoesPage'));
 ligarBotao('coursesGoRecommendations', () => showScreen('recomendacoesPage'));
 ligarComunidade(); /* Etapa 5: liga o botão de envio (uma única vez). */
@@ -5478,6 +5147,8 @@ ligarBotao('settingsGoModes', () => showScreen('modesPage'));
 ligarBotao('profileSkins', () => showScreen('menuSkins'));
 ligarBotao('profileRank', showRank);
 document.querySelectorAll('[data-home]').forEach(btn => btn.addEventListener('click', home));
+document.querySelectorAll('[data-aprendizado]').forEach(btn => btn.addEventListener('click', () => showScreen('aprendizadoPage')));
+document.querySelectorAll('[data-area-geral]').forEach(btn => btn.addEventListener('click', () => showScreen('areaGeralPage')));
 document.querySelectorAll('[data-settings]').forEach(btn => btn.addEventListener('click', () => showScreen('settingsPage')));
 ligarBotao('themeConfirm', confirmarTema); ligarBotao('difficultyConfirm', confirmarDificuldade); ligarBotao('modeConfirm', confirmarModo);
 ligarBotao('themeCancel', () => showScreen('settingsPage'));

@@ -200,6 +200,10 @@ As novidades de cada versão ficam registradas dentro do próprio jogo, no botã
 
 Criado por [**Diego Alves**](https://github.com/DiegoAlvesDs) — de um primeiro Snake em Python a um universo web em constante evolução.
 
+## 🗂️ v51 — Reorganização em 3 áreas (JOGO / APRENDIZADO / ÁREA GERAL)
+
+O NEXUS agora tem três áreas: a **Central de Comando** continua sendo o Jogo; a **Lição do Dia**, os cursos, as recomendações e o novo **Progresso dos Estudos** moram na área de **Aprendizado**; conta, notas e comunidade ficam na **Área Geral**. O conteúdo de aprendizado vive no [Meus Cursos](https://diegocapacapa.github.io/cursos/) — o cartão “Curso Snake” só seleciona e abre o curso em outra aba. A recompensa da Lição do Dia virou **XP de aprendizado**, separado do XP do jogo. Nada foi apagado: conquistas, missões, skins, temas e fases continuam iguais.
+
 Se o projeto te divertiu, deixe uma estrela. Ela ajuda a próxima evolução a chegar ainda mais longe. ⭐
 
 <br/><br/>
