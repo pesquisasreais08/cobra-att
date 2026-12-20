@@ -221,12 +221,9 @@ async function sincronizarProgresso() {
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_ajuda) {
             mesclarAjuda(usuarioLogado.user_metadata.nexus_ajuda);
         }
-        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_diaria) {
-            mesclarDiaria(usuarioLogado.user_metadata.nexus_diaria);
-        }
-        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_aprendizado) {
-            mesclarAprendizado(usuarioLogado.user_metadata.nexus_aprendizado);
-        }
+        /* v52: nexus_diaria e nexus_aprendizado nao sao mais lidos nem
+           mesclados — a Licao do Dia e o XP de aprendizado sairam do jogo.
+           Os dados antigos NAO sao apagados dos metadados da conta. */
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_cursos) {
             mesclarCursos(usuarioLogado.user_metadata.nexus_cursos);
         }
@@ -873,7 +870,6 @@ function voltarDaRevisao() {
     if (!revisaoAtual) { showScreen('home'); return; }
     if (revisaoAtual.origem === 'overlay') { showScreen('game'); $('overlay').classList.remove('hide'); }
     else if (revisaoAtual.origem === 'missoes') showScreen('missionPage');
-    else if (revisaoAtual.origem === 'aprendizado') showScreen('progressoPage'); /* v51: avaliação de lição volta ao Progresso dos Estudos. */
     else showScreen('home');
 }
 function itensRevisaoFase(nivel, sucesso, recompensaMoedas) {
@@ -903,310 +899,28 @@ function itensRevisaoMissao(m) {
 }
 
 /* =========================================================
-   ETAPA 3 — LIÇÃO DO DIA E STREAK
-   Uma lição diária: um desafio simples do próprio jogo
-   (pontos, maçãs, partidas, modo do dia, fase da História
-   ou sobrevivência), sorteado de forma determinística a
-   partir da data — o mesmo dia sempre gera a mesma lição,
-   em qualquer aparelho. NÃO é o Curso Snake: não há lição
-   de conteúdo, pergunta de quiz nem progressão de curso.
-   Data: o dia usado é validado pelo servidor Supabase
-   (cabeçalho `Date` da resposta REST, na tabela/view já
-   usada pelo ranking — sem tabela ou função nova). Sem
-   conexão, usa a data local e marca a fonte como local.
-   Proteções mínimas: uma conclusão por dia, sem duplicar,
-   e nenhuma data retroativa é registrada (o dia usado
-   nunca pode ser anterior ao último dia já registrado).
-   Armazenamento no mesmo padrão das missões/conquistas:
-   localStorage (snakeNexusDiaria) + user_metadata.nexus_diaria,
-   sem tabela nova e sem duplicar dados: a sequência usa a
-   mesma função recomputarStreak() da Etapa 1, aplicada à
-   lista de dias com lição concluída.
+   SEPARAÇÃO v52 (20/12/2026) — LIÇÃO DO DIA E XP DE
+   APRENDIZADO REMOVIDOS DO JOGO
+   Decisão do Diego: tudo sobre o curso vai para
+   diegocapacapa/cursos, fora do jogo. Saiu daqui o sistema
+   inteiro da Lição do Dia (modelos da lição, metas, resgate,
+   validação da data pelo servidor, card da lição e sua
+   renderização) e o XP de aprendizado (estado do XP e sua
+   chave local / nexus_aprendizado).
+   Ganchos de fim de partida e de fase: registrarProgresso-
+   DiariaPartida/Historia só alimentavam a Lição do Dia, por
+   isso foram REMOVIDOS com as chamadas (fim de partida e
+   conclusão de fase não chamavam mais nada deles — o resto
+   do fluxo de fim de partida/fase continua igual).
+   DADOS SALVOS ANTIGOS — NADA É APAGADO: localStorage
+   a chave local da lição do dia e a chave local do XP e os metadados
+   nexus_diaria / nexus_aprendizado continuam onde estão,
+   sem escrita e sem mesclagem. As datas de lições do dia
+   concluídas/resgatadas continuam legíveis como histórico
+   em renderProgressoEstudos() (lerHistoricoDiaria, só
+   leitura). O total de XP de aprendizado antigo deixa de
+   ser exibido, mas o dado não é apagado.
 ========================================================= */
-const DIARIA_RECOMPENSA_XP = 30; /* v51: XP de aprendizado, nao mais XP/moedas do jogo. */
-
-/* =========================================================
-   REORGANIZACAO v51 — XP DE APRENDIZADO (separado do jogo)
-   A recompensa da licao do dia agora soma XP de aprendizado,
-   nao coins/totalXP do jogo, e nao chama verificarNovasConquistas()
-   (o totalXP do jogo passa a crescer mais devagar: sem +30/dia e
-   sem +20 por licao do Curso Snake, que saiu do jogo).
-   Armazenamento no mesmo padrao das etapas anteriores:
-   localStorage (snakeNexusAprendizado) + user_metadata.
-   nexus_aprendizado, sem tabela nova no Supabase e sem campo
-   novo na tabela perfis. resgates guarda os dias ja resgatados
-   (um por dia, sem duplicar).
-========================================================= */
-const APRENDIZADO_DEFAULT = { xp: 0, resgates: [], atualizadoEm: '' };
-let aprendizadoState = lerDadoLocal('snakeNexusAprendizado', APRENDIZADO_DEFAULT, v => v && typeof v === 'object') || { ...APRENDIZADO_DEFAULT };
-aprendizadoState = {
-    ...APRENDIZADO_DEFAULT,
-    ...aprendizadoState,
-    xp: Math.max(0, Math.floor(Number(aprendizadoState.xp) || 0)),
-    resgates: Array.isArray(aprendizadoState.resgates) ? [...new Set(aprendizadoState.resgates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [],
-    atualizadoEm: typeof aprendizadoState.atualizadoEm === 'string' ? aprendizadoState.atualizadoEm : ''
-};
-let aprendizadoSaveTimer = 0;
-function salvarAprendizado(syncConta = true) {
-    try { localStorage.setItem('snakeNexusAprendizado', JSON.stringify(aprendizadoState)); }
-    catch (erro) { console.warn('Não foi possível salvar o XP de aprendizado localmente.', erro); }
-    if (syncConta && usuarioLogado && sb) {
-        clearTimeout(aprendizadoSaveTimer);
-        aprendizadoSaveTimer = setTimeout(async () => {
-            try {
-                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_aprendizado: aprendizadoState };
-                const { data, error } = await sb.auth.updateUser({ data: metadata });
-                if (error) console.warn('Sincronização do XP de aprendizado indisponível:', error.message);
-                else if (data && data.user) usuarioLogado = data.user;
-            } catch (erro) { console.warn('Sincronização do XP de aprendizado indisponível.', erro); }
-        }, 5000);
-    }
-}
-function mesclarAprendizado(remoto) {
-    if (!remoto || typeof remoto !== 'object') return;
-    aprendizadoState.xp = Math.max(aprendizadoState.xp || 0, Math.floor(Number(remoto.xp) || 0));
-    const datasValidas = lista => (Array.isArray(lista) ? lista.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : []);
-    aprendizadoState.resgates = [...new Set([...(aprendizadoState.resgates || []), ...datasValidas(remoto.resgates)])].sort();
-    salvarAprendizado(false);
-}
-const DIARIA_MODELOS = [
-    { tipo: 'pontos', icone: '🎯', titulo: 'Pontuação certeira', texto: meta => `Faça ${meta} pontos em uma única partida oficial.`, metas: [100, 150, 200, 300] },
-    { tipo: 'macas', icone: '🍎', titulo: 'Colheita do dia', texto: meta => `Coma ${meta} maçãs em uma única partida oficial.`, metas: [10, 15, 20, 25] },
-    { tipo: 'partidas', icone: '🔁', titulo: 'Ritmo constante', texto: meta => `Finalize ${meta} partidas oficiais hoje.`, metas: [2, 3, 5] },
-    { tipo: 'modo', icone: '🗺️', titulo: 'Território novo', texto: meta => `Finalize uma partida oficial no modo ${MAPMODE_LABEL[meta] || meta}.`, metas: ['Caos', 'Tempo', 'SemParede', 'Obstaculos', 'Velocidade', 'Infinito', 'Espelho', 'Gigante'] },
-    { tipo: 'historia', icone: '📖', titulo: 'Avanço na jornada', texto: meta => meta === 1 ? 'Conclua 1 fase da História hoje.' : `Conclua ${meta} fases da História hoje.`, metas: [1, 1, 2] },
-    { tipo: 'tempo', icone: '⏱️', titulo: 'Sobrevivência', texto: meta => `Sobreviva ${meta} segundos em uma única partida oficial.`, metas: [60, 90, 120] }
-];
-function hashDataISO(dia) {
-    let h = 0;
-    for (let i = 0; i < dia.length; i++) h = (h * 31 + dia.charCodeAt(i)) >>> 0;
-    return h;
-}
-function licaoDoDia(dia) {
-    const alvo = dia || diaDeHoje();
-    const h = hashDataISO(alvo);
-    const modelo = DIARIA_MODELOS[h % DIARIA_MODELOS.length];
-    const meta = modelo.metas[Math.floor(h / DIARIA_MODELOS.length) % modelo.metas.length];
-    return { dia: alvo, tipo: modelo.tipo, icone: modelo.icone, titulo: modelo.titulo, meta, texto: modelo.texto(meta) };
-}
-
-/* Data do servidor: o cabeçalho `Date` da resposta do
-   Supabase REST (mesmo endpoint já usado pelo ranking).
-   O instante do servidor é convertido para o dia no fuso
-   do aparelho, igual ao dia local usado nas conquistas.
-   Cache de 10 minutos; sem conexão, retorna null e o
-   jogo segue com a data local (fonte marcada na tela). */
-let dataServidorCache = null;
-async function obterDataServidor() {
-    if (dataServidorCache && Date.now() - dataServidorCache.obtidaEm < 10 * 60 * 1000) return dataServidorCache.dia;
-    try {
-        const resposta = await fetch(`${SUPABASE_URL}/rest/v1/ranking_melhores?select=nome&limit=0`, { method: 'GET', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` } });
-        const cabecalho = resposta.headers.get('date');
-        if (!cabecalho) return null;
-        const instante = new Date(cabecalho);
-        if (Number.isNaN(instante.getTime())) return null;
-        const dia = instante.toLocaleDateString('en-CA', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
-        dataServidorCache = { dia, obtidaEm: Date.now() };
-        return dia;
-    } catch (erro) { console.warn('Data do servidor indisponível; usando a data local.', erro); return null; }
-}
-let diaConfiavelCache = { dia: diaLocalISO(), fonte: 'local' };
-function diaDeHoje() { return diaConfiavelCache.dia; }
-function fonteDataHoje() { return diaConfiavelCache.fonte; }
-async function sincronizarDataServidor() {
-    const diaServidor = await obterDataServidor();
-    if (!diaServidor) return false;
-    if (diaConfiavelCache.dia !== diaServidor || diaConfiavelCache.fonte !== 'servidor') {
-        diaConfiavelCache = { dia: diaServidor, fonte: 'servidor' };
-        diariaState.fonteData = 'servidor';
-        diariaState.ultimaDataServidor = diaServidor;
-        salvarDiaria(false);
-        renderDiaria();
-    }
-    return true;
-}
-
-function normalizarProgressoDiaria(p) {
-    const base = { data: '', melhorPontuacao: 0, melhorMacas: 0, melhorTempo: 0, partidas: 0, modos: [], fasesHistoria: 0 };
-    if (!p || typeof p !== 'object') return base;
-    return {
-        data: typeof p.data === 'string' ? p.data : '',
-        melhorPontuacao: Math.max(0, Math.floor(Number(p.melhorPontuacao) || 0)),
-        melhorMacas: Math.max(0, Math.floor(Number(p.melhorMacas) || 0)),
-        melhorTempo: Math.max(0, Math.floor(Number(p.melhorTempo) || 0)),
-        partidas: Math.max(0, Math.floor(Number(p.partidas) || 0)),
-        modos: Array.isArray(p.modos) ? [...new Set(p.modos.filter(m => MAPMODES.includes(m)))] : [],
-        fasesHistoria: Math.max(0, Math.floor(Number(p.fasesHistoria) || 0))
-    };
-}
-const DIARIA_DEFAULT = { concluidas: [], resgatadas: [], recompensaPendente: null, progressoHoje: { data: '', melhorPontuacao: 0, melhorMacas: 0, melhorTempo: 0, partidas: 0, modos: [], fasesHistoria: 0 }, fonteData: 'local', ultimaDataServidor: '' };
-let diariaState = lerDadoLocal('snakeNexusDiaria', DIARIA_DEFAULT, v => v && typeof v === 'object') || { ...DIARIA_DEFAULT };
-diariaState = {
-    ...DIARIA_DEFAULT,
-    ...diariaState,
-    concluidas: Array.isArray(diariaState.concluidas) ? [...new Set(diariaState.concluidas.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [],
-    resgatadas: Array.isArray(diariaState.resgatadas) ? [...new Set(diariaState.resgatadas.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [],
-    progressoHoje: normalizarProgressoDiaria(diariaState.progressoHoje),
-    fonteData: diariaState.fonteData === 'servidor' ? 'servidor' : 'local',
-    ultimaDataServidor: typeof diariaState.ultimaDataServidor === 'string' ? diariaState.ultimaDataServidor : ''
-};
-if (!diariaState.recompensaPendente || !diariaState.concluidas.includes(diariaState.recompensaPendente.dia) || !diariaState.resgatadas.includes(diariaState.recompensaPendente.dia) || !Number.isFinite(Number(diariaState.recompensaPendente.xpAprendizadoAfter))) diariaState.recompensaPendente = null;
-let diariaSaveTimer = 0;
-function salvarDiaria(syncConta = true) {
-    try { localStorage.setItem('snakeNexusDiaria', JSON.stringify(diariaState)); }
-    catch (erro) { console.warn('Não foi possível salvar a lição do dia localmente.', erro); }
-    if (syncConta && usuarioLogado && sb) {
-        clearTimeout(diariaSaveTimer);
-        diariaSaveTimer = setTimeout(async () => {
-            try {
-                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_diaria: diariaState };
-                const { data, error } = await sb.auth.updateUser({ data: metadata });
-                if (error) console.warn('Sincronização da lição do dia indisponível:', error.message);
-                else if (data && data.user) usuarioLogado = data.user;
-            } catch (erro) { console.warn('Sincronização da lição do dia indisponível.', erro); }
-        }, 5000);
-    }
-}
-function mesclarDiaria(remoto) {
-    if (!remoto || typeof remoto !== 'object') return;
-    const datasValidas = lista => (Array.isArray(lista) ? lista.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : []);
-    diariaState.concluidas = [...new Set([...(diariaState.concluidas || []), ...datasValidas(remoto.concluidas)])].sort();
-    diariaState.resgatadas = [...new Set([...(diariaState.resgatadas || []), ...datasValidas(remoto.resgatadas)])].sort();
-    const progRemoto = remoto.progressoHoje;
-    if (progRemoto && typeof progRemoto === 'object' && typeof progRemoto.data === 'string') {
-        const atual = diariaState.progressoHoje;
-        if (!atual || !atual.data || progRemoto.data > atual.data) diariaState.progressoHoje = normalizarProgressoDiaria(progRemoto);
-        else if (progRemoto.data === atual.data) {
-            atual.melhorPontuacao = Math.max(atual.melhorPontuacao || 0, progRemoto.melhorPontuacao || 0);
-            atual.melhorMacas = Math.max(atual.melhorMacas || 0, progRemoto.melhorMacas || 0);
-            atual.melhorTempo = Math.max(atual.melhorTempo || 0, progRemoto.melhorTempo || 0);
-            atual.partidas = Math.max(atual.partidas || 0, progRemoto.partidas || 0);
-            atual.fasesHistoria = Math.max(atual.fasesHistoria || 0, progRemoto.fasesHistoria || 0);
-            atual.modos = [...new Set([...(atual.modos || []), ...(Array.isArray(progRemoto.modos) ? progRemoto.modos.filter(m => MAPMODES.includes(m)) : [])])];
-        }
-    }
-    if (remoto.ultimaDataServidor && typeof remoto.ultimaDataServidor === 'string') diariaState.ultimaDataServidor = remoto.ultimaDataServidor;
-    salvarDiaria(false);
-}
-function progressoHojeDiaria() {
-    const hoje = diaDeHoje();
-    if (!diariaState.progressoHoje || diariaState.progressoHoje.data !== hoje) {
-        diariaState.progressoHoje = { data: hoje, melhorPontuacao: 0, melhorMacas: 0, melhorTempo: 0, partidas: 0, modos: [], fasesHistoria: 0 };
-    }
-    return diariaState.progressoHoje;
-}
-function progressoLicaoDoDia(licao) {
-    const p = diariaState.progressoHoje && diariaState.progressoHoje.data === licao.dia ? diariaState.progressoHoje : null;
-    if (!p) return { atual: 0, meta: licao.tipo === 'modo' ? 1 : licao.meta };
-    if (licao.tipo === 'pontos') return { atual: Math.min(licao.meta, p.melhorPontuacao || 0), meta: licao.meta };
-    if (licao.tipo === 'macas') return { atual: Math.min(licao.meta, p.melhorMacas || 0), meta: licao.meta };
-    if (licao.tipo === 'partidas') return { atual: Math.min(licao.meta, p.partidas || 0), meta: licao.meta };
-    if (licao.tipo === 'modo') return { atual: (p.modos || []).includes(licao.meta) ? 1 : 0, meta: 1 };
-    if (licao.tipo === 'historia') return { atual: Math.min(licao.meta, p.fasesHistoria || 0), meta: licao.meta };
-    if (licao.tipo === 'tempo') return { atual: Math.min(licao.meta, p.melhorTempo || 0), meta: licao.meta };
-    return { atual: 0, meta: licao.meta };
-}
-function streakDiaria() { return recomputarStreak(diariaState.concluidas); }
-function licaoConcluidaHoje() { return diariaState.concluidas.includes(diaDeHoje()); }
-function licaoResgatadaHoje() { return diariaState.resgatadas.includes(diaDeHoje()); }
-function registrarProgressoDiariaPartida() {
-    const p = progressoHojeDiaria();
-    p.melhorPontuacao = Math.max(p.melhorPontuacao || 0, score);
-    p.melhorMacas = Math.max(p.melhorMacas || 0, macasThisRun);
-    p.melhorTempo = Math.max(p.melhorTempo || 0, Math.floor(gameTime || 0));
-    p.partidas = (p.partidas || 0) + 1;
-    if (MAPMODES.includes(mapMode) && !p.modos.includes(mapMode)) p.modos.push(mapMode);
-    salvarDiaria();
-    avaliarLicaoDoDia();
-}
-function registrarProgressoDiariaHistoria() {
-    const p = progressoHojeDiaria();
-    p.fasesHistoria = (p.fasesHistoria || 0) + 1;
-    salvarDiaria();
-    avaliarLicaoDoDia();
-}
-function avaliarLicaoDoDia() {
-    const licao = licaoDoDia();
-    const prog = progressoLicaoDoDia(licao);
-    if (prog.atual < prog.meta) { renderDiaria(); return false; }
-    return registrarConclusaoDiaria();
-}
-function registrarConclusaoDiaria() {
-    const dia = diaDeHoje();
-    if (diariaState.concluidas.includes(dia)) return false;
-    const maior = diariaState.concluidas.slice().sort().pop();
-    if (maior && dia < maior) { console.warn('Lição do dia ignorada: data retroativa em relação ao último registro.'); return false; }
-    diariaState.concluidas.push(dia);
-    diariaState.concluidas.sort();
-    salvarDiaria();
-    mostrarNotificacaoDiaria();
-    renderDiaria();
-    return true;
-}
-function resgatarDiaria() {
-    const dia = diaDeHoje();
-    if (!diariaState.concluidas.includes(dia) || diariaState.resgatadas.includes(dia)) return;
-    /* Diário local em duas fases: recuperar uma interrupção sem repetir pagamento.
-       v51: a recompensa é XP de aprendizado — não soma coins/totalXP do jogo e
-       não chama verificarNovasConquistas(). */
-    diariaState.resgatadas.push(dia);
-    diariaState.recompensaPendente = { dia, xpAprendizadoAfter: aprendizadoState.xp + DIARIA_RECOMPENSA_XP };
-    try { localStorage.setItem('snakeNexusDiaria', JSON.stringify(diariaState)); }
-    catch (erro) { diariaState.resgatadas = diariaState.resgatadas.filter(d => d !== dia); diariaState.recompensaPendente = null; console.error('Não foi possível registrar a recompensa da lição do dia.', erro); return; }
-    aprendizadoState.xp = diariaState.recompensaPendente.xpAprendizadoAfter;
-    if (!aprendizadoState.resgates.includes(dia)) aprendizadoState.resgates.push(dia);
-    aprendizadoState.resgates.sort();
-    aprendizadoState.atualizadoEm = new Date().toISOString();
-    diariaState.recompensaPendente = null;
-    salvarAprendizado();
-    salvarDiaria(); atualizarStatusJogador(); renderDiaria(); renderAprendizado();
-}
-function recuperarRecompensaDiariaPendente() {
-    const pendente = diariaState.recompensaPendente;
-    if (!pendente) return;
-    /* v51: a recompensa pendente é XP de aprendizado. */
-    aprendizadoState.xp = Math.max(aprendizadoState.xp, Number(pendente.xpAprendizadoAfter) || aprendizadoState.xp);
-    if (pendente.dia && !aprendizadoState.resgates.includes(pendente.dia)) aprendizadoState.resgates.push(pendente.dia);
-    diariaState.recompensaPendente = null;
-    salvarAprendizado(false);
-    salvarDiaria(false);
-}
-let diariaToastToken = 0;
-function mostrarNotificacaoDiaria() {
-    const el = $('nexusAchievementToast');
-    if (!el || conquistaToastAtivo || !el.classList.contains('hide')) return; /* não atrapalha o aviso de conquista */
-    const token = ++diariaToastToken;
-    el.innerHTML = `<b>📅 Lição do dia concluída!</b><span>Volte à área de Aprendizado para resgatar +${DIARIA_RECOMPENSA_XP} XP de aprendizado</span>`;
-    el.classList.remove('hide');
-    el.onclick = () => { el.classList.add('hide'); showScreen('aprendizadoPage'); };
-    setTimeout(() => { if (token !== diariaToastToken) return; el.classList.add('hide'); }, 4500);
-}
-function renderDiaria() {
-    const licao = licaoDoDia();
-    const prog = progressoLicaoDoDia(licao);
-    const concluida = licaoConcluidaHoje(), resgatada = licaoResgatadaHoje();
-    const pct = Math.min(100, Math.round(prog.atual / prog.meta * 100));
-    const streak = streakDiaria();
-    if ($('diariaIcone')) $('diariaIcone').textContent = licao.icone;
-    if ($('diariaTitulo')) $('diariaTitulo').textContent = licao.titulo;
-    if ($('diariaDescricao')) $('diariaDescricao').textContent = licao.texto;
-    if ($('diariaBarra')) $('diariaBarra').style.width = `${pct}%`;
-    if ($('diariaProgressoTexto')) $('diariaProgressoTexto').textContent = licao.tipo === 'modo' ? (prog.atual ? 'Modo jogado ✓' : '0 / 1') : `${prog.atual} / ${prog.meta}`;
-    if ($('diariaStreak')) $('diariaStreak').textContent = `🔥 ${streak} ${streak === 1 ? 'DIA SEGUIDO' : 'DIAS SEGUIDOS'}`;
-    if ($('diariaStatus')) $('diariaStatus').textContent = resgatada ? '✓ CONCLUÍDA E RESGATADA' : concluida ? '✓ CONCLUÍDA · RESGATE DISPONÍVEL' : 'EM ANDAMENTO';
-    if ($('diariaFonte')) $('diariaFonte').textContent = fonteDataHoje() === 'servidor' ? '📅 Data validada pelo servidor' : '📅 Data local · sem validação do servidor';
-    const botao = $('diariaResgatar');
-    if (botao) {
-        botao.disabled = !concluida || resgatada;
-        botao.textContent = resgatada ? '✓ RECOMPENSA RESGATADA' : concluida ? `RESGATAR +${DIARIA_RECOMPENSA_XP} XP DE APRENDIZADO` : 'CONCLUA A LIÇÃO PARA RESGATAR';
-    }
-    const card = $('diariaCard');
-    if (card) card.classList.toggle('is-complete', concluida);
-    if ($('aprendizadoXpTotal')) $('aprendizadoXpTotal').textContent = `${aprendizadoState.xp} XP`; /* v51: XP de aprendizado na home de Aprendizado. */
-    if ($('profileStreakDiaria')) $('profileStreakDiaria').textContent = `🔥 ${streak} ${streak === 1 ? 'dia' : 'dias'}`;
-    if ($('profileLicaoHoje')) $('profileLicaoHoje').textContent = resgatada ? 'Concluída ✓' : concluida ? 'Concluída · resgate disponível' : 'Pendente';
-}
 
 /* =========================================================
    ETAPA 4 — SELEÇÃO DE CURSOS
@@ -1224,15 +938,17 @@ function renderDiaria() {
      (verificado em 19/12/2026). Disponível: abre em
      outra aba. O progresso dentro dele é do próprio
      site do curso e não é copiado para o NEXUS.
-   - "curso-snake": Curso Snake. REORGANIZAÇÃO v51
-     (19/12/2026): o conteúdo de aprendizado saiu do jogo
-     e mora no "Meus Cursos" (diegocapacapa/cursos). O
-     cartão aqui é só seleção + link: abre o curso em
-     outra aba. As 8 lições, quizzes e minigames embutidos
-     da Etapa 7 foram removidos do NEXUS; o progresso
-     antigo deles (snakeNexusCursoSnake) continua legível
-     no Progresso dos Estudos, mas o progresso feito no
-     site externo não é sincronizado de volta para o NEXUS.
+   SEPARAÇÃO v52 (20/12/2026): o cartão duplicado
+   "curso-snake" foi fundido no "Meus Cursos" — os dois
+   apontavam para o mesmo endereço
+   (https://diegocapacapa.github.io/cursos/). Resta um só
+   cartão, "Meus Cursos", que seleciona e abre o curso em
+   outra aba. Quem tinha "curso-snake" selecionado passa a
+   ter "meus-cursos" (mesmo curso, mesmo endereço). O
+   progresso antigo das 8 lições (snakeNexusCursoSnake)
+   continua legível no Progresso dos Estudos, mas o
+   progresso feito no site externo não é sincronizado de
+   volta para o NEXUS: cada lado fica com o seu progresso.
    Armazenamento no mesmo padrão das etapas anteriores:
    localStorage (snakeNexusCursos) + user_metadata.
    nexus_cursos, sem tabela nova no Supabase e sem
@@ -1240,13 +956,12 @@ function renderDiaria() {
    da última alteração, usada só para desempatar na
    mesclagem entre aparelhos). Não há XP, moedas ou
    recompensa por escolher um curso.
-   Para a Etapa 7: cursoSelecionadoId() devolve o id
-   escolhido ('meus-cursos' | 'curso-snake' | null) e
-   cursoSelecionado() devolve a entrada do catálogo.
+   cursoSelecionadoId() devolve o id escolhido
+   ('meus-cursos' | null) e cursoSelecionado() devolve a
+   entrada do catálogo.
 ========================================================= */
 const CURSOS_CATALOGO = [
     { id: 'meus-cursos', icone: '📚', titulo: 'Meus Cursos', grupo: 'DISPONÍVEL', linguagens: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], capitulos: 18, texto: 'Guia interativo de 18 capítulos — Python, HTML, CSS, JavaScript e Java — com explicação curta, exemplo de código e exercício de múltipla escolha em cada capítulo.', url: 'https://diegocapacapa.github.io/cursos/', repo: 'https://github.com/diegocapacapa/cursos', disponivel: true },
-    { id: 'curso-snake', icone: '🐍', titulo: 'Curso Snake', grupo: 'EXTERNO · MEUS CURSOS', linguagens: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], capitulos: 18, texto: 'O conteúdo de aprendizado do NEXUS agora vive no “Meus Cursos”: guia interativo de 18 capítulos — Python, HTML, CSS, JavaScript e Java. Este cartão só seleciona e abre o curso em outra aba.', url: 'https://diegocapacapa.github.io/cursos/', repo: 'https://github.com/diegocapacapa/cursos', disponivel: true }
 ];
 const CURSOS_IDS = CURSOS_CATALOGO.map(c => c.id);
 function cursoDoCatalogo(id) { return CURSOS_CATALOGO.find(c => c.id === id) || null; }
@@ -1255,7 +970,7 @@ let cursosState = lerDadoLocal('snakeNexusCursos', CURSOS_DEFAULT, v => v && typ
 cursosState = {
     ...CURSOS_DEFAULT,
     ...cursosState,
-    selecionado: CURSOS_IDS.includes(cursosState.selecionado) ? cursosState.selecionado : null,
+    selecionado: cursosState.selecionado === 'curso-snake' ? 'meus-cursos' : (CURSOS_IDS.includes(cursosState.selecionado) ? cursosState.selecionado : null), /* v52: cartao fundido — mesma escolha, mesmo endereco. */
     atualizadoEm: typeof cursosState.atualizadoEm === 'string' ? cursosState.atualizadoEm : ''
 };
 let cursosSaveTimer = 0;
@@ -1276,13 +991,14 @@ function salvarCursos(syncConta = true) {
 }
 function mesclarCursos(remoto) {
     if (!remoto || typeof remoto !== 'object') return;
-    if (!CURSOS_IDS.includes(remoto.selecionado)) return;
+    const idRemoto = remoto.selecionado === 'curso-snake' ? 'meus-cursos' : remoto.selecionado; /* v52: cartao fundido. */
+    if (!CURSOS_IDS.includes(idRemoto)) return;
     /* A escolha é um único id: fica a mais recente (pela data
        da alteração); sem data nos dois lados, vale a local. */
     const remotoEm = typeof remoto.atualizadoEm === 'string' ? remoto.atualizadoEm : '';
     const localEm = typeof cursosState.atualizadoEm === 'string' ? cursosState.atualizadoEm : '';
     if (!cursosState.selecionado || (remotoEm && (!localEm || remotoEm > localEm))) {
-        cursosState = { selecionado: remoto.selecionado, atualizadoEm: remotoEm };
+        cursosState = { selecionado: idRemoto, atualizadoEm: remotoEm };
         salvarCursos(false);
     }
     atualizarResumoCursos();
@@ -1301,7 +1017,7 @@ function selecionarCurso(id) {
 function atualizarResumoCursos() {
     const selecionado = cursoSelecionado();
     if ($('homeCursoSelecionado')) $('homeCursoSelecionado').textContent = selecionado ? selecionado.titulo.toUpperCase() : 'NENHUM SELECIONADO';
-    if ($('coursesSummary')) $('coursesSummary').textContent = selecionado ? `Curso selecionado: ${selecionado.titulo}${selecionado.disponivel ? '' : ' (em breve)'}` : '2 cursos disponíveis';
+    if ($('coursesSummary')) $('coursesSummary').textContent = selecionado ? `Curso selecionado: ${selecionado.titulo}${selecionado.disponivel ? '' : ' (em breve)'}` : '1 curso disponível';
 }
 function renderCursos() {
     const list = $('coursesList');
@@ -1464,11 +1180,10 @@ const COMUNIDADE_TIPOS = { sugestao: 'Sugestão', duvida: 'Dúvida', problema: '
 /* Q&A curado: só perguntas e respostas aprovadas, já no
    código. Nada aqui vem de texto enviado por usuário. */
 const COMUNIDADE_QA = [
-    { area: 'jogo', pergunta: 'Como meu progresso fica salvo?', resposta: 'O progresso (nível, XP do jogo, moedas, skins, missões, conquistas, lição do dia e XP de aprendizado) fica salvo neste dispositivo e, quando você vincula uma conta, sincroniza nos dados da conta. O ranking é salvo no servidor e aparece para todos os jogadores.' },
-    { area: 'jogo', pergunta: 'Como ganho XP e moedas?', resposta: 'Jogando partidas oficiais, completando missões e desbloqueando conquistas. A lição do dia dá XP de aprendizado, separado do XP do jogo. Não há XP ou moedas por enviar sugestões ou dúvidas.' },
-    { area: 'aprendizado', pergunta: 'O que é a lição do dia e o streak?', resposta: 'Todo dia aparece um desafio novo na área de Aprendizado. Completar a lição dá +30 XP de aprendizado, e estudar em dias seguidos aumenta a sua sequência de estudos, que aparece na área de Aprendizado. Não confunda com a presença no jogo (dias de acesso), que conta para as conquistas de Dedicação.' },
+    { area: 'jogo', pergunta: 'Como meu progresso fica salvo?', resposta: 'O progresso (nível, XP do jogo, moedas, skins, missões e conquistas) fica salvo neste dispositivo e, quando você vincula uma conta, sincroniza nos dados da conta. O ranking é salvo no servidor e aparece para todos os jogadores.' },
+    { area: 'jogo', pergunta: 'Como ganho XP e moedas?', resposta: 'Jogando partidas oficiais, completando missões e desbloqueando conquistas. Não há XP ou moedas por enviar sugestões ou dúvidas.' },
     { area: 'jogo', pergunta: 'Como desbloqueio skins?', resposta: 'Na loja de skins, com as moedas ganhas no jogo. Cada skin tem um custo e um nível mínimo; a skin ativa aparece no seu Perfil.' },
-    { area: 'aprendizado', pergunta: 'O que são os cursos?', resposta: 'Na área de Aprendizado, na tela de Cursos, você escolhe um curso para acompanhar. “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos por linguagem) já existe e abre em outra aba. O cartão “Curso Snake” só seleciona e abre esse mesmo curso em outra aba: o conteúdo de aprendizado mora no “Meus Cursos”, não dentro do jogo.' },
+    { area: 'aprendizado', pergunta: 'O que são os cursos?', resposta: 'Na área de Aprendizado, na tela de Cursos, há um só curso: “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos por linguagem), que abre em outra aba. O conteúdo de aprendizado mora lá, no site do curso, não dentro do jogo — e o progresso feito lá fica no próprio site, sem voltar para o NEXUS.' },
     { area: 'jogo', pergunta: 'Como funciona o ranking?', resposta: 'Ao terminar uma partida oficial, sua pontuação pode entrar no ranking daquele modo. O ranking mostra as melhores pontuações de todos os jogadores.' },
     { area: 'jogo', pergunta: 'O jogo travou ou ficou lento. O que faço?', resposta: 'Recarregue a página com Ctrl+Shift+R (ou Cmd+Shift+R no Mac) para limpar o cache. Se estiver com o jogo aberto no editor (VS Code) ao mesmo tempo, feche essa janela do editor e teste só no navegador.' },
     { area: 'jogo', pergunta: 'Minha sugestão vai aparecer para outros jogadores?', resposta: 'Não diretamente. Sugestões e dúvidas enviadas aqui ficam registradas para moderação e só entram na lista pública de perguntas e respostas depois de aprovadas. Você pode acompanhar os seus envios na lista “Meus envios” abaixo.' }
@@ -1637,9 +1352,10 @@ function ligarComunidade() {
 
    SÓ ENTRAM LINKS VERIFICADOS EM 19/12/2026 — nenhum
    curso ou vídeo inventado para preencher a lista:
-   - "meus-cursos": o próprio curso do Diego
-     (diegocapacapa.github.io/cursos, já verificado na
-     Etapa 4). "Comece por aqui": gratuito, em PT-BR.
+   - "meus-cursos" (o próprio curso do Diego) foi removido
+     daqui na v52 (20/12/2026): duplicava o cartão "Meus
+     Cursos" da tela de Cursos. "Comece por aqui" continua
+     sendo a tela de Cursos, na área de Aprendizado.
    - YouTube @CursoemVideo: canal do professor Gustavo
      Guanabara, com cursos gratuitos em PT-BR de Python,
      HTML5/CSS3, JavaScript e Java (página do canal
@@ -1672,7 +1388,6 @@ function ligarComunidade() {
 ========================================================= */
 const RECOMENDACOES_TEMAS = ['Todos', 'Python', 'HTML', 'CSS', 'JavaScript', 'Java'];
 const RECOMENDACOES_CATALOGO = [
-    { id: 'reco-meus-cursos', icone: '📚', titulo: 'Meus Cursos', plataforma: 'CURSO DO DIEGO', temas: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], texto: 'Comece por aqui: guia interativo de 18 capítulos — Python, HTML, CSS, JavaScript e Java — com explicação curta, exemplo de código e exercício em cada capítulo.', url: 'https://diegocapacapa.github.io/cursos/', custo: 'GRÁTIS', idioma: 'PT-BR' },
     { id: 'reco-curso-em-video', icone: '▶️', titulo: 'Curso em Vídeo', plataforma: 'YOUTUBE', temas: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], texto: 'Canal do professor Gustavo Guanabara: cursos completos e gratuitos de Python, HTML5 e CSS3, JavaScript e Java, com aulas em vídeo e exercícios.', url: 'https://www.youtube.com/@CursoemVideo', custo: 'GRÁTIS', idioma: 'PT-BR' },
     { id: 'reco-freecodecamp', icone: '▶️', titulo: 'freeCodeCamp.org', plataforma: 'YOUTUBE', temas: ['Python', 'HTML', 'CSS', 'JavaScript'], texto: 'Cursos completos gratuitos em vídeo: Python do zero, JavaScript, HTML e CSS — incluindo o curso de Python com 49 milhões de visualizações.', url: 'https://www.youtube.com/@freecodecamp', custo: 'GRÁTIS', idioma: 'INGLÊS' },
     { id: 'reco-rocketseat', icone: '▶️', titulo: 'Rocketseat', plataforma: 'YOUTUBE', temas: ['JavaScript'], texto: 'Canal em português focado em JavaScript e desenvolvimento web: trilhas, guias práticos e vídeos sobre carreira dev.', url: 'https://www.youtube.com/@Rocketseat', custo: 'GRÁTIS', idioma: 'PT-BR' },
@@ -1705,71 +1420,69 @@ function renderRecomendacoes() {
         : `${visiveis.length} de ${RECOMENDACOES_CATALOGO.length} recomendações · ${recomendacoesFiltro}`;
 }
 
-
 /* =========================================================
    REORGANIZAÇÃO v51 — ÁREAS (JOGO / APRENDIZADO / ÁREA GERAL)
-   renderAprendizado(): home da área de Aprendizado — mostra
-   a Lição do Dia (o card mora no HTML dessa tela) e o total
-   de XP de aprendizado. renderProgressoEstudos(): tela de
-   Progresso dos Estudos / Histórico de aprendizagem — só
-   leitura de snakeNexusCursoSnake + snakeNexusDiaria +
-   snakeNexusCursos (+ avaliações de lição já registradas em
-   snakeNexusAjuda), sem coletar dado novo. A avaliação de
-   lição (tipo 'licao') vive aqui, com o componente
-   revisaoResultado compartilhado; fase/missão ficam no Jogo.
+   renderAprendizado(): home da área de Aprendizado — cursos,
+   recomendações e progresso dos estudos. renderProgressoEstudos():
+   tela de Progresso dos Estudos / Histórico de aprendizagem — só
+   leitura de snakeNexusCursoSnake (histórico antigo do Curso Snake)
+   + snakeNexusCursos (curso selecionado) + leitura do histórico
+   da Lição do Dia (lerHistoricoDiaria), sem coletar dado novo.
+   SEPARAÇÃO v52 (20/12/2026): a Lição do Dia e o XP de aprendizado
+   saíram do jogo; a avaliação de lição foi removida
+   daqui — avaliação de fase/missão continua no Jogo, com o
+   componente revisaoResultado compartilhado. O progresso feito no
+   site do curso fica no próprio site e não volta para o NEXUS:
+   cada lado fica com o seu progresso, sem sincronia.
 ========================================================= */
 let notasOrigem = 'home'; /* v51: de onde as notas foram abertas ('home' | 'geral'). */
 function renderAprendizado() {
-    renderDiaria(); /* o card da Lição do Dia mora na home de Aprendizado. */
-    if ($('aprendizadoXpTotal')) $('aprendizadoXpTotal').textContent = `${aprendizadoState.xp} XP`;
-    atualizarResumoCursos();
+    atualizarResumoCursos(); /* v52: sem Lição do Dia e sem XP de aprendizado nesta tela. */
 }
 function escaparHtml(texto) {
     return String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+/* v52 — HISTÓRICO DA LIÇÃO DO DIA (só leitura, sem escrita)
+   A Lição do Dia saiu do jogo. O registro antigo (localStorage
+   da lição do dia) NÃO é apagado: as datas de lições concluídas
+   e resgatadas continuam legíveis aqui, como histórico. O XP de
+   aprendizado antigo (chave local do XP /
+   user_metadata.nexus_aprendizado) também não é apagado, mas
+   deixa de ser exibido — não há mais total de XP de aprendizado
+   no jogo. */
+function lerHistoricoDiaria() {
+    const vazio = { concluidas: [], resgatadas: [] };
+    try {
+        const bruto = JSON.parse(localStorage.getItem('snakeNexusDiaria') || 'null');
+        if (!bruto || typeof bruto !== 'object') return vazio;
+        const datas = lista => (Array.isArray(lista) ? [...new Set(lista.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : []);
+        return { concluidas: datas(bruto.concluidas), resgatadas: datas(bruto.resgatadas) };
+    } catch (erro) { return vazio; }
 }
 function renderProgressoEstudos() {
     const resumo = $('progressoResumo');
     const conteudo = $('progressoConteudo');
     if (!conteudo) return;
-    const concluidasDiaria = (diariaState.concluidas || []).length;
-    const resgatadasDiaria = (diariaState.resgatadas || []).length;
     const curso = cursoSelecionado();
     const licoesAntigas = cursoSnakeConcluidasCount();
-    const avaliacoesLicao = (ajudaState.avaliacoes || []).filter(a => a.tipo === 'licao');
-    if (resumo) resumo.innerHTML = `<b>${aprendizadoState.xp} XP DE APRENDIZADO</b><span>${concluidasDiaria} lição(ões) do dia concluída(s) · ${resgatadasDiaria} resgatada(s) · sequência de estudos: ${streakDiaria()} dia(s)</span>`;
-    const linhasDiaria = (diariaState.concluidas || []).slice(-7).reverse().map(d => {
-        const resgatada = (diariaState.resgatadas || []).includes(d);
-        return `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Lição do dia — ${escaparHtml(d)}</b><p>${resgatada ? 'Concluída e resgatada (+30 XP de aprendizado).' : 'Concluída · resgate disponível na área de Aprendizado.'}</p></div></li>`;
-    }).join('') || `<li class="nexus-revisao-vazio">Nenhuma lição do dia concluída ainda.</li>`;
+    const historicoDiaria = lerHistoricoDiaria();
+    if (resumo) resumo.innerHTML = `<b>${curso ? escaparHtml(curso.titulo) : 'NENHUM CURSO SELECIONADO'}</b><span>${licoesAntigas} lição(ões) do antigo Curso Snake concluída(s) · ${historicoDiaria.concluidas.length} lição(ões) do dia concluída(s) até a v51</span>`;
+    const linhasDiaria = historicoDiaria.concluidas.slice(-7).reverse().map(d => {
+        const resgatada = historicoDiaria.resgatadas.includes(d);
+        return `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Lição do dia (até a v51) — ${escaparHtml(d)}</b><p>${resgatada ? 'Concluída e resgatada.' : 'Concluída.'} A Lição do Dia saiu do jogo na v52: o conteúdo de aprendizado agora mora no “Meus Cursos”.</p></div></li>`;
+    }).join('') || `<li class="nexus-revisao-vazio">Nenhuma lição do dia concluída antes da v52.</li>`;
     const linhasCurso = licoesAntigas
         ? Object.entries(cursoSnakeState.concluidas || {}).sort().map(([id, c]) =>
             `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Curso Snake (antigo, antes da v51) — ${escaparHtml(id)}</b><p>Concluída em ${escaparHtml((c.data || '').slice(0, 10))} · quiz ${c.acertos}/${c.total}${c.bonus ? ' · bônus de quiz 100%' : ''}. O conteúdo agora vive no “Meus Cursos”.</p></div></li>`).join('')
         : `<li class="nexus-revisao-vazio">Nenhuma lição do antigo Curso Snake concluída — o conteúdo agora vive no “Meus Cursos”.</li>`;
-    const linhasAvaliacoes = avaliacoesLicao.length ? avaliacoesLicao.map((a, i) => {
-        const fb = feedbackRegistrado('licao', a.ref);
-        return `<li class="nexus-revisao-item is-info"><span class="nexus-revisao-marca">★</span><div><b>Avaliação de lição: ${escaparHtml(a.titulo || a.ref)}</b><p>Você avaliou como “${escaparHtml(AJUDA_AVALIACAO_NIVEIS[a.nivel] || a.nivel)}”${a.data ? ` em ${escaparHtml(a.data.slice(0, 10))}` : ''}.${fb ? ` Feedback: “${escaparHtml(fb.texto)}”.` : ''}</p><button type="button" class="nexus-avaliacao-revisao" data-ver-avaliacao-licao="${i}">📋 VER REVISÃO</button></div></li>`;
-    }).join('') : `<li class="nexus-revisao-vazio">Nenhuma avaliação de lição registrada.</li>`;
     conteudo.innerHTML = `
-        <h3 class="nexus-comunidade-subtitulo">LIÇÃO DO DIA (ÚLTIMAS 7)</h3>
-        <ul class="nexus-revisao-lista">${linhasDiaria}</ul>
         <h3 class="nexus-comunidade-subtitulo">CURSO SELECIONADO</h3>
-        <ul class="nexus-revisao-lista"><li class="nexus-revisao-item is-info"><span class="nexus-revisao-marca">•</span><div><b>${curso ? escaparHtml(curso.titulo) : 'Nenhum curso selecionado'}</b><p>${curso ? 'Abre em outra aba, no site do curso. O progresso lá é do próprio site e não é sincronizado de volta para o NEXUS.' : 'Escolha um curso na tela de Cursos, na área de Aprendizado.'}</p></div></li></ul>
+        <ul class="nexus-revisao-lista"><li class="nexus-revisao-item is-info"><span class="nexus-revisao-marca">•</span><div><b>${curso ? escaparHtml(curso.titulo) : 'Nenhum curso selecionado'}</b><p>${curso ? 'Abre em outra aba, no site do curso. O progresso feito lá fica no próprio site e não volta para o NEXUS: cada lado fica com o seu progresso, sem sincronia.' : 'Escolha um curso na tela de Cursos, na área de Aprendizado.'}</p></div></li></ul>
         <h3 class="nexus-comunidade-subtitulo">CURSO SNAKE ANTIGO (ANTES DA v51)</h3>
         <ul class="nexus-revisao-lista">${linhasCurso}</ul>
-        <h3 class="nexus-comunidade-subtitulo">AVALIAÇÕES DE LIÇÃO</h3>
-        <ul class="nexus-revisao-lista">${linhasAvaliacoes}</ul>`;
-    conteudo.querySelectorAll('[data-ver-avaliacao-licao]').forEach(btn => btn.addEventListener('click', () => {
-        const a = avaliacoesLicao[Number(btn.dataset.verAvaliacaoLicao)];
-        if (!a) return;
-        const fb = feedbackRegistrado('licao', a.ref);
-        const itens = [{ texto: `Avaliação da lição: ${a.titulo || a.ref}`, correto: true, detalhe: `Você avaliou como “${AJUDA_AVALIACAO_NIVEIS[a.nivel] || a.nivel}”.` }];
-        if (fb) itens.push({ texto: 'Seu feedback', correto: null, detalhe: escaparHtml(fb.texto) });
-        abrirRevisaoResultado({
-            titulo: 'Revisão — avaliação de lição',
-            subtitulo: 'Avaliação registrada na área de Aprendizado, com o mesmo componente de revisão do Jogo.',
-            itens, origem: 'aprendizado'
-        });
-    }));
+        <h3 class="nexus-comunidade-subtitulo">LIÇÃO DO DIA — HISTÓRICO (ATÉ A v51)</h3>
+        <ul class="nexus-revisao-lista">${linhasDiaria}</ul>
+        <p class="nexus-curso-nota">Cada lado fica com o seu progresso: o que você faz no site do curso fica no próprio site e não volta para o NEXUS; o que você faz no jogo fica no jogo. Não há sincronia entre os dois.</p>`;
 }
 function voltarDaComunidade() {
     showScreen(comunidadeOrigem === 'aprendizado' ? 'aprendizadoPage' : 'areaGeralPage');
@@ -4321,7 +4034,6 @@ function showScreen(id) {
         if (nexusLogoRaf !== null) cancelAnimationFrame(nexusLogoRaf);
         nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
         atualizarStatusJogador();
-        sincronizarDataServidor(); /* Etapa 3: revalida a data do dia (cache de 10 min). */
     } else if (id === 'missionPage') {
         renderMissoes();
     } else if (id === 'achievementsPage') {
@@ -4390,7 +4102,6 @@ function atualizarStatusJogador() {
     atualizarResumoMissoes();
     atualizarResumoConquistas();
     atualizarResumoCursos();
-    renderDiaria(); /* Etapa 3: lição do dia (Central de Comando e Perfil). */
 }
 
 function startRound() {
@@ -4495,7 +4206,6 @@ function end() {
             registrarMetricaMissao('runs', (missionState.runs || 0) + 1);
             registrarMetricaMissao('best', Math.max(missionState.best || 0, score));
             registrarEstatisticaPartida();
-            registrarProgressoDiariaPartida(); /* Etapa 3: progresso da lição do dia. */
         }
     }
 
@@ -4807,7 +4517,6 @@ function venceuNivelHistoria() {
         localStorage.snakeXP = totalXP;
         atualizarConquistasSeVisivel();
         verificarNovasConquistas(true);
-        registrarProgressoDiariaHistoria(); /* Etapa 3: fase da História conta na lição do dia. */
     }
     vibrar([40, 30, 40, 30, 80]);
     mostrarResultadoHistoria(true, nivel, recompensaMoedas);
@@ -5421,9 +5130,6 @@ function renderSkins() {
     });
 }
 $('openSkins').onclick = () => { renderSkins(); showScreen('menuSkins'); };
-const btnDiariaResgatar = $('diariaResgatar');
-if (btnDiariaResgatar) btnDiariaResgatar.onclick = resgatarDiaria; /* Etapa 3: resgate da lição do dia. */
-
 const nexusEnter = $('nexusEnter');
 if (nexusEnter) nexusEnter.onclick = () => {
     const intro = $('nexusIntro');
@@ -5442,10 +5148,8 @@ reset();
 draw();
 recuperarRecompensaMissaoPendente();
 recuperarRecompensaConquistaPendente();
-recuperarRecompensaDiariaPendente(); /* Etapa 3: lição do dia. */
 registrarAcesso();
 atualizarStatusJogador();
-sincronizarDataServidor(); /* Etapa 3: valida a data do dia com o servidor. */
 if (!$('nexusIntro') && !$('home').classList.contains('hide')) nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
 renderTemas();
 renderDificuldades();

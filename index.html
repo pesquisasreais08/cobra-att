@@ -10,7 +10,7 @@
     <title>NEXUS — Snake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=51">
+    <link rel="stylesheet" href="style.css?v=52">
 </head>
 <body>
     <section id="nexusIntro" aria-label="Entrada NEXUS">
@@ -86,7 +86,7 @@
 
                 <nav class="nexus-area-nav" aria-label="Áreas do NEXUS">
                     <button type="button" class="is-ativo" aria-current="page">🎮 JOGO <span>CENTRAL DE COMANDO · VOCÊ ESTÁ AQUI</span></button>
-                    <button id="openAprendizado" type="button">📚 APRENDIZADO <span>LIÇÃO DO DIA · CURSOS · PROGRESSO</span></button>
+                    <button id="openAprendizado" type="button">📚 APRENDIZADO <span>CURSOS · RECOMENDAÇÕES · PROGRESSO</span></button>
                     <button id="openAreaGeral" type="button">⚙ ÁREA GERAL <span>CONTA · NOTAS · COMUNIDADE</span></button>
                 </nav>
 
@@ -156,8 +156,8 @@
         </section>
 
         <section id="coursesPage" class="screen hide nexus-page">
-            <button class="nexus-page-back" data-aprendizado>← APRENDIZADO</button><span class="nexus-overline">APRENDA JOGANDO</span><h2>SELEÇÃO DE <em>CURSOS</em></h2><p class="nexus-page-intro">Escolha um curso para acompanhar no NEXUS. A escolha fica salva neste dispositivo e na sua conta. O conteúdo de aprendizado mora no “Meus Cursos” (diegocapacapa/cursos): o cartão “Curso Snake” abaixo só seleciona e abre esse curso em outra aba. Só aparecem aqui cursos que já existem de verdade — nada de curso inventado para preencher a lista.</p>
-            <div class="nexus-mission-summary"><b id="coursesSummary">2 cursos disponíveis</b><span>O curso selecionado fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
+            <button class="nexus-page-back" data-aprendizado>← APRENDIZADO</button><span class="nexus-overline">APRENDA JOGANDO</span><h2>SELEÇÃO DE <em>CURSOS</em></h2><p class="nexus-page-intro">Há um só curso aqui: “Meus Cursos”. A escolha fica salva neste dispositivo e na sua conta. O conteúdo de aprendizado mora no “Meus Cursos” (diegocapacapa/cursos), fora do jogo: o cartão abaixo só seleciona e abre o curso em outra aba. Só aparecem aqui cursos que já existem de verdade — nada de curso inventado para preencher a lista.</p>
+            <div class="nexus-mission-summary"><b id="coursesSummary">1 curso disponível</b><span>O curso selecionado fica salvo neste dispositivo e sincroniza nos metadados da conta conectada quando disponível.</span></div>
             <div id="coursesList" class="nexus-mission-grid"></div>
             <p class="nexus-curso-nota">“Meus Cursos” abre em outra aba, no site do curso. O progresso dentro dele é do próprio site e não é copiado para o NEXUS. O progresso antigo das lições do Curso Snake (antes da v51) continua visível no Progresso dos Estudos.</p>
             <button id="coursesGoRecommendations" type="button">🔗 VER RECOMENDAÇÕES EXTERNAS ↗</button>
@@ -165,7 +165,7 @@
 
         <section id="recomendacoesPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-aprendizado>← APRENDIZADO</button><span class="nexus-overline">APRENDA FORA DO JOGO</span><h2>RECOMENDAÇÕES <em>EXTERNAS</em></h2><p class="nexus-page-intro">Cursos e canais de fora do NEXUS para aprofundar o que você vê no jogo, organizados por tema. Os links abrem em outra aba, no site de cada plataforma. O progresso neles é do próprio site e não é copiado para o NEXUS. Só entram aqui links verificados — nenhum curso ou vídeo inventado.</p>
-            <div class="nexus-mission-summary"><b id="recommendationsSummary">9 recomendações verificadas</b><span>Udemy e YouTube · sem Spotify: nada de música ou podcast foi prometido aqui.</span></div>
+            <div class="nexus-mission-summary"><b id="recommendationsSummary">8 recomendações verificadas</b><span>Udemy e YouTube · sem Spotify: nada de música ou podcast foi prometido aqui.</span></div>
             <div id="recommendationsFilters" class="nexus-reco-filtros" role="group" aria-label="Filtrar recomendações por tema"></div>
             <div id="recommendationsList" class="nexus-mission-grid"></div>
             <p class="nexus-curso-nota">Udemy tem cursos pagos (com promoções frequentes) e o YouTube é gratuito. Antes de pagar, confira o preço e o conteúdo na página do curso — os preços mudam com o tempo.</p>
@@ -212,25 +212,8 @@
 
         <section id="aprendizadoPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-home>← CENTRAL DE COMANDO</button><span class="nexus-overline">ÁREA DE APRENDIZADO</span><h2>ÁREA DE <em>APRENDIZADO</em></h2>
-            <p class="nexus-page-intro">Lição do dia, cursos, recomendações e progresso dos estudos — o conteúdo de aprendizado do NEXUS mora aqui. O jogo em si continua na Central de Comando.</p>
-            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>XP DE APRENDIZADO</small><b id="aprendizadoXpTotal">0 XP</b></article><article><small>SEQUÊNCIA · LIÇÃO DO DIA</small><b id="profileStreakDiaria">🔥 0 dias</b></article><article><small>LIÇÃO DE HOJE</small><b id="profileLicaoHoje">Pendente</b></article><article><small>CURSO SELECIONADO</small><b id="homeCursoSelecionado">NENHUM SELECIONADO</b></article></div></div>
-                <article class="nexus-diaria-card" id="diariaCard" aria-label="Lição do dia">
-                    <div class="nexus-diaria-topo">
-                        <span class="nexus-card-index">04 / ROTINA DIÁRIA</span>
-                        <span class="nexus-diaria-streak" id="diariaStreak">🔥 0 DIAS SEGUIDOS</span>
-                    </div>
-                    <span class="nexus-card-icon" aria-hidden="true" id="diariaIcone">🎯</span>
-                    <h2>LIÇÃO DO DIA</h2>
-                    <h3 id="diariaTitulo">—</h3>
-                    <p id="diariaDescricao">—</p>
-                    <div class="nexus-mission-track"><i id="diariaBarra" style="width:0%"></i></div>
-                    <div class="nexus-mission-foot"><span id="diariaProgressoTexto">0 / 0</span><b>+30 XP DE APRENDIZADO</b></div>
-                    <div class="nexus-diaria-rodape">
-                        <span class="nexus-diaria-status" id="diariaStatus">EM ANDAMENTO</span>
-                        <span class="nexus-diaria-fonte" id="diariaFonte">📅 Data local · sem validação do servidor</span>
-                    </div>
-                    <button id="diariaResgatar" type="button" class="nexus-card-action" disabled>CONCLUA A LIÇÃO PARA RESGATAR</button>
-                </article>
+            <p class="nexus-page-intro">Cursos, recomendações e progresso dos estudos — o NEXUS só aponta para o conteúdo de aprendizado, que mora no “Meus Cursos”, fora do jogo. O jogo em si continua na Central de Comando.</p>
+            <div class="nexus-profile-card"><div class="nexus-profile-stats"><article><small>CURSO SELECIONADO</small><b id="homeCursoSelecionado">NENHUM SELECIONADO</b></article></div></div>
             <div class="nexus-command-grid" aria-label="Acessos de aprendizado">
                 <article class="nexus-command-card nexus-card-notes">
                     <span class="nexus-card-index">01 / CURSOS</span>
@@ -250,14 +233,14 @@
                     <span class="nexus-card-index">03 / HISTÓRICO</span>
                     <span class="nexus-card-icon" aria-hidden="true">📈</span>
                     <h2>PROGRESSO DOS ESTUDOS</h2>
-                    <p>Lição do dia, cursos e avaliações de lição.</p>
+                    <p>Cursos, recomendações e o histórico dos estudos.</p>
                     <button id="openProgressoEstudos" class="nexus-card-action">ABRIR PROGRESSO <span>↗</span></button>
                 </article>
             </div>
             <nav class="nexus-quick-nav" aria-label="Mais da área de aprendizado">
                 <button id="openCommunityAprendizado">💬 COMUNIDADE · APRENDIZADO <span>PERGUNTAS E DÚVIDAS</span></button>
             </nav>
-            <p class="nexus-curso-nota">O progresso nos cursos externos é do próprio site e não é copiado para o NEXUS. A avaliação de lição (o que você achou de uma lição) fica no Progresso dos Estudos; a avaliação de fase e de missão continua no Jogo.</p>
+            <p class="nexus-curso-nota">O progresso nos cursos externos é do próprio site e não volta para o NEXUS: cada lado fica com o seu progresso, sem sincronia. A avaliação de fase e de missão continua no Jogo.</p>
         </section>
 
         <section id="areaGeralPage" class="screen hide nexus-page">
@@ -291,7 +274,7 @@
 
         <section id="contaPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-area-geral>← ÁREA GERAL</button><span class="nexus-overline">ÁREA GERAL · CONTA</span><h2>CONTA E <em>LOGIN</em></h2>
-            <p class="nexus-page-intro">Vincule uma conta para sincronizar seu progresso (nível, XP do jogo, moedas, missões, conquistas, lição do dia e XP de aprendizado) nos dados da conta.</p>
+            <p class="nexus-page-intro">Vincule uma conta para sincronizar seu progresso (nível, XP do jogo, moedas, missões e conquistas) nos dados da conta.</p>
             <div class="nexus-profile-card">
                 <div id="authLoggedOut" class="authBox"><button id="openLogin" class="btnLogin">↗ VINCULAR CONTA</button></div><div id="authLoggedIn" class="authBox hide"><span id="authAvatar" class="authAvatar"></span><span id="authNomeUsuario" class="authNomeUsuario"></span><button id="btnLogout" class="btnLogout">SAIR</button></div>
                 <p class="nexus-curso-nota">O login não muda seu nickname no jogo nem apaga o progresso deste dispositivo.</p>
@@ -303,7 +286,7 @@
             <p class="nexus-page-intro">Histórico de aprendizagem — só leitura do que já está salvo. Nada de novo é coletado aqui.</p>
             <div id="progressoResumo" class="nexus-mission-summary"></div>
             <div id="progressoConteudo"></div>
-            <p class="nexus-curso-nota">O progresso das lições feitas no site externo “Meus Cursos” fica no próprio site e ainda não é sincronizado de volta para o NEXUS. As avaliações de lição abaixo são as que você já registrou; a avaliação de fase e de missão continua no Jogo.</p>
+            <p class="nexus-curso-nota">O progresso feito no site do curso fica no próprio site e não volta para o NEXUS — cada lado fica com o seu progresso, sem sincronia entre os dois. A avaliação de fase e de missão continua no Jogo.</p>
         </section>
 
         <section id="themesPage" class="screen hide nexus-page">
@@ -326,6 +309,11 @@
             <h2>NOTAS DE <em>ATUALIZAÇÃO</em></h2>
             <p class="notasSub">Tudo que mudou no jogo, do mais recente pro mais antigo</p>
             <div class="notaItem novo"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
+                <span class="notaTag">v52</span>
+                <b>✂️ Separação do curso: Lição do Dia e XP de aprendizado saem do jogo</b>
+                <p>Todo o conteúdo de aprendizado agora mora no “Meus Cursos” (diegocapacapa/cursos), fora do jogo. A Lição do Dia e o XP de aprendizado saíram do NEXUS — o card da lição, o resgate diário e a validação de data foram removidos — e os dois cartões de curso viraram um só (“Meus Cursos”); o link duplicado nas Recomendações também saiu. O que você já tinha feito não foi apagado: o histórico da Lição do Dia (até a v51) e das lições do antigo Curso Snake continua visível no Progresso dos Estudos. E fica a regra: cada lado fica com o seu progresso — o que você faz no site do curso fica no próprio site e não volta para o NEXUS. Conquistas, missões, skins, temas, fases e ranking continuam iguais.</p>
+            </div>
+            <div class="notaItem novo"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
                 <span class="notaTag">v51</span>
                 <b>🗂️ Reorganização em 3 áreas (JOGO / APRENDIZADO / ÁREA GERAL)</b>
                 <p>O NEXUS agora tem três áreas: a Central de Comando continua sendo o Jogo; a Lição do Dia, os cursos, as recomendações e o novo Progresso dos Estudos moram na área de Aprendizado; conta, notas e comunidade ficam na Área Geral. O Curso Snake deixou de rodar dentro do jogo: o conteúdo de aprendizado agora vive no “Meus Cursos” (diegocapacapa/cursos) e o cartão do Curso Snake só seleciona e abre esse curso em outra aba. A recompensa da Lição do Dia virou XP de aprendizado, separado do XP do jogo, e o progresso antigo das lições do Curso Snake continua visível no Progresso dos Estudos. Nada foi apagado: conquistas, missões, skins, temas e fases continuam iguais.</p>
@@ -333,7 +321,7 @@
             <div class="notaItem novo"><span class="notaArea notaArea--aprendizado">APRENDIZADO</span>
                 <span class="notaTag">v50</span>
                 <b>🐍 Curso Snake (Etapa 7)</b>
-                <p>O curso do próprio NEXUS chegou: 8 lições dentro do jogo ensinando programação com o código do Snake (variáveis, condicionais, laços, listas, funções, colisão e o projeto final), com exemplo de código e botão “Executar”, quiz de 2 perguntas por lição, 3 minigames e desafio prático. Cada lição concluída dá +20 XP e +20 🪙 (+10 XP extra com quiz 100%), e indica o capítulo do “Meus Cursos” para aprofundar. O progresso fica salvo no dispositivo e na conta.</p>
+                <p>O curso do próprio NEXUS chegou: 8 lições ensinando programação com o código do Snake (variáveis, condicionais, laços, listas, funções, colisão e o projeto final), com exemplo de código e botão “Executar”, quiz de 2 perguntas por lição, 3 minigames e desafio prático. Cada lição concluída dá +20 XP e +20 🪙 (+10 XP extra com quiz 100%), e indica o capítulo do “Meus Cursos” para aprofundar. O progresso fica salvo no dispositivo e na conta. [Correção: as 8 lições foram removidas do jogo na v51 — o conteúdo passou a viver no “Meus Cursos” — e a Lição do Dia saiu do jogo na v52.]</p>
             </div>
             <div class="notaItem novo"><span class="notaArea notaArea--aprendizado">APRENDIZADO</span>
                 <span class="notaTag">v49</span>
@@ -637,6 +625,6 @@
     <div id="authBadgeRodape" class="authBadgeRodape hide"></div>
     <div id="nexusAchievementToast" class="hide" role="status" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=51"></script>
+    <script src="script.js?v=52"></script>
 </body>
 </html>

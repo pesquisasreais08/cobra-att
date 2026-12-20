@@ -200,6 +200,10 @@ As novidades de cada versão ficam registradas dentro do próprio jogo, no botã
 
 Criado por [**Diego Alves**](https://github.com/DiegoAlvesDs) — de um primeiro Snake em Python a um universo web em constante evolução.
 
+## ✂️ v52 — Separação do curso: Lição do Dia e XP de aprendizado saem do jogo
+
+Todo o conteúdo de aprendizado agora mora no [Meus Cursos](https://diegocapacapa.github.io/cursos/), fora do jogo. A **Lição do Dia** e o **XP de aprendizado** saíram do NEXUS, e os dois cartões de curso viraram um só (**“Meus Cursos”**). O que já tinha sido feito não foi apagado: o histórico da Lição do Dia (até a v51) e das lições do antigo Curso Snake continua visível no **Progresso dos Estudos**. E fica a regra: cada lado fica com o seu progresso — o que você faz no site do curso fica no próprio site e não volta para o NEXUS. Conquistas, missões, skins, temas, fases e ranking continuam iguais.
+
 ## 🗂️ v51 — Reorganização em 3 áreas (JOGO / APRENDIZADO / ÁREA GERAL)
 
 O NEXUS agora tem três áreas: a **Central de Comando** continua sendo o Jogo; a **Lição do Dia**, os cursos, as recomendações e o novo **Progresso dos Estudos** moram na área de **Aprendizado**; conta, notas e comunidade ficam na **Área Geral**. O conteúdo de aprendizado vive no [Meus Cursos](https://diegocapacapa.github.io/cursos/) — o cartão “Curso Snake” só seleciona e abre o curso em outra aba. A recompensa da Lição do Dia virou **XP de aprendizado**, separado do XP do jogo. Nada foi apagado: conquistas, missões, skins, temas e fases continuam iguais.
