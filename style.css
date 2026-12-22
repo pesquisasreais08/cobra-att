@@ -1,7 +1,5 @@
-/* NEXUS · v52 (20/12/2026) — separação do curso: Lição do Dia e XP de
-   aprendizado fora do jogo. As regras .nexus-diaria-* abaixo ficaram sem
-   uso (o card da Lição do Dia foi removido do HTML) e foram mantidas
-   para não quebrar nada caso o card volte no futuro. */
+/* NEXUS · v53 (22/12/2026) — o sistema de ensino foi removido do jogo:
+   telas, estilos e regras exclusivas dele saíram daqui. */
 /* =========================================================
    BASE / RESET
 ========================================================= */
@@ -1663,20 +1661,6 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 .nexus-mission-card h3{margin:22px 0 5px;color:#eaf8ff;font-size:15px}.nexus-mission-card p{min-height:36px;margin:0 0 15px;color:#91a4ba;font-size:11px;line-height:1.5}
 .nexus-mission-track{height:6px;overflow:hidden;border-radius:99px;background:#152338}.nexus-mission-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#27bce7,#8bf4dc);transition:width .35s ease}
 .nexus-mission-foot{display:flex;justify-content:space-between;margin:8px 0 12px;color:#9ab0c6;font-size:10px}.nexus-mission-foot b{color:#86e9d7}.nexus-mission-card>button{margin-top:auto;padding:9px;font-size:8px;letter-spacing:.7px}.nexus-mission-card>button:disabled{cursor:default;opacity:.55}
-/* Etapa 3: Lição do dia — cartão de largura total na Central de Comando. */
-.nexus-diaria-card{position:relative;margin-top:14px;padding:19px;border:1px solid rgba(104,164,204,.16);border-radius:16px;background:linear-gradient(145deg,rgba(13,27,47,.94),rgba(6,12,25,.96));box-shadow:0 14px 32px -28px #31c9f2}
-.nexus-diaria-card.is-complete{border-color:rgba(61,231,190,.45)}
-.nexus-diaria-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.nexus-diaria-streak{color:#ffb347;font-size:10px;font-weight:700;letter-spacing:.8px;white-space:nowrap}
-.nexus-diaria-card h2{margin:22px 0 2px;color:#eff7ff;font-size:16px;letter-spacing:1.4px}
-.nexus-diaria-card h3{margin:0 0 5px;color:#8bf4dc;font-size:13px;letter-spacing:.4px}
-.nexus-diaria-card p{margin:0 0 14px;color:#9aabc0;font-size:12px;line-height:1.5}
-.nexus-diaria-card .nexus-card-icon{top:54px;right:19px}
-.nexus-diaria-rodape{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}
-.nexus-diaria-status{color:#86e9d7;font-size:9px;font-weight:700;letter-spacing:.8px}
-.nexus-diaria-fonte{color:#829ab4;font-size:9px;letter-spacing:.3px;text-align:right}
-.nexus-diaria-card .nexus-card-action:disabled{cursor:default;opacity:.55}
-@media(max-width:720px){.nexus-diaria-card{padding:15px}.nexus-diaria-card .nexus-card-icon{top:48px}}
 /* CONQUISTAS (Etapa 1): reutiliza o visual das missões; só o ícone e o selo mudam. */
 .nexus-achievement-icon{font-size:22px;line-height:1}
 .nexus-mission-card.is-achievement-complete{border-color:rgba(255,196,0,.45)}
@@ -1686,66 +1670,7 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 #nexusAchievementToast:not(.hide){animation:toastPop .25s ease}
 #nexusAchievementToast b{color:#ffe9a8;font-size:12px;letter-spacing:.6px}
 #nexusAchievementToast span{color:#d8ecff;font-size:11px}
-/* Etapa 4: Seleção de cursos — reutiliza .nexus-mission-card; só o selo, as tags e o link mudam. */
-.nexus-mission-card.is-curso-selected{border-color:rgba(61,231,190,.5)}
-.nexus-mission-card.is-curso-selected h3{color:#c9ffe9}
-.nexus-curso-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.nexus-curso-tag{padding:4px 8px;border:1px solid rgba(104,164,204,.25);border-radius:99px;background:rgba(255,255,255,.03);color:#9cdef1;font-size:9px;letter-spacing:.5px}
-.nexus-curso-abrir{display:block;margin:0 0 9px;padding:9px;text-align:center;border-radius:8px;border:1px solid rgba(93,195,239,.25);background:rgba(12,34,55,.6);color:#d9efff;font-size:8px;letter-spacing:.7px;text-decoration:none}
-.nexus-curso-abrir:hover{border-color:rgba(82,218,241,.5)}
-.nexus-curso-abrir--off{opacity:.5;cursor:default}
-/* Etapa 6: Recomendações externas — filtros por tema; os cards reutilizam .nexus-mission-card e .nexus-curso-abrir. */
-.nexus-reco-filtros{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
-.nexus-reco-filtro{padding:9px 13px;font-size:9px;letter-spacing:.6px}
-.nexus-reco-filtro.is-ativo{border-color:#55dcec;background:linear-gradient(110deg,rgba(13,112,142,.65),rgba(35,67,112,.75));color:#eaffff}
-.nexus-curso-nota{margin:18px 0 0;color:#829ab4;font-size:11px;line-height:1.6}
-/* Etapa 7: Curso Snake — lição, código executável, quiz e minigames; reutiliza .nexus-mission-card, .nexus-curso-tag, .nexus-curso-abrir, .nexus-avaliacao e .nexus-revisao. */
-.nexus-curso-abrir--btn{width:100%;cursor:pointer;font:inherit}
-.nexus-curso-snake-texto p{color:#c3d5e8;font-size:12px;line-height:1.7;margin:0 0 12px}
-.nexus-curso-snake-codigo{margin:18px 0;padding:14px;border:1px solid rgba(93,195,239,.22);border-radius:10px;background:rgba(8,20,36,.55)}
-.nexus-curso-snake-codigo pre{margin:10px 0;overflow-x:auto}
-.nexus-curso-snake-codigo pre code{color:#9cdef1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.6;white-space:pre}
-.nexus-curso-snake-executar{padding:9px 14px;border:1px solid rgba(82,218,241,.45);border-radius:8px;background:rgba(12,34,55,.7);color:#d9efff;font-size:9px;letter-spacing:.7px;cursor:pointer}
-.nexus-curso-snake-executar:hover{border-color:#55dcec}
-.nexus-curso-snake-saida{margin:12px 0 0;padding:10px;border:1px solid rgba(120,220,150,.3);border-radius:8px;background:rgba(10,35,22,.5)}
-.nexus-curso-snake-saida code{color:#a9e8bd}
-.nexus-curso-snake-minigame{margin:18px 0;padding:14px;border:1px solid rgba(255,214,102,.28);border-radius:10px;background:rgba(40,30,8,.35)}
-.nexus-curso-snake-minigame p{color:#c3d5e8;font-size:12px;line-height:1.6}
-.nexus-curso-snake-grade{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(5,44px);gap:3px;justify-content:center;margin:14px auto}
-.nexus-curso-snake-grade span{display:flex;align-items:center;justify-content:center;border:1px solid rgba(104,164,204,.18);border-radius:6px;background:rgba(255,255,255,.02);font-size:20px}
-.nexus-curso-snake-grade .is-cabeca{background:rgba(82,218,241,.18);border-color:rgba(82,218,241,.5)}
-.nexus-curso-snake-grade .is-maca{background:rgba(255,90,90,.15);border-color:rgba(255,120,120,.45)}
-.nexus-curso-snake-grade .is-corpo{background:rgba(120,220,150,.12);border-color:rgba(120,220,150,.35)}
-.nexus-curso-snake-direcoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.nexus-curso-snake-direcao{padding:10px 14px;border:1px solid rgba(93,195,239,.3);border-radius:8px;background:rgba(12,34,55,.7);color:#d9efff;font-size:10px;letter-spacing:.5px;cursor:pointer}
-.nexus-curso-snake-direcao:hover:not(:disabled){border-color:#55dcec}
-.nexus-curso-snake-direcao:disabled{opacity:.55;cursor:default}
-.nexus-curso-snake-quiz{margin:18px 0}
-.nexus-curso-snake-pergunta{margin:0 0 16px;padding:14px;border:1px solid rgba(93,195,239,.18);border-radius:10px;background:rgba(255,255,255,.02)}
-.nexus-curso-snake-pergunta>p{color:#d9efff;font-size:12px;line-height:1.6;margin:6px 0 10px}
-.nexus-curso-snake-pergunta>b{color:#9cdef1;font-size:9px;letter-spacing:.8px}
-.nexus-curso-snake-opcoes{display:flex;flex-direction:column;gap:8px}
-.nexus-curso-snake-opcao{padding:11px 12px;border:1px solid rgba(104,164,204,.3);border-radius:8px;background:rgba(12,34,55,.6);color:#d9efff;font-size:12px;line-height:1.5;text-align:left;cursor:pointer}
-.nexus-curso-snake-opcao:hover:not(:disabled){border-color:#55dcec}
-.nexus-curso-snake-opcao:disabled{cursor:default}
-.nexus-curso-snake-opcao.is-certa{border-color:rgba(120,220,150,.7);background:rgba(20,60,35,.55);color:#c9f5d6}
-.nexus-curso-snake-opcao.is-errada{border-color:rgba(255,120,120,.6);background:rgba(60,20,20,.5);color:#ffd2d2}
-.nexus-curso-snake-opcao code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
-.nexus-curso-snake-feedback{margin:10px 0 0;font-size:12px;line-height:1.6;color:#ffd9a8}
-.nexus-curso-snake-feedback.is-certo{color:#a9e8bd}
-.nexus-curso-snake-dica{margin:6px 0 0;color:#9cdef1;font-size:11px;line-height:1.6}
-.nexus-curso-snake-desafio,.nexus-curso-snake-aprofundar{margin:18px 0;padding:14px;border:1px solid rgba(93,195,239,.18);border-radius:10px;background:rgba(255,255,255,.02)}
-.nexus-curso-snake-desafio p{color:#c3d5e8;font-size:12px;line-height:1.6}
-.nexus-curso-snake-aprofundar ul{margin:8px 0 12px;padding-left:18px;color:#c3d5e8;font-size:12px;line-height:1.8}
-.nexus-curso-snake-passos{display:flex;flex-direction:column;gap:8px}
-.nexus-curso-snake-passo{padding:11px 12px;border:1px solid rgba(255,214,102,.35);border-radius:8px;background:rgba(12,34,55,.6);color:#d9efff;font-size:12px;text-align:left;cursor:pointer}
-.nexus-curso-snake-passo:hover:not(:disabled){border-color:#ffd666}
-.nexus-curso-snake-passo:disabled{cursor:default}
-.nexus-curso-snake-passo.is-escolhido{border-color:rgba(120,220,150,.7);background:rgba(20,60,35,.55);color:#c9f5d6}
-.nexus-curso-snake-passo b{color:#a9e8bd}
-.nexus-curso-snake-concluir{margin:20px 0 8px}
-.nexus-curso-snake-concluir .nexus-confirm{width:100%}
-@media (max-width:560px){.nexus-curso-snake-grade{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(5,40px)}}
+.nexus-nota{margin:18px 0 0;color:#829ab4;font-size:11px;line-height:1.6}
 .nexus-selection-preview{display:flex;align-items:center;gap:20px;min-height:120px;margin:16px 0;padding:17px}
 .nexus-theme-board{display:grid;grid-template-columns:repeat(3,19px);grid-template-rows:repeat(3,19px);gap:2px;padding:9px;border:1px solid color-mix(in srgb,var(--preview-accent),transparent 45%);border-radius:9px;background:var(--preview-bg);box-shadow:0 0 25px color-mix(in srgb,var(--preview-accent),transparent 85%)}
 .nexus-theme-board i{background:var(--preview-cell);border-radius:3px}.nexus-theme-board i:nth-child(2){opacity:.58}.nexus-theme-board b{grid-column:3;grid-row:2;width:13px;height:13px;margin:3px;border-radius:50%;background:var(--preview-accent);box-shadow:0 0 12px var(--preview-accent)}
@@ -2038,10 +1963,101 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
    REORGANIZAÇÃO v51 — 3 áreas + tags das notas
 ========================================================= */
 .notaArea{float:right;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.6px;padding:2px 8px;border-radius:999px;border:1px solid rgba(91,222,255,.4);color:#8be9ff;background:rgba(37,190,255,.12)}
-.notaArea--aprendizado{border-color:rgba(61,231,190,.45);color:#8bf4dc;background:rgba(61,231,190,.12)}
 .notaArea--plataforma{border-color:rgba(251,191,36,.45);color:#fde68a;background:rgba(251,191,36,.12)}
 .nexus-area-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .nexus-area-nav button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid rgba(93,195,239,.25);background:linear-gradient(105deg,rgba(12,34,55,.8),rgba(9,17,34,.7));color:#d9efff;font-size:11px;letter-spacing:.6px;cursor:pointer}
 .nexus-area-nav button span{color:#76dcf6;font-size:9px;letter-spacing:0}
 .nexus-area-nav button.is-ativo{border-color:#55dcec;background:linear-gradient(110deg,rgba(13,112,142,.65),rgba(35,67,112,.75))}
 @media(max-width:720px){.nexus-area-nav{grid-template-columns:1fr}}
+
+/* ============ CENTRAL SNAKE — reconstrução da tela inicial (v42) ============ */
+.snake-console{width:min(1180px,100%);background:linear-gradient(150deg,rgba(10,26,40,.92),rgba(7,15,28,.9) 52%,rgba(9,22,34,.94))}
+.snake-track{display:flex;gap:10px;align-items:center;height:14px;margin:2px 2px 6px;overflow:hidden}
+.snake-track i{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#37cfff;box-shadow:0 0 10px rgba(55,207,255,.7);animation:snakeTrackPulse 1.6s ease-in-out infinite}
+.snake-track i:nth-child(2){background:#5fe8c0}.snake-track i:nth-child(3){background:#7cffb2}
+.snake-track i:nth-child(4){background:#a5ff7c}.snake-track i:nth-child(5){background:#d8ff7c}
+.snake-track i:nth-child(6){background:#a67cff}.snake-track i:nth-child(7){background:#7c9dff}
+.snake-track i:nth-child(8){background:#37cfff}
+.snake-track i:nth-child(n+2){animation-delay:.12s}.snake-track i:nth-child(n+3){animation-delay:.24s}
+.snake-track i:nth-child(n+4){animation-delay:.36s}.snake-track i:nth-child(n+5){animation-delay:.48s}
+.snake-track i:nth-child(n+6){animation-delay:.6s}.snake-track i:nth-child(n+7){animation-delay:.72s}
+.snake-track i:nth-child(n+8){animation-delay:.84s}
+@keyframes snakeTrackPulse{50%{transform:translateY(-3px) scale(1.25);opacity:.65}}
+.snake-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 6px 6px}
+.snake-hero-copy{position:relative;z-index:1;max-width:640px}
+.snake-hero h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(40px,7vw,72px);line-height:.95;letter-spacing:-3px;margin:14px 0 12px;color:#f2f8ff;text-shadow:0 6px 34px rgba(87,190,255,.14)}
+.snake-hero h1 em{font-style:normal;color:transparent;background:linear-gradient(95deg,#7cffb2,#37cfff 52%,#a67cff);-webkit-background-clip:text;background-clip:text}
+.snake-hero-copy>p{margin:0 0 20px;color:#a7b8cc;font-size:15px;line-height:1.55;max-width:480px}
+.snake-hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.snake-play{display:flex;align-items:center;justify-content:space-between;gap:18px;min-width:min(300px,100%);padding:16px 20px;border:0;border-radius:12px;background:linear-gradient(100deg,#7cffb2,#37cfff 60%,#5aa8ff);color:#04121a;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;box-shadow:0 10px 28px rgba(55,207,255,.28),0 0 0 1px rgba(124,255,178,.25);animation:snakePlayGlow 2.6s ease-in-out infinite;transition:transform .18s ease,box-shadow .18s ease}
+.snake-play:hover{transform:translateY(-3px) scale(1.01);box-shadow:0 16px 36px rgba(55,207,255,.38),0 0 0 1px rgba(124,255,178,.4)}
+.snake-play span{font-size:18px}
+@keyframes snakePlayGlow{50%{box-shadow:0 10px 28px rgba(124,255,178,.3),0 0 0 1px rgba(55,207,255,.35)}}
+.snake-story{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:min(250px,100%);padding:16px 18px;border-radius:12px;border:1px solid rgba(166,124,255,.4);background:linear-gradient(110deg,rgba(42,28,78,.85),rgba(14,24,48,.9));color:#e9e4ff;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.snake-story:hover{transform:translateY(-3px);border-color:rgba(166,124,255,.8);background:linear-gradient(110deg,rgba(58,38,104,.9),rgba(18,30,58,.92))}
+.snake-story span{color:#b9a5ff;font-size:10px;letter-spacing:.4px}
+.snake-ribbon{display:block;width:100%;height:34px;margin:14px 0 4px;opacity:.9}
+.snake-ribbon-flow{stroke-dasharray:3 14;animation:nexusSnakeFlow 1.1s linear infinite}
+.snake-grid{margin-top:10px}
+.nexus-card-missions .nexus-card-icon{color:#7cffb2;text-shadow:0 0 15px rgba(124,255,178,.5)}
+.nexus-card-settings .nexus-card-icon{color:#ffb86b;text-shadow:0 0 15px rgba(255,184,107,.5)}
+.snake-player{border-color:rgba(124,255,178,.16)}
+.snake-level-line{display:flex;gap:18px;margin-top:12px;padding-top:11px;border-top:1px dashed rgba(130,170,200,.18);color:#8ba3bc;font-size:9px;letter-spacing:1px}
+.snake-level-line b{color:#7cffb2}
+@media(max-width:900px){.snake-hero{padding-top:20px}.snake-hero h1{letter-spacing:-2px}}
+@media(max-width:620px){
+    .snake-hero{flex-direction:column;align-items:flex-start;padding:16px 0 4px}
+    .snake-hero .nexus-logo-wrap{margin:0 auto}
+    .snake-hero-actions{flex-direction:column;width:100%}
+    .snake-play,.snake-story{min-width:0;width:100%}
+    .snake-ribbon{height:24px}
+    .snake-track i:nth-child(n+6){display:none}
+}
+@media(prefers-reduced-motion:reduce){.snake-track i,.snake-play,.snake-ribbon-flow{animation:none!important}}
+
+/* ============ CORREÇÃO v43 — título RGB, ficha do jogador e acesso rápido ============ */
+/* 1) Título do header: a regra de refinamento (background shorthand) resetava o
+   background-clip para border-box e o fill transparente apagava as letras, virando
+   uma barra sólida. Aqui o RGB volta a ser texto, como desenhado originalmente. */
+#tituloHeader{
+    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;
+    background:linear-gradient(90deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dd2ff,#b84dff,#ff4d4d);
+    background-size:400% 100%;
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent!important;
+    animation:rgbFluxo 6s linear infinite;
+}
+/* 2) Ficha do jogador em destaque: painel maior, nome grande com gradiente RGB da
+   CENTRAL SNAKE, estatísticas em chips e botões grandes e visíveis. */
+.snake-player{padding:18px 20px;border-color:rgba(124,255,178,.3);background:linear-gradient(150deg,rgba(10,30,44,.62),rgba(4,11,22,.5))}
+.snake-profile{align-items:center;gap:10px 16px}
+#homeNick.snake-nick{
+    font-size:clamp(18px,2.4vw,24px);font-weight:700;letter-spacing:1px;line-height:1.1;
+    color:transparent;-webkit-text-fill-color:transparent;
+    background:linear-gradient(95deg,#7cffb2,#37cfff 52%,#a67cff);
+    -webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 0 12px rgba(55,207,255,.35));
+}
+.snake-profile .snake-stat{padding:6px 10px;border:1px solid rgba(118,157,200,.22);border-radius:8px;background:rgba(4,11,22,.45);font-size:10px;color:#b4c6db;letter-spacing:.4px}
+.snake-profile .snake-stat b{color:#86e9ff}
+.snake-player-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.snake-player-actions .snake-action{
+    flex:1;min-width:150px;width:auto;min-height:46px;padding:12px 14px;border:0;border-radius:11px;
+    font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.snake-player-actions .snake-action:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.snake-action-perfil{background:linear-gradient(100deg,#7cffb2,#37cfff 60%,#5aa8ff);color:#04121a;box-shadow:0 8px 22px rgba(55,207,255,.28)}
+.snake-action-skins{background:linear-gradient(100deg,#d3c2ff,#a67cff 60%,#7c9dff);color:#150b2e;box-shadow:0 8px 22px rgba(166,124,255,.28)}
+.snake-action-rank{background:linear-gradient(100deg,#ffe9a8,#ffb86b 60%,#ff9d5c);color:#1d0e02;box-shadow:0 8px 22px rgba(255,184,107,.28)}
+/* 3) Acesso rápido às configurações: resumo mais visível e botões internos legíveis. */
+.nexus-settings-panel summary{font-size:11px;color:#e6f2ff}
+.nexus-settings-panel .nexus-settings-hint{color:#9db8d4;font-size:9px}
+.nexus-settings-links button{font-size:11px;padding:12px 14px;color:#d9efff;background:rgba(40,105,140,.25);border-color:rgba(104,229,255,.3)}
+.nexus-settings-links button b{color:#fff}
+@media(max-width:620px){
+    .snake-player-actions{flex-direction:column}
+    .snake-player-actions .snake-action{min-width:0;width:100%}
+    #homeNick.snake-nick{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){#tituloHeader{animation:none!important}}

@@ -221,15 +221,7 @@ async function sincronizarProgresso() {
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_ajuda) {
             mesclarAjuda(usuarioLogado.user_metadata.nexus_ajuda);
         }
-        /* v52: nexus_diaria e nexus_aprendizado nao sao mais lidos nem
-           mesclados — a Licao do Dia e o XP de aprendizado sairam do jogo.
-           Os dados antigos NAO sao apagados dos metadados da conta. */
-        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_cursos) {
-            mesclarCursos(usuarioLogado.user_metadata.nexus_cursos);
-        }
-        if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_curso_snake) {
-            mesclarCursoSnake(usuarioLogado.user_metadata.nexus_curso_snake);
-        }
+        /* v53: os metadados antigos de ensino nao sao mais lidos nem mesclados — os dados antigos NAO sao apagados da conta. */
         if (usuarioLogado && usuarioLogado.user_metadata && usuarioLogado.user_metadata.nexus_comunidade) {
             mesclarComunidade(usuarioLogado.user_metadata.nexus_comunidade);
         }
@@ -472,7 +464,6 @@ let totalXP = Math.max(0, parseInt(localStorage.snakeXP || '0', 10) || 0);
 let ownedSkins = new Set(lerDadoLocal('snakeOwnedSkins', ['Solida', 'Listrada'], Array.isArray));
 [...ownedSkins].forEach(nSk => { if (!SKIN_INFO[nSk]) ownedSkins.delete(nSk); });
 let coinsThisRun = 0;
-let macasThisRun = 0; /* Etapa 3: maçãs comidas nesta partida (lição do dia). */
 
 function playerLevel() { return 1 + Math.floor(totalXP / 100); }
 function skinDesbloqueada(nomeSkin) {
@@ -588,8 +579,7 @@ function recuperarRecompensaMissaoPendente() {
    localStorage (snakeNexusAjuda) + user_metadata.nexus_ajuda,
    sem tabela nova no Supabase e sem duplicar dados: uma
    avaliação e um feedback por conteúdo (tipo + ref).
-   Nenhuma lição ou pergunta de quiz do Curso Snake é criada
-   nesta etapa.
+   Nenhum conteúdo de ensino é criado nesta etapa.
 ========================================================= */
 const AJUDA_AVALIACAO_NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
 const AJUDA_DEFAULT = { avaliacoes: [], feedbacks: [], dicasVistas: {} };
@@ -724,7 +714,7 @@ function abrirAvaliacaoMissao(m) {
 
 /* =========================================================
    DICAS CONTEXTUAIS (Etapa 2)
-   Só dicas de como jogar — nada de conteúdo de curso.
+   Só dicas de como jogar.
    Exibidas no #toastDica (mesmo visual do #toastEvento),
    no início da partida e ao subir de nível, no máximo
    1 a cada 30 segundos. A rotação usa dicasVistas para
@@ -898,222 +888,13 @@ function itensRevisaoMissao(m) {
     ];
 }
 
-/* =========================================================
-   SEPARAÇÃO v52 (20/12/2026) — LIÇÃO DO DIA E XP DE
-   APRENDIZADO REMOVIDOS DO JOGO
-   Decisão do Diego: tudo sobre o curso vai para
-   diegocapacapa/cursos, fora do jogo. Saiu daqui o sistema
-   inteiro da Lição do Dia (modelos da lição, metas, resgate,
-   validação da data pelo servidor, card da lição e sua
-   renderização) e o XP de aprendizado (estado do XP e sua
-   chave local / nexus_aprendizado).
-   Ganchos de fim de partida e de fase: registrarProgresso-
-   DiariaPartida/Historia só alimentavam a Lição do Dia, por
-   isso foram REMOVIDOS com as chamadas (fim de partida e
-   conclusão de fase não chamavam mais nada deles — o resto
-   do fluxo de fim de partida/fase continua igual).
-   DADOS SALVOS ANTIGOS — NADA É APAGADO: localStorage
-   a chave local da lição do dia e a chave local do XP e os metadados
-   nexus_diaria / nexus_aprendizado continuam onde estão,
-   sem escrita e sem mesclagem. As datas de lições do dia
-   concluídas/resgatadas continuam legíveis como histórico
-   em renderProgressoEstudos() (lerHistoricoDiaria, só
-   leitura). O total de XP de aprendizado antigo deixa de
-   ser exibido, mas o dado não é apagado.
-========================================================= */
-
-/* =========================================================
-   ETAPA 4 — SELEÇÃO DE CURSOS
-   Tela de seleção de cursos dentro do NEXUS, no mesmo
-   visual das missões/conquistas. Estrutura pronta para
-   receber novos cursos no futuro: basta acrescentar uma
-   entrada em CURSOS_CATALOGO.
-   Só entram no catálogo cursos reais e verificáveis do
-   Diego — nenhum curso fictício foi criado para preencher
-   a lista:
-   - "meus-cursos": "Meus Cursos" (Python, HTML, CSS,
-     JavaScript e Java), guia interativo de 18 capítulos
-     do repositório público diegocapacapa/cursos, já
-     publicado em https://diegocapacapa.github.io/cursos/
-     (verificado em 19/12/2026). Disponível: abre em
-     outra aba. O progresso dentro dele é do próprio
-     site do curso e não é copiado para o NEXUS.
-   SEPARAÇÃO v52 (20/12/2026): o cartão duplicado
-   "curso-snake" foi fundido no "Meus Cursos" — os dois
-   apontavam para o mesmo endereço
-   (https://diegocapacapa.github.io/cursos/). Resta um só
-   cartão, "Meus Cursos", que seleciona e abre o curso em
-   outra aba. Quem tinha "curso-snake" selecionado passa a
-   ter "meus-cursos" (mesmo curso, mesmo endereço). O
-   progresso antigo das 8 lições (snakeNexusCursoSnake)
-   continua legível no Progresso dos Estudos, mas o
-   progresso feito no site externo não é sincronizado de
-   volta para o NEXUS: cada lado fica com o seu progresso.
-   Armazenamento no mesmo padrão das etapas anteriores:
-   localStorage (snakeNexusCursos) + user_metadata.
-   nexus_cursos, sem tabela nova no Supabase e sem
-   duplicar dados: a escolha é um único id (mais a data
-   da última alteração, usada só para desempatar na
-   mesclagem entre aparelhos). Não há XP, moedas ou
-   recompensa por escolher um curso.
-   cursoSelecionadoId() devolve o id escolhido
-   ('meus-cursos' | null) e cursoSelecionado() devolve a
-   entrada do catálogo.
-========================================================= */
-const CURSOS_CATALOGO = [
-    { id: 'meus-cursos', icone: '📚', titulo: 'Meus Cursos', grupo: 'DISPONÍVEL', linguagens: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], capitulos: 18, texto: 'Guia interativo de 18 capítulos — Python, HTML, CSS, JavaScript e Java — com explicação curta, exemplo de código e exercício de múltipla escolha em cada capítulo.', url: 'https://diegocapacapa.github.io/cursos/', repo: 'https://github.com/diegocapacapa/cursos', disponivel: true },
-];
-const CURSOS_IDS = CURSOS_CATALOGO.map(c => c.id);
-function cursoDoCatalogo(id) { return CURSOS_CATALOGO.find(c => c.id === id) || null; }
-const CURSOS_DEFAULT = { selecionado: null, atualizadoEm: '' };
-let cursosState = lerDadoLocal('snakeNexusCursos', CURSOS_DEFAULT, v => v && typeof v === 'object') || { ...CURSOS_DEFAULT };
-cursosState = {
-    ...CURSOS_DEFAULT,
-    ...cursosState,
-    selecionado: cursosState.selecionado === 'curso-snake' ? 'meus-cursos' : (CURSOS_IDS.includes(cursosState.selecionado) ? cursosState.selecionado : null), /* v52: cartao fundido — mesma escolha, mesmo endereco. */
-    atualizadoEm: typeof cursosState.atualizadoEm === 'string' ? cursosState.atualizadoEm : ''
-};
-let cursosSaveTimer = 0;
-function salvarCursos(syncConta = true) {
-    try { localStorage.setItem('snakeNexusCursos', JSON.stringify(cursosState)); }
-    catch (erro) { console.warn('Não foi possível salvar a seleção de cursos localmente.', erro); }
-    if (syncConta && usuarioLogado && sb) {
-        clearTimeout(cursosSaveTimer);
-        cursosSaveTimer = setTimeout(async () => {
-            try {
-                const metadata = { ...(usuarioLogado.user_metadata || {}), nexus_cursos: cursosState };
-                const { data, error } = await sb.auth.updateUser({ data: metadata });
-                if (error) console.warn('Sincronização da seleção de cursos indisponível:', error.message);
-                else if (data && data.user) usuarioLogado = data.user;
-            } catch (erro) { console.warn('Sincronização da seleção de cursos indisponível.', erro); }
-        }, 5000);
-    }
-}
-function mesclarCursos(remoto) {
-    if (!remoto || typeof remoto !== 'object') return;
-    const idRemoto = remoto.selecionado === 'curso-snake' ? 'meus-cursos' : remoto.selecionado; /* v52: cartao fundido. */
-    if (!CURSOS_IDS.includes(idRemoto)) return;
-    /* A escolha é um único id: fica a mais recente (pela data
-       da alteração); sem data nos dois lados, vale a local. */
-    const remotoEm = typeof remoto.atualizadoEm === 'string' ? remoto.atualizadoEm : '';
-    const localEm = typeof cursosState.atualizadoEm === 'string' ? cursosState.atualizadoEm : '';
-    if (!cursosState.selecionado || (remotoEm && (!localEm || remotoEm > localEm))) {
-        cursosState = { selecionado: idRemoto, atualizadoEm: remotoEm };
-        salvarCursos(false);
-    }
-    atualizarResumoCursos();
-}
-function cursoSelecionadoId() { return cursosState.selecionado; }
-function cursoSelecionado() { return cursoDoCatalogo(cursosState.selecionado); }
-function selecionarCurso(id) {
-    const curso = cursoDoCatalogo(id);
-    if (!curso) return;
-    if (cursosState.selecionado === id) return; /* sem duplicar: mesma escolha não regrava */
-    cursosState = { selecionado: id, atualizadoEm: new Date().toISOString() };
-    salvarCursos();
-    atualizarResumoCursos();
-    renderCursos();
-}
-function atualizarResumoCursos() {
-    const selecionado = cursoSelecionado();
-    if ($('homeCursoSelecionado')) $('homeCursoSelecionado').textContent = selecionado ? selecionado.titulo.toUpperCase() : 'NENHUM SELECIONADO';
-    if ($('coursesSummary')) $('coursesSummary').textContent = selecionado ? `Curso selecionado: ${selecionado.titulo}${selecionado.disponivel ? '' : ' (em breve)'}` : '1 curso disponível';
-}
-function renderCursos() {
-    const list = $('coursesList');
-    if (!list) return;
-    list.innerHTML = CURSOS_CATALOGO.map(c => {
-        const selecionado = cursosState.selecionado === c.id;
-        const estado = selecionado ? '✓ CURSO SELECIONADO' : c.disponivel ? 'DISPONÍVEL' : 'EM BREVE';
-        const tags = c.linguagens.map(l => `<span class="nexus-curso-tag">${l}</span>`).join('');
-        const rodape = c.disponivel ? `${c.capitulos} capítulos · guia interativo` : 'Conteúdo na Etapa 7';
-        const abrir = c.disponivel
-            ? `<a class="nexus-curso-abrir" href="${c.url}" target="_blank" rel="noopener noreferrer">ABRIR CURSO ↗</a>`
-            : `<span class="nexus-curso-abrir nexus-curso-abrir--off">ABRIR · EM BREVE</span>`;
-        return `<article class="nexus-mission-card ${selecionado ? 'is-curso-selected' : ''} ${c.disponivel ? '' : 'is-locked'}"><span class="nexus-mission-group">${c.grupo}</span><span class="nexus-mission-state">${estado}</span><span class="nexus-achievement-icon" aria-hidden="true">${c.icone}</span><h3>${c.titulo}</h3><p>${c.texto}</p><div class="nexus-curso-tags">${tags}</div><div class="nexus-mission-foot"><span>${rodape}</span><b>${c.disponivel ? 'SITE EXTERNO' : 'EM BREVE'}</b></div>${abrir}<button data-selecionar-curso="${c.id}" ${selecionado ? 'disabled' : ''}>${selecionado ? '✓ SELECIONADO' : 'SELECIONAR CURSO'}</button></article>`;
-    }).join('');
-    list.querySelectorAll('[data-selecionar-curso]').forEach(button => button.addEventListener('click', () => selecionarCurso(button.dataset.selecionarCurso)));
-    atualizarResumoCursos();
-}
-
-/* =========================================================
-   REORGANIZAÇÃO v51 — CURSO SNAKE FORA DO JOGO
-   Decisão do Diego (19/12/2026): o conteúdo de aprendizado
-   mora no "Meus Cursos" (diegocapacapa/cursos); o NEXUS só
-   linka para lá. As 8 lições, quizzes e minigames embutidos
-   da Etapa 7 foram removidos daqui — junto com a função que
-   concluía lições e sua soma de XP/moedas do jogo (+20 XP e
-   +20 🪙 por lição, +10 XP de bônus no quiz 100%): o totalXP
-   do jogo passa a crescer mais devagar.
-   O que fica, só para leitura do histórico: o registro antigo
-   das lições concluídas (localStorage snakeNexusCursoSnake +
-   user_metadata.nexus_curso_snake), usado pela tela de
-   Progresso dos Estudos. Nada de novo é escrito aqui: o
-   progresso feito no site externo ainda NÃO é sincronizado
-   de volta para o NEXUS.
-========================================================= */
-const CURSO_SNAKE_URL = 'https://diegocapacapa.github.io/cursos/';
-const CURSO_SNAKE_DEFAULT = { concluidas: {}, respostas: {}, atualizadoEm: '' };
-let cursoSnakeState = lerDadoLocal('snakeNexusCursoSnake', CURSO_SNAKE_DEFAULT, v => v && typeof v === 'object') || { ...CURSO_SNAKE_DEFAULT };
-cursoSnakeState = {
-    ...CURSO_SNAKE_DEFAULT,
-    ...cursoSnakeState,
-    concluidas: (cursoSnakeState.concluidas && typeof cursoSnakeState.concluidas === 'object' && !Array.isArray(cursoSnakeState.concluidas)) ? cursoSnakeState.concluidas : {},
-    respostas: (cursoSnakeState.respostas && typeof cursoSnakeState.respostas === 'object' && !Array.isArray(cursoSnakeState.respostas)) ? cursoSnakeState.respostas : {},
-    atualizadoEm: typeof cursoSnakeState.atualizadoEm === 'string' ? cursoSnakeState.atualizadoEm : ''
-};
-/* Normaliza o histórico antigo, sem exigir as lições removidas:
-   só entradas com id de lição válido e números coerentes. */
-Object.keys(cursoSnakeState.concluidas).forEach(id => {
-    const c = cursoSnakeState.concluidas[id];
-    if (!/^licao-\d+$/.test(id) || !c || typeof c !== 'object') { delete cursoSnakeState.concluidas[id]; return; }
-    cursoSnakeState.concluidas[id] = {
-        data: typeof c.data === 'string' ? c.data : '',
-        acertos: Math.max(0, Math.floor(Number(c.acertos) || 0)),
-        total: Math.max(0, Math.floor(Number(c.total) || 0)),
-        bonus: c.bonus === true
-    };
-});
-Object.keys(cursoSnakeState.respostas).forEach(id => {
-    const r = cursoSnakeState.respostas[id];
-    if (!/^licao-\d+$/.test(id) || !Array.isArray(r)) { delete cursoSnakeState.respostas[id]; return; }
-    cursoSnakeState.respostas[id] = r.map(v => (v === null || Number.isInteger(v)) ? v : null);
-});
-function mesclarCursoSnake(remoto) {
-    if (!remoto || typeof remoto !== 'object') return;
-    let mudou = false;
-    const concluidas = (remoto.concluidas && typeof remoto.concluidas === 'object' && !Array.isArray(remoto.concluidas)) ? remoto.concluidas : {};
-    Object.entries(concluidas).forEach(([id, c]) => {
-        if (!/^licao-\d+$/.test(id) || !c || typeof c !== 'object') return;
-        const atual = cursoSnakeState.concluidas[id];
-        const acertos = Math.max(0, Math.floor(Number(c.acertos) || 0));
-        if (!atual || acertos > (atual.acertos || 0)) {
-            cursoSnakeState.concluidas[id] = {
-                data: typeof c.data === 'string' ? c.data : (atual && atual.data) || '',
-                acertos, total: Math.max(0, Math.floor(Number(c.total) || 0)), bonus: c.bonus === true
-            };
-            mudou = true;
-        }
-    });
-    const respostas = (remoto.respostas && typeof remoto.respostas === 'object' && !Array.isArray(remoto.respostas)) ? remoto.respostas : {};
-    Object.entries(respostas).forEach(([id, r]) => {
-        if (!/^licao-\d+$/.test(id) || !Array.isArray(r)) return;
-        const valido = r.map(v => (v === null || Number.isInteger(v)) ? v : null);
-        const local = cursoSnakeState.respostas[id];
-        const qtdRemoto = valido.filter(v => v !== null).length;
-        const qtdLocal = local ? local.filter(v => v !== null).length : 0;
-        if (qtdRemoto > qtdLocal) { cursoSnakeState.respostas[id] = valido; mudou = true; }
-    });
-    if (mudou) { try { localStorage.setItem('snakeNexusCursoSnake', JSON.stringify(cursoSnakeState)); } catch (erro) { console.warn('Não foi possível salvar o histórico do Curso Snake.', erro); } }
-}
-function cursoSnakeConcluidasCount() { return Object.keys(cursoSnakeState.concluidas || {}).length; }
+/* v53: o sistema de ensino foi removido do jogo (seleção, histórico e links externos de ensino) — ver histórico git. Os dados antigos salvos não são apagados. */
 
 /* =========================================================
    COMUNIDADE (Etapa 5)
    Sugestões anônimas + perguntas e respostas (Q&A).
    Sem nome e sem e-mail obrigatórios: o jogador envia
-   sem se identificar. Nenhuma lição ou pergunta de quiz
-   do Curso Snake é criada aqui (isso é a Etapa 7).
+   sem se identificar. Nenhum conteúdo de ensino é criado aqui.
 
    ANÁLISE DO SUPABASE (feita antes de qualquer mudança):
    as tabelas/estruturas já usadas pelo jogo são:
@@ -1183,7 +964,6 @@ const COMUNIDADE_QA = [
     { area: 'jogo', pergunta: 'Como meu progresso fica salvo?', resposta: 'O progresso (nível, XP do jogo, moedas, skins, missões e conquistas) fica salvo neste dispositivo e, quando você vincula uma conta, sincroniza nos dados da conta. O ranking é salvo no servidor e aparece para todos os jogadores.' },
     { area: 'jogo', pergunta: 'Como ganho XP e moedas?', resposta: 'Jogando partidas oficiais, completando missões e desbloqueando conquistas. Não há XP ou moedas por enviar sugestões ou dúvidas.' },
     { area: 'jogo', pergunta: 'Como desbloqueio skins?', resposta: 'Na loja de skins, com as moedas ganhas no jogo. Cada skin tem um custo e um nível mínimo; a skin ativa aparece no seu Perfil.' },
-    { area: 'aprendizado', pergunta: 'O que são os cursos?', resposta: 'Na área de Aprendizado, na tela de Cursos, há um só curso: “Meus Cursos” (Python, HTML, CSS, JavaScript e Java, 18 capítulos por linguagem), que abre em outra aba. O conteúdo de aprendizado mora lá, no site do curso, não dentro do jogo — e o progresso feito lá fica no próprio site, sem voltar para o NEXUS.' },
     { area: 'jogo', pergunta: 'Como funciona o ranking?', resposta: 'Ao terminar uma partida oficial, sua pontuação pode entrar no ranking daquele modo. O ranking mostra as melhores pontuações de todos os jogadores.' },
     { area: 'jogo', pergunta: 'O jogo travou ou ficou lento. O que faço?', resposta: 'Recarregue a página com Ctrl+Shift+R (ou Cmd+Shift+R no Mac) para limpar o cache. Se estiver com o jogo aberto no editor (VS Code) ao mesmo tempo, feche essa janela do editor e teste só no navegador.' },
     { area: 'jogo', pergunta: 'Minha sugestão vai aparecer para outros jogadores?', resposta: 'Não diretamente. Sugestões e dúvidas enviadas aqui ficam registradas para moderação e só entram na lista pública de perguntas e respostas depois de aprovadas. Você pode acompanhar os seus envios na lista “Meus envios” abaixo.' }
@@ -1219,7 +999,7 @@ function mesclarComunidade(remoto) {
     const vistos = new Set(comunidadeState.envios.map(e => e.id));
     (Array.isArray(remoto.envios) ? remoto.envios : []).forEach(e => {
         if (e && typeof e === 'object' && typeof e.id === 'string' && COMUNIDADE_TIPOS[e.tipo] && typeof e.texto === 'string' && !vistos.has(e.id)) {
-            comunidadeState.envios.push({ id: e.id, tipo: e.tipo, texto: String(e.texto).slice(0, COMUNIDADE_MAX_TEXTO), area: e.area === 'aprendizado' ? 'aprendizado' : 'jogo', criadoEm: typeof e.criadoEm === 'string' ? e.criadoEm : new Date().toISOString() });
+            comunidadeState.envios.push({ id: e.id, tipo: e.tipo, texto: String(e.texto).slice(0, COMUNIDADE_MAX_TEXTO), area: 'jogo', criadoEm: typeof e.criadoEm === 'string' ? e.criadoEm : new Date().toISOString() });
             vistos.add(e.id);
         }
     });
@@ -1242,7 +1022,7 @@ function enviarComunidade(tipo, texto, area) {
     const agora = new Date();
     comunidadeState.envios.push({
         id: `c-${agora.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        tipo, texto: textoLimpo, area: area === 'aprendizado' ? 'aprendizado' : 'jogo', criadoEm: agora.toISOString()
+        tipo, texto: textoLimpo, area: 'jogo', criadoEm: agora.toISOString()
     });
     if (comunidadeState.envios.length > COMUNIDADE_MAX_ENVIOS) comunidadeState.envios = comunidadeState.envios.slice(-COMUNIDADE_MAX_ENVIOS);
     comunidadeState.ultimoEnvioEm = agora.getTime();
@@ -1258,22 +1038,10 @@ function atualizarResumoComunidade() {
 /* O Q&A é conteúdo curado do código (seguro em innerHTML).
    Os envios do jogador são montados com textContent, nunca
    como HTML, para o texto enviado não virar código. */
-let comunidadeAreaFiltro = 'todas'; /* v51: Q&A separado por área (jogo/aprendizado). */
-let comunidadeOrigem = 'geral'; /* v51: de onde a comunidade foi aberta ('geral' | 'aprendizado'). */
 function renderComunidade() {
-    const filtrosQa = $('comunidadeQaFiltros');
-    if (filtrosQa) {
-        const opcoes = [['todas', 'TODAS'], ['jogo', '🎮 JOGO'], ['aprendizado', '📚 APRENDIZADO']];
-        filtrosQa.innerHTML = opcoes.map(([valor, rotulo]) =>
-            `<button type="button" class="nexus-reco-filtro${comunidadeAreaFiltro === valor ? ' is-ativo' : ''}" data-comunidade-area="${valor}">${rotulo}</button>`).join('');
-        filtrosQa.querySelectorAll('[data-comunidade-area]').forEach(btn => btn.addEventListener('click', () => {
-            comunidadeAreaFiltro = btn.dataset.comunidadeArea;
-            renderComunidade();
-        }));
-    }
     const listaQa = $('comunidadeQaList');
     if (listaQa) {
-        const visiveis = COMUNIDADE_QA.filter(item => comunidadeAreaFiltro === 'todas' || (item.area || 'jogo') === comunidadeAreaFiltro);
+        const visiveis = COMUNIDADE_QA;
         listaQa.innerHTML = visiveis.length ? visiveis.map(item =>
             `<details class="nexus-qa-item"><summary>${item.pergunta}</summary><p>${item.resposta}</p></details>`).join('')
             : `<p class="nexus-comunidade-vazio">Nenhuma pergunta curada nesta área ainda.</p>`;
@@ -1300,7 +1068,7 @@ function renderComunidade() {
                 const selo = document.createElement('i');
                 selo.textContent = 'AGUARDANDO MODERAÇÃO';
                 const areaEnvio = document.createElement('span');
-                areaEnvio.textContent = envio.area === 'aprendizado' ? '📚 APRENDIZADO' : '🎮 JOGO';
+                areaEnvio.textContent = '🎮 JOGO';
                 topo.append(tipo, data, areaEnvio, selo);
                 const texto = document.createElement('p');
                 texto.textContent = envio.texto;
@@ -1325,8 +1093,7 @@ function ligarComunidade() {
         const seletor = $('comunidadeTipo');
         const campo = $('comunidadeTexto');
         if (!seletor || !campo) return;
-        const seletorArea = $('comunidadeArea');
-        const resultado = enviarComunidade(seletor.value, campo.value, seletorArea ? seletorArea.value : 'jogo');
+        const resultado = enviarComunidade(seletor.value, campo.value, 'jogo');
         if (resultado.ok) {
             comunidadeAviso = '';
             comunidadeConfirmacao = '✓ Envio registrado — obrigado por ajudar a melhorar o NEXUS! Ele fica guardado para moderação e só aparece publicamente depois de aprovado.';
@@ -1341,151 +1108,12 @@ function ligarComunidade() {
     });
 }
 
-/* =========================================================
-   RECOMENDAÇÕES EXTERNAS (Etapa 6)
-   Links de aprendizado fora do NEXUS, organizados por
-   tema (os mesmos do curso do Diego: Python, HTML, CSS,
-   JavaScript e Java), com filtro por linguagem. A tela
-   abre a partir da Central de Comando e da tela de
-   cursos. Não há lição, quiz ou conteúdo do Curso Snake
-   aqui (isso é a Etapa 7).
 
-   SÓ ENTRAM LINKS VERIFICADOS EM 19/12/2026 — nenhum
-   curso ou vídeo inventado para preencher a lista:
-   - "meus-cursos" (o próprio curso do Diego) foi removido
-     daqui na v52 (20/12/2026): duplicava o cartão "Meus
-     Cursos" da tela de Cursos. "Comece por aqui" continua
-     sendo a tela de Cursos, na área de Aprendizado.
-   - YouTube @CursoemVideo: canal do professor Gustavo
-     Guanabara, com cursos gratuitos em PT-BR de Python,
-     HTML5/CSS3, JavaScript e Java (página do canal
-     verificada: lista cursos de Python, HTML5, CSS3,
-     JavaScript e Java).
-   - YouTube @freecodecamp: canal freeCodeCamp.org,
-     com cursos completos gratuitos em inglês de Python,
-     JavaScript, HTML e CSS (página do canal verificada:
-     lista os cursos completos de cada tema).
-   - YouTube @Rocketseat: canal em PT-BR focado em
-     JavaScript/front-end (página do canal verificada).
-   - Udemy: links de BUSCA por tema
-     (udemy.com/courses/search/?q=<tema>), não de
-     cursos específicos — o endereço de um curso muda e
-     o preço também. A página inicial da Udemy foi
-     verificada e o padrão da URL de busca foi
-     confirmado por resultado da própria Udemy; a busca
-     direta retornou HTTP 200 (página renderizada por
-     JavaScript, sem texto extraível no crawler). O
-     jogador escolhe o curso na própria Udemy.
-   NÃO HÁ SPOTIFY: a anotação antiga sobre "conseguir
-   algo no Spotify, se possível, ou no YouTube" tem
-   significado desconhecido e nada foi adivinhado.
-   Todos os links abrem em nova aba (target=_blank,
-   rel=noopener noreferrer). Nenhum conteúdo externo é
-   incorporado ao jogo: nada de iframe ou embed, para
-   não quebrar a partida. Sem XP, moedas ou recompensa
-   por abrir um link, e sem salvar nada: o filtro por
-   tema vive só na memória da página.
-========================================================= */
-const RECOMENDACOES_TEMAS = ['Todos', 'Python', 'HTML', 'CSS', 'JavaScript', 'Java'];
-const RECOMENDACOES_CATALOGO = [
-    { id: 'reco-curso-em-video', icone: '▶️', titulo: 'Curso em Vídeo', plataforma: 'YOUTUBE', temas: ['Python', 'HTML', 'CSS', 'JavaScript', 'Java'], texto: 'Canal do professor Gustavo Guanabara: cursos completos e gratuitos de Python, HTML5 e CSS3, JavaScript e Java, com aulas em vídeo e exercícios.', url: 'https://www.youtube.com/@CursoemVideo', custo: 'GRÁTIS', idioma: 'PT-BR' },
-    { id: 'reco-freecodecamp', icone: '▶️', titulo: 'freeCodeCamp.org', plataforma: 'YOUTUBE', temas: ['Python', 'HTML', 'CSS', 'JavaScript'], texto: 'Cursos completos gratuitos em vídeo: Python do zero, JavaScript, HTML e CSS — incluindo o curso de Python com 49 milhões de visualizações.', url: 'https://www.youtube.com/@freecodecamp', custo: 'GRÁTIS', idioma: 'INGLÊS' },
-    { id: 'reco-rocketseat', icone: '▶️', titulo: 'Rocketseat', plataforma: 'YOUTUBE', temas: ['JavaScript'], texto: 'Canal em português focado em JavaScript e desenvolvimento web: trilhas, guias práticos e vídeos sobre carreira dev.', url: 'https://www.youtube.com/@Rocketseat', custo: 'GRÁTIS', idioma: 'PT-BR' },
-    { id: 'reco-udemy-python', icone: '🎓', titulo: 'Udemy — Python', plataforma: 'UDEMY', temas: ['Python'], texto: 'Busca de cursos de Python na Udemy, do básico ao avançado. Pagos, com promoções frequentes — confira o preço e o conteúdo na página do curso.', url: 'https://www.udemy.com/courses/search/?q=python', custo: 'PAGO', idioma: 'PT-BR / INGLÊS' },
-    { id: 'reco-udemy-html', icone: '🎓', titulo: 'Udemy — HTML', plataforma: 'UDEMY', temas: ['HTML'], texto: 'Busca de cursos de HTML na Udemy. Pagos, com promoções frequentes — confira o preço e o conteúdo na página do curso.', url: 'https://www.udemy.com/courses/search/?q=html', custo: 'PAGO', idioma: 'PT-BR / INGLÊS' },
-    { id: 'reco-udemy-css', icone: '🎓', titulo: 'Udemy — CSS', plataforma: 'UDEMY', temas: ['CSS'], texto: 'Busca de cursos de CSS na Udemy. Pagos, com promoções frequentes — confira o preço e o conteúdo na página do curso.', url: 'https://www.udemy.com/courses/search/?q=css', custo: 'PAGO', idioma: 'PT-BR / INGLÊS' },
-    { id: 'reco-udemy-javascript', icone: '🎓', titulo: 'Udemy — JavaScript', plataforma: 'UDEMY', temas: ['JavaScript'], texto: 'Busca de cursos de JavaScript na Udemy, do básico ao avançado. Pagos, com promoções frequentes — confira o preço e o conteúdo na página do curso.', url: 'https://www.udemy.com/courses/search/?q=javascript', custo: 'PAGO', idioma: 'PT-BR / INGLÊS' },
-    { id: 'reco-udemy-java', icone: '🎓', titulo: 'Udemy — Java', plataforma: 'UDEMY', temas: ['Java'], texto: 'Busca de cursos de Java na Udemy. Pagos, com promoções frequentes — confira o preço e o conteúdo na página do curso.', url: 'https://www.udemy.com/courses/search/?q=java', custo: 'PAGO', idioma: 'PT-BR / INGLÊS' }
-];
-let recomendacoesFiltro = 'Todos';
-function renderRecomendacoes() {
-    const filtros = $('recommendationsFilters');
-    if (filtros) {
-        filtros.innerHTML = RECOMENDACOES_TEMAS.map(t =>
-            `<button type="button" class="nexus-reco-filtro${recomendacoesFiltro === t ? ' is-ativo' : ''}" data-reco-filtro="${t}">${t.toUpperCase()}</button>`).join('');
-        filtros.querySelectorAll('[data-reco-filtro]').forEach(btn => btn.addEventListener('click', () => {
-            recomendacoesFiltro = btn.dataset.reco-filtro;
-            renderRecomendacoes();
-        }));
-    }
-    const lista = $('recommendationsList');
-    if (!lista) return;
-    const visiveis = RECOMENDACOES_CATALOGO.filter(r => recomendacoesFiltro === 'Todos' || r.temas.includes(recomendacoesFiltro));
-    lista.innerHTML = visiveis.map(r => {
-        const tags = r.temas.map(t => `<span class="nexus-curso-tag">${t}</span>`).join('');
-        return `<article class="nexus-mission-card"><span class="nexus-mission-group">${r.plataforma}</span><span class="nexus-mission-state">${r.custo}</span><span class="nexus-achievement-icon" aria-hidden="true">${r.icone}</span><h3>${r.titulo}</h3><p>${r.texto}</p><div class="nexus-curso-tags">${tags}</div><div class="nexus-mission-foot"><span>${r.idioma}</span><b>SITE EXTERNO</b></div><a class="nexus-curso-abrir" href="${r.url}" target="_blank" rel="noopener noreferrer">ABRIR ↗</a></article>`;
-    }).join('');
-    if ($('recommendationsSummary')) $('recommendationsSummary').textContent = recomendacoesFiltro === 'Todos'
-        ? `${RECOMENDACOES_CATALOGO.length} recomendações verificadas`
-        : `${visiveis.length} de ${RECOMENDACOES_CATALOGO.length} recomendações · ${recomendacoesFiltro}`;
-}
 
-/* =========================================================
-   REORGANIZAÇÃO v51 — ÁREAS (JOGO / APRENDIZADO / ÁREA GERAL)
-   renderAprendizado(): home da área de Aprendizado — cursos,
-   recomendações e progresso dos estudos. renderProgressoEstudos():
-   tela de Progresso dos Estudos / Histórico de aprendizagem — só
-   leitura de snakeNexusCursoSnake (histórico antigo do Curso Snake)
-   + snakeNexusCursos (curso selecionado) + leitura do histórico
-   da Lição do Dia (lerHistoricoDiaria), sem coletar dado novo.
-   SEPARAÇÃO v52 (20/12/2026): a Lição do Dia e o XP de aprendizado
-   saíram do jogo; a avaliação de lição foi removida
-   daqui — avaliação de fase/missão continua no Jogo, com o
-   componente revisaoResultado compartilhado. O progresso feito no
-   site do curso fica no próprio site e não volta para o NEXUS:
-   cada lado fica com o seu progresso, sem sincronia.
-========================================================= */
-let notasOrigem = 'home'; /* v51: de onde as notas foram abertas ('home' | 'geral'). */
-function renderAprendizado() {
-    atualizarResumoCursos(); /* v52: sem Lição do Dia e sem XP de aprendizado nesta tela. */
-}
-function escaparHtml(texto) {
-    return String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-/* v52 — HISTÓRICO DA LIÇÃO DO DIA (só leitura, sem escrita)
-   A Lição do Dia saiu do jogo. O registro antigo (localStorage
-   da lição do dia) NÃO é apagado: as datas de lições concluídas
-   e resgatadas continuam legíveis aqui, como histórico. O XP de
-   aprendizado antigo (chave local do XP /
-   user_metadata.nexus_aprendizado) também não é apagado, mas
-   deixa de ser exibido — não há mais total de XP de aprendizado
-   no jogo. */
-function lerHistoricoDiaria() {
-    const vazio = { concluidas: [], resgatadas: [] };
-    try {
-        const bruto = JSON.parse(localStorage.getItem('snakeNexusDiaria') || 'null');
-        if (!bruto || typeof bruto !== 'object') return vazio;
-        const datas = lista => (Array.isArray(lista) ? [...new Set(lista.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : []);
-        return { concluidas: datas(bruto.concluidas), resgatadas: datas(bruto.resgatadas) };
-    } catch (erro) { return vazio; }
-}
-function renderProgressoEstudos() {
-    const resumo = $('progressoResumo');
-    const conteudo = $('progressoConteudo');
-    if (!conteudo) return;
-    const curso = cursoSelecionado();
-    const licoesAntigas = cursoSnakeConcluidasCount();
-    const historicoDiaria = lerHistoricoDiaria();
-    if (resumo) resumo.innerHTML = `<b>${curso ? escaparHtml(curso.titulo) : 'NENHUM CURSO SELECIONADO'}</b><span>${licoesAntigas} lição(ões) do antigo Curso Snake concluída(s) · ${historicoDiaria.concluidas.length} lição(ões) do dia concluída(s) até a v51</span>`;
-    const linhasDiaria = historicoDiaria.concluidas.slice(-7).reverse().map(d => {
-        const resgatada = historicoDiaria.resgatadas.includes(d);
-        return `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Lição do dia (até a v51) — ${escaparHtml(d)}</b><p>${resgatada ? 'Concluída e resgatada.' : 'Concluída.'} A Lição do Dia saiu do jogo na v52: o conteúdo de aprendizado agora mora no “Meus Cursos”.</p></div></li>`;
-    }).join('') || `<li class="nexus-revisao-vazio">Nenhuma lição do dia concluída antes da v52.</li>`;
-    const linhasCurso = licoesAntigas
-        ? Object.entries(cursoSnakeState.concluidas || {}).sort().map(([id, c]) =>
-            `<li class="nexus-revisao-item is-correto"><span class="nexus-revisao-marca">✓</span><div><b>Curso Snake (antigo, antes da v51) — ${escaparHtml(id)}</b><p>Concluída em ${escaparHtml((c.data || '').slice(0, 10))} · quiz ${c.acertos}/${c.total}${c.bonus ? ' · bônus de quiz 100%' : ''}. O conteúdo agora vive no “Meus Cursos”.</p></div></li>`).join('')
-        : `<li class="nexus-revisao-vazio">Nenhuma lição do antigo Curso Snake concluída — o conteúdo agora vive no “Meus Cursos”.</li>`;
-    conteudo.innerHTML = `
-        <h3 class="nexus-comunidade-subtitulo">CURSO SELECIONADO</h3>
-        <ul class="nexus-revisao-lista"><li class="nexus-revisao-item is-info"><span class="nexus-revisao-marca">•</span><div><b>${curso ? escaparHtml(curso.titulo) : 'Nenhum curso selecionado'}</b><p>${curso ? 'Abre em outra aba, no site do curso. O progresso feito lá fica no próprio site e não volta para o NEXUS: cada lado fica com o seu progresso, sem sincronia.' : 'Escolha um curso na tela de Cursos, na área de Aprendizado.'}</p></div></li></ul>
-        <h3 class="nexus-comunidade-subtitulo">CURSO SNAKE ANTIGO (ANTES DA v51)</h3>
-        <ul class="nexus-revisao-lista">${linhasCurso}</ul>
-        <h3 class="nexus-comunidade-subtitulo">LIÇÃO DO DIA — HISTÓRICO (ATÉ A v51)</h3>
-        <ul class="nexus-revisao-lista">${linhasDiaria}</ul>
-        <p class="nexus-curso-nota">Cada lado fica com o seu progresso: o que você faz no site do curso fica no próprio site e não volta para o NEXUS; o que você faz no jogo fica no jogo. Não há sincronia entre os dois.</p>`;
-}
+/* v53: as telas de ensino foram removidas do jogo — ver histórico git. */
+let notasOrigem = 'home'; /* De onde as notas foram abertas ('home' | 'geral'). */
 function voltarDaComunidade() {
-    showScreen(comunidadeOrigem === 'aprendizado' ? 'aprendizadoPage' : 'areaGeralPage');
+    showScreen('areaGeralPage');
 }
 
 /* =========================================================
@@ -3419,7 +3047,6 @@ function reset() {
     grow = 0;
     score = 0;
     coinsThisRun = 0;
-    macasThisRun = 0;
     color = C[Math.floor(Math.random() * C.length)];
     rgbOn = false;
     rgb = null;
@@ -3527,7 +3154,7 @@ function move() {
 
     const idxComida = foods.findIndex(f => celulasHead.some(c => c.x === f.x && c.y === f.y));
     if (idxComida !== -1) {
-        if (!devAtivo() && !historiaAtiva) { registrarMetricaMissao('apples', (missionState.apples || 0) + 1); macasThisRun++; }
+        if (!devAtivo() && !historiaAtiva) { registrarMetricaMissao('apples', (missionState.apples || 0) + 1); }
         const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
         score += devVal('valorMaca') ?? ptsBase;
         grow += devVal('crescimento') ?? ptsBase;
@@ -3987,7 +3614,7 @@ function loop(now) {
     requestAnimationFrame(loop);
 }
 
-const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'coursesPage', 'communityPage', 'recomendacoesPage', 'aprendizadoPage', 'areaGeralPage', 'contaPage', 'progressoPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado'];
+const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'communityPage', 'areaGeralPage', 'contaPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado'];
 let nexusLogoRaf = null;
 let nexusLogoLastFrame = 0;
 function desenharLogoNexus(tempo = 0) {
@@ -4038,20 +3665,12 @@ function showScreen(id) {
         renderMissoes();
     } else if (id === 'achievementsPage') {
         renderConquistas();
-    } else if (id === 'coursesPage') {
-        renderCursos();
-    } else if (id === 'aprendizadoPage') {
-        renderAprendizado(); /* v51: home da área de Aprendizado. */
-    } else if (id === 'progressoPage') {
-        renderProgressoEstudos(); /* v51: histórico de aprendizagem. */
     } else if (id === 'contaPage') {
         atualizarUIAuth(); /* v51: Conta/Login mora na Área Geral. */
     } else if (id === 'areaGeralPage') {
         atualizarResumoComunidade();
     } else if (id === 'communityPage') {
         renderComunidade();
-    } else if (id === 'recomendacoesPage') {
-        renderRecomendacoes();
     } else if (id === 'themesPage') {
         draftTheme = theme; renderTemas();
     } else if (id === 'difficultyPage') {
@@ -4101,7 +3720,6 @@ function atualizarStatusJogador() {
     [['homeNick', apelido], ['profileNickPage', apelido], ['profileLevel', playerLevel()], ['profileLevelPage', playerLevel()], ['profileXP', totalXP], ['profileXPPage', `${totalXP} XP`], ['profileCoins', coins], ['profileCoinsPage', coins], ['profileSkin', skinNome], ['profileSkinPage', skinNome], ['profileTheme', temaNome], ['profileThemePage', temaNome], ['settingThemeLabel', temaNome], ['settingDifficultyLabel', diff], ['settingModeLabel', MAPMODE_LABEL[mapMode]], ['settingsThemeValue', temaNome], ['settingsDifficultyValue', diff], ['settingsModeValue', MAPMODE_LABEL[mapMode]], ['homeConfigSummary', `${temaNome} · ${diff} · ${MAPMODE_LABEL[mapMode]}`]].forEach(([id, value]) => { if ($(id)) $(id).textContent = value; });
     atualizarResumoMissoes();
     atualizarResumoConquistas();
-    atualizarResumoCursos();
 }
 
 function startRound() {
@@ -4834,17 +4452,11 @@ ligarBotao('profileConta', () => showScreen('contaPage'));
 ligarBotao('openSettings', () => showScreen('settingsPage'));
 ligarBotao('openMissions', () => showScreen('missionPage'));
 ligarBotao('openAchievements', () => showScreen('achievementsPage'));
-ligarBotao('openCourses', () => showScreen('coursesPage'));
-ligarBotao('openAprendizado', () => showScreen('aprendizadoPage'));
 ligarBotao('openAreaGeral', () => showScreen('areaGeralPage'));
 ligarBotao('openConta', () => showScreen('contaPage'));
-ligarBotao('openProgressoEstudos', () => showScreen('progressoPage'));
 ligarBotao('abrirNotasGeral', () => { notasOrigem = 'geral'; showScreen('notasAtualizacao'); });
 ligarBotao('comunidadeVoltar', voltarDaComunidade);
-ligarBotao('openCommunityAprendizado', () => { comunidadeOrigem = 'aprendizado'; comunidadeAreaFiltro = 'aprendizado'; showScreen('communityPage'); });
-ligarBotao('openCommunity', () => { comunidadeOrigem = 'geral'; comunidadeAreaFiltro = 'todas'; showScreen('communityPage'); });
-ligarBotao('openRecommendations', () => showScreen('recomendacoesPage'));
-ligarBotao('coursesGoRecommendations', () => showScreen('recomendacoesPage'));
+ligarBotao('openCommunity', () => showScreen('communityPage'));
 ligarComunidade(); /* Etapa 5: liga o botão de envio (uma única vez). */
 ligarBotao('profileAchievements', () => showScreen('achievementsPage'));
 ligarBotao('goThemes', () => showScreen('themesPage'));
@@ -4856,7 +4468,6 @@ ligarBotao('settingsGoModes', () => showScreen('modesPage'));
 ligarBotao('profileSkins', () => showScreen('menuSkins'));
 ligarBotao('profileRank', showRank);
 document.querySelectorAll('[data-home]').forEach(btn => btn.addEventListener('click', home));
-document.querySelectorAll('[data-aprendizado]').forEach(btn => btn.addEventListener('click', () => showScreen('aprendizadoPage')));
 document.querySelectorAll('[data-area-geral]').forEach(btn => btn.addEventListener('click', () => showScreen('areaGeralPage')));
 document.querySelectorAll('[data-settings]').forEach(btn => btn.addEventListener('click', () => showScreen('settingsPage')));
 ligarBotao('themeConfirm', confirmarTema); ligarBotao('difficultyConfirm', confirmarDificuldade); ligarBotao('modeConfirm', confirmarModo);
