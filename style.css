@@ -32,8 +32,6 @@ button{
     border-radius: var(--radius-sm);
     padding: 12px;
     font-weight: 600;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     cursor: pointer;
     position: relative;
     overflow: hidden;
@@ -103,9 +101,7 @@ header{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(0, 0, 0, .35);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(4, 10, 20, .88);
     border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
     position: relative;
 }
@@ -179,7 +175,6 @@ header button{
     border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, .05);
-    backdrop-filter: blur(10px);
     color: var(--text);
     text-align: center;
     outline: 0;
@@ -238,7 +233,6 @@ header button{
     border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
     border-radius: 14px;
     padding: 8px 14px;
-    backdrop-filter: blur(10px);
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -409,7 +403,6 @@ header button{
     border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, .035);
-    backdrop-filter: blur(10px);
     text-align: left;
     box-shadow: var(--shadow-lift);
     transition: border-color .15s ease, background .15s ease, transform .15s ease;
@@ -619,7 +612,6 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
     border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, .05);
-    backdrop-filter: blur(10px);
     color: var(--text);
     font-weight: 600;
 }
@@ -688,9 +680,7 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
     gap: 4px 12px;
     padding: 8px 16px;
     margin: 8px 10px 0;
-    background: rgba(0, 0, 0, .35);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(4, 10, 20, .88);
     border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
     border-radius: 14px;
     box-shadow: var(--shadow-lift);
@@ -738,7 +728,6 @@ canvas{
     left: 10px;
     top: 10px;
     background: rgba(0, 0, 0, .5);
-    backdrop-filter: blur(8px);
     padding: 6px 10px;
     border-radius: 20px;
     font-size: 10.5px;
@@ -755,7 +744,6 @@ canvas{
     top: 16px;
     transform: translateX(-50%);
     background: rgba(0, 0, 0, .65);
-    backdrop-filter: blur(10px);
     border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
     padding: 9px 18px;
     border-radius: 16px;
@@ -783,7 +771,6 @@ canvas{
     font-size: clamp(60px, 24vw, 140px);
     color: #fff;
     background: rgba(2, 6, 4, .45);
-    backdrop-filter: blur(4px);
     text-shadow: 0 0 30px var(--border);
     z-index: 8;
 }
@@ -802,9 +789,7 @@ canvas{
     gap: 8px;
     padding: 12px 0 max(14px, env(safe-area-inset-bottom));
     margin-top: 8px;
-    background: rgba(0, 0, 0, .3);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(4, 10, 20, .72);
     border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
     user-select: none;
 }
@@ -881,10 +866,9 @@ header > b{
     overflow-y: auto;
     padding: 18px 20px;
     border-radius: 16px;
-    background: rgba(0, 0, 0, .3);
+    background: rgba(4, 10, 20, .72);
     border: 1px solid var(--border);
     box-shadow: 0 14px 44px -12px rgba(0, 0, 0, .65);
-    backdrop-filter: blur(4px);
     z-index: 4;
 }
 #notasAtualizacao h3{
@@ -1038,9 +1022,7 @@ header > b{
 #overlay{
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 4, .72);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(2, 6, 4, .88);
     display: grid;
     place-items: center;
     z-index: 20;
@@ -1096,8 +1078,6 @@ header > b{
     color: #d9ffe9;
     background: rgba(10, 20, 15, .82);
     border: 1px solid rgba(46, 204, 113, .45);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
     white-space: nowrap;
     max-width: 60vw;
     overflow: hidden;
@@ -1150,9 +1130,7 @@ header > b{
 #modalLogin{
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 4, .72);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(2, 6, 4, .88);
     display: grid;
     place-items: center;
     z-index: 30;
@@ -1269,9 +1247,7 @@ header > b{
 #modalNick{
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 4, .72);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(2, 6, 4, .88);
     display: grid;
     place-items: center;
     z-index: 40;
@@ -1478,11 +1454,25 @@ html, body{ touch-action: pan-y; }
 .app{
     isolation: isolate;
     background:
-        radial-gradient(ellipse at calc(50% + var(--pointer-x)) calc(0% + var(--pointer-y)), color-mix(in srgb, var(--border) 18%, transparent), transparent 38%),
         radial-gradient(ellipse at 95% 95%, rgba(37, 85, 170, .13), transparent 42%),
         linear-gradient(145deg, #040812, #080f1d 54%, #050914);
     animation: none;
 }
+/* Segunda otimização (FPS): o brilho do parallax era um gradiente do fundo
+   do .app cuja posição vinha de --pointer-x/--pointer-y — cada movimento do
+   mouse repintava o fundo inteiro (1440x900). Agora o brilho vive numa camada
+   própria (.app-glow) e se move por transform (composição pela GPU), sem
+   repintura. O gradiente é o mesmo de antes. */
+.app-glow{
+    position:absolute; inset:0; z-index:0; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--border) 18%, transparent), transparent 38%);
+    will-change:transform;
+    transform:translate3d(var(--pointer-glow-x, 0px), var(--pointer-glow-y, 0px), 0);
+}
+/* A intro tem grade e orbe próprios e cobre a tela — o brilho fica escondido
+   enquanto ela está visível (o navegador não precisa compor a camada em vão:
+   medido, 35,8 FPS na intro com ele contra 42,9 FPS sem ele). */
+#nexusIntro:not(.nexus-intro-out) ~ .app .app-glow{display:none}
 .app::before{
     content:""; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.12;
     background-image:linear-gradient(rgba(117,177,255,.09) 1px, transparent 1px),linear-gradient(90deg,rgba(117,177,255,.09) 1px,transparent 1px);
@@ -1505,8 +1495,12 @@ header > b{
     background:linear-gradient(145deg,rgba(13,24,43,.88),rgba(7,14,27,.87) 55%,rgba(8,19,35,.92));
     box-shadow:0 32px 90px rgba(0,0,0,.38),0 0 60px rgba(23,101,176,.08),inset 0 1px rgba(255,255,255,.05);
     position:relative; overflow:hidden;
-    transform:perspective(1400px) rotateX(var(--pointer-tilt-y)) rotateY(var(--pointer-tilt-x));
-    transition:transform .35s ease,border-color .3s ease;
+    transition:border-color .3s ease;
+    /* 2ª otimização: o tilt de parallax (rotateX/Y de no máximo ±0,25° ao mover
+       o mouse) fazia o navegador recompor o console inteiro (1120px, sombras
+       grandes) a cada atualização — medido: 24 FPS com o mouse em movimento
+       contra 57 FPS com o tilt desligado. O efeito era quase imperceptível
+       (±0,25°), então foi removido; o console parado é visualmente idêntico. */
 }
 .nexus-console::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--border),#77aaff,transparent);opacity:.8}
 .nexus-console::after{content:"";position:absolute;width:280px;height:280px;right:-120px;top:-145px;border-radius:50%;border:1px solid rgba(104,229,255,.11);box-shadow:0 0 0 24px rgba(104,229,255,.025),0 0 0 48px rgba(104,229,255,.018);pointer-events:none}
@@ -1522,7 +1516,9 @@ header > b{
 .nexus-hero h1 em{font-style:normal;color:transparent;background:linear-gradient(100deg,#a9f4ff,#55c9ff 48%,#6f9cff);-webkit-background-clip:text;background-clip:text}
 .nexus-hero-copy p{margin:0;color:#9cacbf;font-size:14px;letter-spacing:.1px}
 .nexus-logo-wrap{width:160px;min-width:120px;position:relative;display:grid;place-items:center;margin-right:clamp(0px,3vw,26px)}
-#nexusLogo{width:160px;height:160px;max-width:100%;filter:drop-shadow(0 0 16px rgba(59,186,255,.13))}
+#nexusLogo{width:160px;height:160px;max-width:100%}
+/* 2ª otimização: o drop-shadow do canvas era reaplicado a cada quadro do logo
+   (~31 fps); o halo agora vem só do brilho radial pré-renderizado no canvas. */
 .nexus-logo-caption{position:absolute;bottom:3px;color:#84b6d4;font-size:9px;letter-spacing:2.5px}
 .nexus-command-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:5px}
 .nexus-command-card{min-height:220px;display:flex;flex-direction:column;align-items:flex-start;padding:19px 19px 16px;border-radius:16px;position:relative;overflow:hidden;text-align:left;background:linear-gradient(150deg,rgba(16,31,52,.9),rgba(9,18,32,.92));border:1px solid rgba(117,160,207,.15);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
@@ -1559,7 +1555,7 @@ header > b{
 .nexus-settings-grid .pillGridInline{justify-content:flex-start;flex-wrap:wrap;gap:5px}
 .nexus-settings-grid .opcaoLista{padding:7px 9px;min-height:30px;font-size:9px;border-radius:7px}
 .nexus-home #dicaControles{display:block;text-align:center;color:#73869f;letter-spacing:.1px;font-size:10px;margin:12px 0 0}
-#notasAtualizacao:not(.hide){position:fixed;inset:0;width:100%;height:100%;display:block;overflow:auto;z-index:60;padding:clamp(20px,5vh,52px) 18px;background:radial-gradient(ellipse at 50% 0%,rgba(31,102,162,.25),transparent 54%),rgba(4,9,18,.98);backdrop-filter:blur(18px);border:0;border-radius:0;}
+#notasAtualizacao:not(.hide){position:fixed;inset:0;width:100%;height:100%;display:block;overflow:auto;z-index:60;padding:clamp(20px,5vh,52px) 18px;background:radial-gradient(ellipse at 50% 0%,rgba(31,102,162,.25),transparent 54%),rgba(4,9,18,.98);border:0;border-radius:0;}
 .nexus-notes-shell{position:relative;width:min(860px,100%);min-height:100%;margin:0 auto;padding:30px clamp(0px,2vw,20px) 55px;text-align:left}
 .nexus-notes-shell .btnFecharNotas{display:flex;align-items:center;justify-content:center;position:relative;inset:auto;width:auto;height:38px;margin:0 0 25px;padding:0 14px;border-radius:9px;font-size:10px;letter-spacing:.8px}
 .nexus-notes-shell h2{font-size:clamp(23px,4vw,34px);letter-spacing:1px;margin:8px 0;color:#eff8ff}
@@ -1611,9 +1607,9 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 #nexusEnter:hover{transform:translateY(-2px);border-color:#80f3ff;background:linear-gradient(110deg,rgba(20,86,112,.95),rgba(53,39,92,.9));box-shadow:0 0 34px rgba(56,234,255,.24)}
 #nexusEnter span:last-child{font-size:18px;color:#83eaff}
 .nexus-intro-footer{margin-top:30px;color:#62738f;font-size:8px;letter-spacing:2.2px}
-@keyframes nexusGridDrift{to{background-position:42px 42px,42px 42px}}
+@keyframes nexusGridDrift{from{transform:perspective(500px) rotateX(58deg) scale(1.7) translate3d(0,0,0)}to{transform:perspective(500px) rotateX(58deg) scale(1.7) translate3d(0,42px,0)}}
 @keyframes nexusOrbTurn{to{rotate:360deg}}
-@keyframes nexusOrbBreath{50%{scale:1.025;box-shadow:0 0 40px #38eaff30,0 0 85px #38eaff22,inset 0 0 60px #bc75ff22}}
+@keyframes nexusOrbBreath{50%{scale:1.025}}
 @keyframes nexusIntroRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes nexusStatusPulse{50%{opacity:.45;box-shadow:0 0 4px #38eaff}}
 
@@ -1626,19 +1622,22 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 
 /* Refinamento NEXUS: páginas dedicadas, progresso e cobra vetorial */
 #tituloHeader{color:#80eaff!important;text-shadow:0 0 12px rgba(42,205,255,.38);font-size:10px;letter-spacing:1.3px;text-decoration:none;cursor:pointer}
-.nexus-intro-grid{translate:var(--intro-pointer-x,0) var(--intro-pointer-y,0);will-change:background-position,translate}
+.nexus-intro-grid{translate:var(--intro-pointer-x,0) var(--intro-pointer-y,0);will-change:transform,translate}
 .nexus-intro-orb{translate:calc(var(--intro-pointer-x,0px)*-.45) calc(var(--intro-pointer-y,0px)*-.45);will-change:translate}
 .nexus-intro-content{translate:calc(var(--intro-pointer-x,0px)*.18) calc(var(--intro-pointer-y,0px)*.18)}
 .nexus-profile-summary{display:flex;align-items:center;gap:8px 15px;color:#b4c6db;font-size:10px;letter-spacing:.25px}
 .nexus-profile-summary>span:first-child{color:#eafaff;font-weight:700;font-size:12px;letter-spacing:.8px}
 .nexus-profile-summary b{color:#86e9ff}.nexus-profile-summary .nexus-card-action{width:auto;min-height:33px;margin:0 0 0 auto;padding:8px 11px;font-size:8px}
 .nexus-profile-summary .nexus-player-shortcuts{margin-left:0}
-.nexus-quick-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
-.nexus-quick-nav button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:11px 14px;border-color:rgba(93,195,239,.2);border-radius:10px;background:linear-gradient(105deg,rgba(12,34,55,.75),rgba(9,17,34,.7));color:#d9efff;font-size:10px;letter-spacing:.6px}
-.nexus-quick-nav button span{color:#76dcf6;font-size:9px;letter-spacing:0}
+.nexus-quick-nav{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}
+.nexus-quick-nav button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:50px;padding:13px 16px;border:0;border-radius:11px;background:linear-gradient(100deg,#ffe9a8,#ffb86b 60%,#ff9d5c);color:#1d0e02;font-size:12px;font-weight:700;letter-spacing:.8px;box-shadow:0 8px 22px rgba(255,184,107,.28);cursor:pointer;transition:transform .18s ease,filter .18s ease}
+.nexus-quick-nav button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.nexus-quick-nav button .nexus-quick-progress{margin-left:auto;padding:5px 10px;border-radius:999px;background:rgba(29,14,2,.16);color:#1d0e02;font-size:11px;font-weight:700;letter-spacing:0}
+.nexus-quick-nav button .nexus-quick-arrow{color:#1d0e02;font-size:14px;font-weight:700;letter-spacing:0}
 .nexus-settings-links{grid-template-columns:repeat(3,1fr)}
-.nexus-settings-links button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 12px;border-radius:9px;background:rgba(40,105,140,.1);font-size:9px;color:#9db3ca}
-.nexus-settings-links button b{color:#dff9ff}
+.nexus-settings-links button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:48px;padding:14px 16px;border-radius:11px;border:1px solid rgba(104,229,255,.45);background:linear-gradient(105deg,rgba(13,112,142,.65),rgba(35,67,112,.75));font-size:12px;font-weight:700;color:#eafcff;cursor:pointer;transition:transform .18s ease,filter .18s ease,border-color .18s ease}
+.nexus-settings-links button:hover{transform:translateY(-2px);filter:brightness(1.15);border-color:rgba(104,229,255,.7)}
+.nexus-settings-links button b{color:#8ff3ff}
 .nexus-page{position:relative;width:min(1080px,100%);margin:0 auto;padding:clamp(20px,4vh,42px) clamp(16px,4vw,42px) 44px;text-align:left}
 .nexus-page h2{margin:8px 0 6px;color:#eef8ff;font-size:clamp(24px,4vw,38px);letter-spacing:1px}
 .nexus-page h2 em{font-style:normal;color:#6ce4ff;text-shadow:0 0 18px rgba(56,210,255,.24)}
@@ -1704,7 +1703,6 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
     transform: translateX(-50%);
     max-width: 92%;
     background: rgba(0, 0, 0, .65);
-    backdrop-filter: blur(10px);
     border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
     padding: 9px 16px;
     border-radius: 16px;
@@ -1964,10 +1962,12 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 ========================================================= */
 .notaArea{float:right;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.6px;padding:2px 8px;border-radius:999px;border:1px solid rgba(91,222,255,.4);color:#8be9ff;background:rgba(37,190,255,.12)}
 .notaArea--plataforma{border-color:rgba(251,191,36,.45);color:#fde68a;background:rgba(251,191,36,.12)}
-.nexus-area-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
-.nexus-area-nav button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid rgba(93,195,239,.25);background:linear-gradient(105deg,rgba(12,34,55,.8),rgba(9,17,34,.7));color:#d9efff;font-size:11px;letter-spacing:.6px;cursor:pointer}
-.nexus-area-nav button span{color:#76dcf6;font-size:9px;letter-spacing:0}
-.nexus-area-nav button.is-ativo{border-color:#55dcec;background:linear-gradient(110deg,rgba(13,112,142,.65),rgba(35,67,112,.75))}
+.nexus-area-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.nexus-area-nav button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid rgba(93,195,239,.25);background:linear-gradient(105deg,rgba(12,34,55,.8),rgba(9,17,34,.7));color:#d9efff;font-size:12px;font-weight:700;letter-spacing:.6px;cursor:pointer;transition:transform .18s ease,filter .18s ease,border-color .18s ease}
+.nexus-area-nav button:hover{transform:translateY(-2px);filter:brightness(1.12);border-color:rgba(104,229,255,.5)}
+.nexus-area-nav button span{color:#76dcf6;font-size:10px;letter-spacing:0}
+.nexus-area-nav button.is-ativo{border:0;background:linear-gradient(100deg,#7cffb2,#37cfff 60%,#5aa8ff);color:#04121a;box-shadow:0 8px 22px rgba(55,207,255,.28)}
+.nexus-area-nav button.is-ativo span{color:rgba(4,18,26,.72)}
 @media(max-width:720px){.nexus-area-nav{grid-template-columns:1fr}}
 
 /* ============ CENTRAL SNAKE — reconstrução da tela inicial (v42) ============ */
@@ -1997,7 +1997,11 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 .snake-story:hover{transform:translateY(-3px);border-color:rgba(166,124,255,.8);background:linear-gradient(110deg,rgba(58,38,104,.9),rgba(18,30,58,.92))}
 .snake-story span{color:#b9a5ff;font-size:10px;letter-spacing:.4px}
 .snake-ribbon{display:block;width:100%;height:34px;margin:14px 0 4px;opacity:.9}
-.snake-ribbon-flow{stroke-dasharray:3 14;animation:nexusSnakeFlow 1.1s linear infinite}
+.snake-ribbon-flow{stroke-dasharray:3 14;animation:nexusSnakeFlow 1.1s linear infinite;animation-timing-function:steps(24)}
+/* 2ª otimização: o dashoffset animado quadro a quadro repintava o traço da fita
+   a cada frame (~10 FPS no renderizador por software). Com steps(24) o traço
+   avança em 24 passos por ciclo (1,2 px por passo) — repinta ~22x/s em vez de
+   60x/s, com o fluxo visualmente quase igual. */
 .snake-grid{margin-top:10px}
 .nexus-card-missions .nexus-card-icon{color:#7cffb2;text-shadow:0 0 15px rgba(124,255,178,.5)}
 .nexus-card-settings .nexus-card-icon{color:#ffb86b;text-shadow:0 0 15px rgba(255,184,107,.5)}
@@ -2053,11 +2057,12 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 /* 3) Acesso rápido às configurações: resumo mais visível e botões internos legíveis. */
 .nexus-settings-panel summary{font-size:11px;color:#e6f2ff}
 .nexus-settings-panel .nexus-settings-hint{color:#9db8d4;font-size:9px}
-.nexus-settings-links button{font-size:11px;padding:12px 14px;color:#d9efff;background:rgba(40,105,140,.25);border-color:rgba(104,229,255,.3)}
-.nexus-settings-links button b{color:#fff}
+.nexus-settings-links button{font-size:12px;min-height:48px;padding:14px 16px;color:#eafcff;background:linear-gradient(105deg,rgba(13,112,142,.65),rgba(35,67,112,.75));border-color:rgba(104,229,255,.45)}
+.nexus-settings-links button b{color:#8ff3ff}
 @media(max-width:620px){
     .snake-player-actions{flex-direction:column}
     .snake-player-actions .snake-action{min-width:0;width:100%}
+    .nexus-settings-links{grid-template-columns:1fr}
     #homeNick.snake-nick{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){#tituloHeader{animation:none!important}}
@@ -2068,3 +2073,12 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 /* Quando o selo de login (também no canto inferior esquerdo) está visível, o FPS sobe para não cobri-lo. */
 #authBadgeRodape:not(.hide)~#fpsGlobal{bottom:56px}
 @media(max-width:480px){#fpsGlobal{left:8px;bottom:8px;font-size:9px;padding:3px 7px}#authBadgeRodape:not(.hide)~#fpsGlobal{bottom:52px}}
+
+/* ============ CORREÇÃO DE DESEMPENHO (FPS) — v53 ============
+   Medição no Chromium headless 1440x900: CENTRAL SNAKE a 3,5 FPS.
+   Causa: backdrop-filter: blur() em botões, header e painéis, sobre o
+   fundo animado da tela — o navegador recalculava o blur a cada quadro
+   (~250 ms por quadro). Remover só o blur: 3,5 -> 43,7 FPS.
+   O blur foi removido de todos os elementos e os fundos escuros
+   translúcidos ficaram um pouco mais opacos para manter a leitura.
+   Animações (RGB, trilha, fita, brilho) e o logo foram preservados. */

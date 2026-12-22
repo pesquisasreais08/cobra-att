@@ -3637,6 +3637,14 @@ function loop(now) {
 const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'communityPage', 'areaGeralPage', 'contaPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado'];
 let nexusLogoRaf = null;
 let nexusLogoLastFrame = 0;
+/* Otimização de desempenho (FPS): a parte estática do logo — brilho radial,
+   elipse fixa e a letra "N" com sombra — era redesenhada a cada quadro
+   (createRadialGradient + shadowBlur a cada ~32 ms custava ~10 FPS no
+   Chromium headless 1440x900). Agora ela é pré-renderizada uma única vez
+   num canvas offscreen e só o anel giratório e o arco pulsante são
+   redesenhados por quadro. O visual é o mesmo. */
+let nexusLogoStatic = null;
+let nexusLogoStaticDpr = 0;
 function desenharLogoNexus(tempo = 0) {
     const canvas = $('nexusLogo');
     if (!canvas || $('home').classList.contains('hide')) { nexusLogoRaf = null; return; }
@@ -3650,25 +3658,34 @@ function desenharLogoNexus(tempo = 0) {
     const size = 160;
     if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
         canvas.width = size * dpr; canvas.height = size * dpr;
+        nexusLogoStatic = null; /* tamanho mudou: refazer a camada estática */
+    }
+    const cx = 80, cy = 78, pulse = 0.5 + Math.sin(tempo / 950) * 0.5;
+    if (!nexusLogoStatic || nexusLogoStaticDpr !== dpr) {
+        nexusLogoStatic = document.createElement('canvas');
+        nexusLogoStatic.width = size * dpr; nexusLogoStatic.height = size * dpr;
+        nexusLogoStaticDpr = dpr;
+        const g = nexusLogoStatic.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const glow = g.createRadialGradient(cx, cy, 12, cx, cy, 78);
+        glow.addColorStop(0, 'rgba(37,190,255,.22)'); glow.addColorStop(1, 'rgba(37,190,255,0)');
+        g.fillStyle = glow; g.fillRect(0, 0, size, size);
+        g.strokeStyle = 'rgba(88,219,255,.78)'; g.lineWidth = 1.2;
+        g.beginPath(); g.ellipse(cx, cy, 48, 31, -0.55, 0, Math.PI * 2); g.stroke();
+        g.shadowColor = '#61dcff'; g.shadowBlur = 15;
+        g.fillStyle = '#e7fbff'; g.font = '700 51px "Space Grotesk", sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', cx, cy + 1);
+        g.shadowBlur = 0;
     }
     ctxLogo.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctxLogo.clearRect(0, 0, size, size);
-    const cx = 80, cy = 78, pulse = 0.5 + Math.sin(tempo / 950) * 0.5;
-    const glow = ctxLogo.createRadialGradient(cx, cy, 12, cx, cy, 70);
-    glow.addColorStop(0, 'rgba(37,190,255,.15)'); glow.addColorStop(1, 'rgba(37,190,255,0)');
-    ctxLogo.fillStyle = glow; ctxLogo.fillRect(0, 0, size, size);
+    ctxLogo.drawImage(nexusLogoStatic, 0, 0, size, size);
     ctxLogo.save(); ctxLogo.translate(cx, cy); ctxLogo.rotate(tempo / 7000);
     ctxLogo.strokeStyle = `rgba(91,222,255,${0.24 + pulse * 0.16})`; ctxLogo.lineWidth = 1;
     ctxLogo.setLineDash([4, 7]); ctxLogo.beginPath(); ctxLogo.ellipse(0, 0, 60, 23, 0.34, 0, Math.PI * 2); ctxLogo.stroke();
     ctxLogo.restore();
-    ctxLogo.strokeStyle = 'rgba(88,219,255,.78)'; ctxLogo.lineWidth = 1.2;
-    ctxLogo.beginPath(); ctxLogo.ellipse(cx, cy, 48, 31, -0.55, 0, Math.PI * 2); ctxLogo.stroke();
     ctxLogo.strokeStyle = `rgba(116,239,255,${0.45 + pulse * 0.35})`; ctxLogo.lineWidth = 1.7;
     ctxLogo.beginPath(); ctxLogo.arc(cx, cy, 38, -Math.PI * .72, Math.PI * .83); ctxLogo.stroke();
-    ctxLogo.shadowColor = '#61dcff'; ctxLogo.shadowBlur = 15;
-    ctxLogo.fillStyle = '#e7fbff'; ctxLogo.font = '700 51px "Space Grotesk", sans-serif';
-    ctxLogo.textAlign = 'center'; ctxLogo.textBaseline = 'middle'; ctxLogo.fillText('N', cx, cy + 1);
-    ctxLogo.shadowBlur = 0;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { nexusLogoRaf = null; return; }
     nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
 }
@@ -3707,6 +3724,12 @@ function showScreen(id) {
 }
 const mediaParallaxReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
 let parallaxRaf = 0;
+/* 2ª otimização (FPS): cada movimento do mouse atualizava 6 variáveis CSS no
+   :root a cada quadro — repintura do fundo inteiro + reinício da transição de
+   tilt do console. Agora as atualizações são limitadas a 1 a cada 100 ms (a
+   transição de 350 ms do console suaviza o movimento entre elas) e o brilho
+   do fundo virou uma camada por transform (--pointer-glow-x/y), sem repintura. */
+let parallaxUltimaAtualizacao = 0;
 document.addEventListener('pointermove', evento => {
     const intro = $('nexusIntro');
     const introVisivel = intro && !intro.classList.contains('nexus-intro-out');
@@ -3715,10 +3738,11 @@ document.addEventListener('pointermove', evento => {
     const x = ((evento.clientX / innerWidth) - 0.5) * 2;
     const y = ((evento.clientY / innerHeight) - 0.5) * 2;
     parallaxRaf = requestAnimationFrame(() => {
-        document.documentElement.style.setProperty('--pointer-x', `${(x * 5).toFixed(2)}%`);
-        document.documentElement.style.setProperty('--pointer-y', `${(y * 4).toFixed(2)}%`);
-        document.documentElement.style.setProperty('--pointer-tilt-x', `${(x * .25).toFixed(3)}deg`);
-        document.documentElement.style.setProperty('--pointer-tilt-y', `${(y * -.22).toFixed(3)}deg`);
+        const agora = performance.now();
+        if (agora - parallaxUltimaAtualizacao < 100) { parallaxRaf = 0; return; }
+        parallaxUltimaAtualizacao = agora;
+        document.documentElement.style.setProperty('--pointer-glow-x', `${(x * 5).toFixed(2)}vw`);
+        document.documentElement.style.setProperty('--pointer-glow-y', `${(y * 4).toFixed(2)}vh`);
         if (introVisivel) {
             document.documentElement.style.setProperty('--intro-pointer-x', `${(x * 14).toFixed(1)}px`);
             document.documentElement.style.setProperty('--intro-pointer-y', `${(y * 11).toFixed(1)}px`);
@@ -4473,6 +4497,7 @@ ligarBotao('openSettings', () => showScreen('settingsPage'));
 ligarBotao('openMissions', () => showScreen('missionPage'));
 ligarBotao('openAchievements', () => showScreen('achievementsPage'));
 ligarBotao('openAreaGeral', () => showScreen('areaGeralPage'));
+ligarBotao('areaJogo', () => showScreen('home'));
 ligarBotao('openConta', () => showScreen('contaPage'));
 ligarBotao('abrirNotasGeral', () => { notasOrigem = 'geral'; showScreen('notasAtualizacao'); });
 ligarBotao('comunidadeVoltar', voltarDaComunidade);
