@@ -3576,6 +3576,26 @@ function hud() {
 
 let nexusFpsFrames = 0;
 let nexusFpsStartedAt = 0;
+/* Contador de FPS global: sempre visível no canto inferior esquerdo, em todas as telas.
+   Loop próprio via requestAnimationFrame, independente do loop da partida; a guarda
+   window.__nexusFpsGlobalIniciado impede criar um segundo contador/loop. */
+let nexusFpsGlobalFrames = 0;
+let nexusFpsGlobalStartedAt = 0;
+function nexusFpsGlobalLoop(now) {
+    nexusFpsGlobalFrames++;
+    if (!nexusFpsGlobalStartedAt) nexusFpsGlobalStartedAt = now;
+    if (now - nexusFpsGlobalStartedAt >= 500) {
+        const el = document.getElementById('fpsGlobalValor');
+        if (el) el.textContent = Math.round(nexusFpsGlobalFrames * 1000 / (now - nexusFpsGlobalStartedAt));
+        nexusFpsGlobalFrames = 0;
+        nexusFpsGlobalStartedAt = now;
+    }
+    requestAnimationFrame(nexusFpsGlobalLoop);
+}
+if (!window.__nexusFpsGlobalIniciado && document.getElementById('fpsGlobal')) {
+    window.__nexusFpsGlobalIniciado = true;
+    requestAnimationFrame(nexusFpsGlobalLoop);
+}
 function loop(now) {
     if (!run) return;
     nexusFpsFrames++;
