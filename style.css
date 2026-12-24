@@ -738,6 +738,25 @@ canvas{
     from{ opacity: 0; transform: translate(-50%, -6px) scale(.9); }
     to{ opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
+/* Presa: selo no HUD (sem backdrop-filter — otimização de FPS). */
+#presaBadge{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff2d4e, #ff7b00);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .4px;
+    box-shadow: 0 0 12px rgba(255, 45, 78, .55);
+}
+#presaBadge.impulso{
+    background: linear-gradient(90deg, #00c8ff, #40e0ff);
+    color: #00222e;
+    box-shadow: 0 0 12px rgba(64, 224, 255, .65);
+}
+#presaBadge.hide{display: none;}
 #toastEvento{
     position: absolute;
     left: 50%;
@@ -1365,18 +1384,104 @@ header > b{
 .botaoFaseHistoria.bloqueada:hover{
     transform: none;
 }
+.historiaCapitulo{
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-align: left;
+    width: min(560px, 94vw);
+    margin: 18px auto 4px;
+    color: var(--border);
+}
+.historiaCapituloSub{
+    font-size: 12px;
+    opacity: .65;
+    text-align: left;
+    width: min(560px, 94vw);
+    margin: 0 auto 10px;
+    line-height: 1.5;
+}
+.faseDif{
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 20px;
+    letter-spacing: .5px;
+    vertical-align: 1px;
+}
+.faseDif.dif-normal{ background: rgba(120, 255, 180, .14); color: #9df0bd; }
+.faseDif.dif-insano{ background: rgba(255, 80, 80, .16); color: #ffb3b3; }
+.faseObjetivo{
+    font-size: 11px;
+    opacity: .65;
+}
+/* Animações de resultado da História (só transform/opacidade, sem blur) */
+#overlay.anim-vitoria h2{ animation: historiaCelebrar .7s ease; }
+#overlay.anim-falha h2{ animation: historiaTremer .45s ease; }
+@keyframes historiaCelebrar{
+    0%{ transform: scale(.7); opacity: 0; }
+    55%{ transform: scale(1.12); opacity: 1; }
+    100%{ transform: scale(1); opacity: 1; }
+}
+@keyframes historiaTremer{
+    0%, 100%{ transform: translateX(0); }
+    25%{ transform: translateX(-7px); }
+    50%{ transform: translateX(6px); }
+    75%{ transform: translateX(-3px); }
+}
+.epilogoCard{ animation: fadeIn .5s ease; }
+.epilogoDragao{
+    border: 1px solid rgba(255, 190, 90, .55);
+    background: linear-gradient(135deg, rgba(255, 120, 40, .16), rgba(255, 215, 90, .07));
+    border-radius: 16px;
+    padding: 16px 14px;
+    margin: 6px 0 18px;
+    animation: historiaCelebrar .7s ease;
+}
+.epilogoDragaoEmoji{ font-size: 44px; animation: cutsceneFlutuar 2.6s ease-in-out infinite; }
+.epilogoDragao b{ display: block; font-size: 13px; letter-spacing: 1px; color: #ffd75a; margin: 6px 0; }
+.epilogoDragao p{ font-size: 13px; line-height: 1.55; opacity: .9; margin: 0 0 12px; }
+#historiaEpilogoDragaoUsar{
+    background: linear-gradient(135deg, #ff8a2a, #ffd75a);
+    color: #2a0a00;
+    font-weight: 700;
+    border: none;
+}
+.tagLendaria{
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: #ffd75a;
+    border: 1px solid rgba(255, 215, 90, .5);
+    border-radius: 20px;
+    padding: 2px 7px;
+    margin-left: 6px;
+    vertical-align: 2px;
+}
+.linhaSkin.lendaria{
+    border-color: rgba(255, 215, 90, .55);
+    background: linear-gradient(135deg, rgba(255, 120, 40, .10), rgba(255, 255, 255, .02));
+}
 
-/* Cutscene */
+/* Cutscene — tela de detalhe da fase */
 .cutsceneCard{
-    width: min(480px, 92vw);
-    margin: 30px auto 0;
-    padding: 30px 26px;
-    border-radius: 22px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
-    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
-    box-shadow: var(--shadow-soft);
+    width: min(520px, 94vw);
+    margin: 24px auto 0;
+    padding: 20px 22px 24px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, rgba(16, 28, 44, .92), rgba(6, 14, 24, .94));
+    border: 1px solid rgba(125, 255, 178, .18);
+    box-shadow: 0 18px 48px -18px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .03) inset;
     text-align: center;
     animation: fadeIn .4s ease;
+    position: relative;
+    overflow: hidden;
+}
+.cutsceneCard::before{
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7cffb2, #37cfff, #a67cff);
+    opacity: .9;
 }
 .cutsceneCobrinha{
     font-size: 46px;
@@ -1387,25 +1492,121 @@ header > b{
     0%, 100%{ transform: translateY(0) rotate(-4deg); }
     50%{ transform: translateY(-10px) rotate(4deg); }
 }
+/* Prévia animada: moldura com os chips da jornada e do tema. */
+.cutscenePreview{
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(125, 255, 178, .28);
+    box-shadow: 0 10px 28px -12px rgba(0, 0, 0, .7);
+    margin-bottom: 16px;
+}
+.cutsceneChip{
+    position: absolute;
+    top: 10px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #eaf8ff;
+    background: rgba(4, 10, 20, .72);
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 999px;
+    padding: 5px 10px;
+    pointer-events: none;
+    max-width: 62%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cutsceneChipCapitulo{ left: 10px; }
+.cutsceneChipTema{
+    right: 10px;
+    color: #ffe9a8;
+    border-color: rgba(255, 215, 90, .4);
+}
+.cutsceneTitulo{
+    font-size: clamp(21px, 4.5vw, 26px) !important;
+    letter-spacing: .5px !important;
+    margin: 2px 0 14px !important;
+    background: linear-gradient(90deg, #7cffb2, #37cfff 55%, #a67cff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+/* Bloco da história: aspas + barra lateral em gradiente. */
+.cutsceneHistoria{
+    margin: 0 0 16px;
+    padding: 2px 6px 2px 16px;
+    border-left: 3px solid transparent;
+    border-image: linear-gradient(180deg, #7cffb2, #37cfff, #a67cff) 1;
+    position: relative;
+    text-align: left;
+}
+.cutsceneHistoria::before{
+    content: "“";
+    position: absolute;
+    top: -14px;
+    left: 2px;
+    font-size: 34px;
+    line-height: 1;
+    color: rgba(124, 255, 178, .35);
+    font-family: Georgia, serif;
+    pointer-events: none;
+}
 .cutsceneTexto{
-    font-size: 14px;
-    line-height: 1.65;
-    opacity: .9;
-    margin: 10px 0 18px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: #dcebf7;
+    opacity: 1;
+    margin: 0;
     animation: fadeIn .6s ease .15s both;
 }
+/* Objetivo como chip em destaque. */
 .cutsceneObjetivo{
+    display: inline-block;
     font-size: 13px;
     font-weight: 700;
-    color: var(--border);
-    margin-bottom: 22px;
-    text-shadow: 0 0 12px color-mix(in srgb, var(--border) 50%, transparent);
+    color: #ffe9a8;
+    background: rgba(255, 215, 90, .1);
+    border: 1px solid rgba(255, 215, 90, .35);
+    border-radius: 999px;
+    padding: 8px 16px;
+    margin: 0 0 20px;
+    text-shadow: none;
+    animation: fadeIn .6s ease .25s both;
 }
 #historiaCutsceneComecar{
-    background: linear-gradient(135deg, var(--border), color-mix(in srgb, var(--border) 60%, var(--c2, var(--border))));
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(135deg, #7cffb2, #37cfff 60%, #5aa8ff);
     color: #06110b;
-    font-weight: 700;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: .6px;
     border: none;
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+}
+#historiaCutsceneComecar::before{
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 17px;
+    background: linear-gradient(135deg, #7cffb2, #37cfff, #a67cff);
+    opacity: .35;
+    z-index: -1;
+    animation: cutsceneBotaoBrilho 2.2s ease-in-out infinite;
+}
+@keyframes cutsceneBotaoBrilho{
+    0%, 100%{ opacity: .25; }
+    50%{ opacity: .65; }
+}
+#historiaCutsceneVoltar{
+    width: 100%;
 }
 
 .cutsceneLabelDificuldade{
@@ -1420,17 +1621,23 @@ header > b{
 .cutsceneDificuldade{
     margin-bottom: 18px;
 }
+.cutsceneDificuldade .opcaoLista{
+    transition: transform .15s ease;
+}
+.cutsceneDificuldade .opcaoLista:hover{
+    transform: translateY(-1px);
+}
 
 .cutsceneCanvas{
     display: block;
     width: 100%;
-    max-width: 380px;
+    max-width: 476px;
     height: auto;
-    aspect-ratio: 380 / 90;
-    margin: 0 auto 10px;
-    border-radius: 14px;
-    border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
-    box-shadow: var(--shadow-lift);
+    aspect-ratio: 420 / 150;
+    margin: 0 auto;
+}
+@media (prefers-reduced-motion: reduce){
+    .cutsceneCobrinha, #historiaCutsceneComecar::before, .cutsceneTexto, .cutsceneObjetivo{ animation: none !important; }
 }
 
 .notaItem p b{
@@ -1687,7 +1894,7 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 @keyframes nexusSnakeFlow{to{stroke-dashoffset:-28}}@keyframes nexusSnakeSway{50%{transform:translateY(-4px) rotate(-1deg)}}
 @media(max-width:760px){.nexus-mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nexus-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-settings-page-grid{grid-template-columns:1fr}.nexus-settings-page-grid button{min-height:132px}.nexus-profile-summary{gap:7px 11px}.nexus-profile-summary .nexus-card-action{margin-left:0}}
 @media(max-width:480px){.nexus-quick-nav{grid-template-columns:1fr}.nexus-profile-summary>span{font-size:8px}.nexus-profile-summary>span:first-child{font-size:10px}.nexus-mission-grid,.nexus-difficulty-grid{grid-template-columns:1fr}.nexus-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:45vh}.nexus-mode-grid{grid-template-columns:1fr;max-height:58vh}.nexus-mission-summary{align-items:flex-start;flex-direction:column}.nexus-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-selection-preview{gap:12px;padding:13px}.nexus-page-actions{position:sticky;bottom:-1px;padding:10px 0;background:linear-gradient(transparent,#050b16 25%)}.nexus-page-actions button{flex:1;min-width:0}}
-@media(prefers-reduced-motion:reduce){.nexus-intro-grid,.nexus-intro-orb,.nexus-intro-content,.epilogueSnakeSegments,.cutsceneCobrinha svg{translate:0 0!important;animation:none!important;will-change:auto}}
+@media(prefers-reduced-motion:reduce){.nexus-intro-grid,.nexus-intro-orb,.nexus-intro-content,.epilogueSnakeSegments,.cutsceneCobrinha svg,#overlay.anim-vitoria h2,#overlay.anim-falha h2,.epilogoDragao,.epilogoDragaoEmoji{translate:0 0!important;animation:none!important;will-change:auto}}
 
 /* =========================================================
    ETAPA 2 — AVALIAÇÃO E AJUDA
@@ -1962,7 +2169,7 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 ========================================================= */
 .notaArea{float:right;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.6px;padding:2px 8px;border-radius:999px;border:1px solid rgba(91,222,255,.4);color:#8be9ff;background:rgba(37,190,255,.12)}
 .notaArea--plataforma{border-color:rgba(251,191,36,.45);color:#fde68a;background:rgba(251,191,36,.12)}
-.nexus-area-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.nexus-area-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .nexus-area-nav button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid rgba(93,195,239,.25);background:linear-gradient(105deg,rgba(12,34,55,.8),rgba(9,17,34,.7));color:#d9efff;font-size:12px;font-weight:700;letter-spacing:.6px;cursor:pointer;transition:transform .18s ease,filter .18s ease,border-color .18s ease}
 .nexus-area-nav button:hover{transform:translateY(-2px);filter:brightness(1.12);border-color:rgba(104,229,255,.5)}
 .nexus-area-nav button span{color:#76dcf6;font-size:10px;letter-spacing:0}
@@ -2082,3 +2289,468 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
    O blur foi removido de todos os elementos e os fundos escuros
    translúcidos ficaram um pouco mais opacos para manter a leitura.
    Animações (RGB, trilha, fita, brilho) e o logo foram preservados. */
+
+/* =========================================================
+   NEXUS ARENA SNAKE — FASE 1 (OFFLINE COM BOTS)
+
+   Estilos exclusivos do modo Arena Snake. Nada aqui usa
+   backdrop-filter nem blur (otimização de FPS preservada):
+   os painéis usam fundo sólido semi-opaco.
+   O D-pad clássico some na Arena Snake (o controle é o mouse /
+   o dedo); no lugar dele entra o botão de TURBO.
+========================================================= */
+#game.slither-ativo #dpad{
+    display: none;
+}
+#slitherRanking{
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 6;
+    min-width: 148px;
+    max-width: 46vw;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(4, 10, 20, .88);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+    font-size: 11px;
+    line-height: 1.5;
+    pointer-events: none;
+}
+#slitherRanking .slither-rank-titulo{
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    opacity: .75;
+    margin-bottom: 4px;
+}
+#slitherRanking .slither-rank-linha{
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: nowrap;
+}
+#slitherRanking .slither-rank-linha .slither-rank-nome{
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#slitherRanking .slither-rank-linha.eu{
+    color: #7cffb2;
+    font-weight: 700;
+}
+#slitherRanking .slither-rank-linha.eu .slither-rank-nome::before{
+    content: "▶ ";
+}
+#slitherTurbo{
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin: 8px 12px max(12px, env(safe-area-inset-bottom));
+    min-width: 118px;
+    min-height: 56px;
+    border-radius: 999px;
+    border: 2px solid #ffd166;
+    background: #2a1e05;
+    color: #ffd166;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+}
+#slitherTurbo.ligado{
+    background: #ffd166;
+    color: #231a02;
+}
+@media (max-width: 620px){
+    #slitherRanking{
+        min-width: 0;
+        font-size: 10px;
+        padding: 6px 8px;
+    }
+    #slitherTurbo{
+        min-width: 104px;
+        min-height: 52px;
+    }
+}
+
+/* =========================================================
+   NEXUS ARENA SNAKE — V4: ABA PRÓPRIA DA ARENA SNAKE
+   Sem backdrop-filter nem blur (otimização de FPS preservada):
+   painéis com fundo sólido semi-opaco, como o resto da Arena Snake.
+   ========================================================= */
+/* botão ARENA SNAKE na navegação da Central: fica no meio, entre JOGO e
+   ÁREA GERAL, na mesma linha (3 colunas); no celular a navegação empilha
+   em 1 coluna, como o resto. Mantém o gradiente verde. */
+#openSlitherPage{
+    border: 0;
+    background: linear-gradient(100deg, #7cffb2, #37cfff 60%, #5aa8ff);
+    color: #04121a;
+    box-shadow: 0 8px 22px rgba(55, 207, 255, .28);
+}
+#openSlitherPage span{
+    color: rgba(4, 18, 26, .72);
+}
+.slither-page-stats{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 14px;
+}
+.slither-page-stats article{
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(93, 195, 239, .22);
+    background: linear-gradient(160deg, rgba(12, 34, 55, .75), rgba(9, 17, 34, .7));
+}
+.slither-page-stats small{
+    display: block;
+    color: #9cb0c7;
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+.slither-page-stats b{
+    color: #7cffb2;
+    font-size: 22px;
+}
+.slither-page-jogar{
+    width: 100%;
+    padding: 16px;
+    margin: 0 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(100deg, #7cffb2, #37cfff 60%, #5aa8ff);
+    color: #04121a;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+.slither-page-jogar:hover{
+    filter: brightness(1.1);
+}
+.slither-page-grid{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.slither-page-card{
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(93, 195, 239, .22);
+    background: linear-gradient(160deg, rgba(12, 34, 55, .75), rgba(9, 17, 34, .7));
+}
+.slither-page-card-largo{
+    grid-column: 1 / -1;
+}
+.slither-page-card h3{
+    margin: 6px 0;
+    font-size: 15px;
+    color: #e7f6ff;
+}
+.slither-page-card p{
+    color: #9cb0c7;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 0 0 10px;
+}
+.slither-page-btn{
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(93, 195, 239, .35);
+    background: rgba(12, 34, 55, .85);
+    color: #d9efff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    cursor: pointer;
+}
+.slither-page-btn:hover{
+    filter: brightness(1.15);
+}
+.slither-badge-em-breve{
+    display: inline-block;
+    padding: 2px 8px;
+    margin-left: 6px;
+    border-radius: 999px;
+    background: #ffd166;
+    color: #231a02;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    vertical-align: middle;
+}
+.slither-page-aviso{
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 209, 102, .4);
+    background: rgba(42, 30, 5, .7);
+    color: #ffe1a1;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.slither-page-ranking{
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.9;
+    color: #d9efff;
+}
+.slither-page-ranking li b{
+    color: #7cffb2;
+}
+.slither-page-rotulo{
+    display: block;
+    color: #9cb0c7;
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin: 12px 0 6px;
+}
+.slither-sala-linha{
+    display: flex;
+    gap: 8px;
+}
+.slither-sala-linha input{
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(124, 255, 178, .5);
+    background: rgba(4, 20, 4, .8);
+    color: #7cffb2;
+    font-family: 'Space Grotesk', monospace, sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    text-align: center;
+    text-transform: uppercase;
+}
+.slither-sala-linha button{
+    flex-shrink: 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(93, 195, 239, .35);
+    background: rgba(12, 34, 55, .85);
+    color: #d9efff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.slither-sala-link{
+    margin: 10px 0 0;
+    word-break: break-all;
+}
+.slither-sala-link span{
+    color: #7cffb2;
+}
+.slither-opcoes-grid{
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+.slither-opcao{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(93, 195, 239, .22);
+    background: rgba(9, 17, 34, .7);
+    color: #d9efff;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+}
+.slither-opcao:hover{
+    filter: brightness(1.15);
+}
+.slither-opcao.is-selecionada{
+    border-color: #7cffb2;
+    box-shadow: 0 0 0 2px rgba(124, 255, 178, .5);
+}
+.slither-opcao-mini{
+    display: block;
+    height: 14px;
+    border-radius: 999px;
+}
+.slither-opcao b{
+    font-size: 12px;
+}
+.slither-opcao small{
+    color: #9cb0c7;
+    font-size: 10px;
+    line-height: 1.4;
+}
+@media (max-width: 760px){
+    .slither-page-grid{
+        grid-template-columns: 1fr;
+    }
+    .slither-opcoes-grid{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .slither-page-stats b{
+        font-size: 18px;
+    }
+}
+
+/* =========================================================
+   FEEDBACK + MAPAS + PAINEL LATERAL + MENUS (24/12/2026)
+   - Botão "DAR FEEDBACK" no lugar do "VER REVISÃO".
+   - Painel lateral do objetivo da História (só desktop).
+   - Menus de resultado e de pausa no visual NEXUS.
+   Sem backdrop-filter, sem blur pesado.
+   ========================================================= */
+/* Painel lateral do objetivo: preenche o vazio à esquerda da
+   arena no desktop. Fixo na tela, fora do fluxo do jogo. */
+#historiaPainel{
+    position: fixed;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 236px;
+    z-index: 5;
+    padding: 18px 18px 16px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(8, 20, 16, .94), rgba(4, 10, 20, .94));
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+    box-shadow: 0 20px 50px -25px rgba(0, 0, 0, .8), 0 0 30px -14px color-mix(in srgb, var(--border) 45%, transparent);
+    text-align: left;
+}
+#historiaPainel::before{
+    content: "";
+    display: block;
+    height: 3px;
+    margin: -18px -18px 14px;
+    border-radius: 18px 18px 0 0;
+    background: linear-gradient(90deg, #7cffb2, #37cfff, #a67cff);
+}
+.historia-painel-overline{
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1.6px;
+    color: #77d9ef;
+    margin-bottom: 6px;
+}
+#historiaPainelFase{
+    display: block;
+    font-size: 17px;
+    line-height: 1.25;
+    color: #eaf8ff;
+    margin-bottom: 8px;
+}
+#historiaPainelObjetivo{
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffd75a;
+    line-height: 1.4;
+}
+#historiaPainelProgresso{
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 215, 90, .12);
+    border: 1px solid rgba(255, 215, 90, .45);
+    color: #ffe9a8;
+    font-size: 15px;
+    font-weight: 800;
+    font-family: 'Space Grotesk', system-ui, Arial, sans-serif;
+}
+#historiaPainelDica{
+    margin: 12px 0 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #9cb0c7;
+}
+/* No celular (e em telas estreitas) o painel some: o objetivo
+   continua no aviso de baixo da arena, como já era. */
+@media (max-width: 1099px){
+    #historiaPainel{ display: none !important; }
+}
+
+/* Menus de resultado e de pausa no visual NEXUS: vidro escuro,
+   linha de gradiente no topo, título em gradiente e botões com
+   hierarquia clara (principal em gradiente, resto fantasma). */
+#overlay > div{
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(10, 22, 18, .97), rgba(4, 10, 20, .97));
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .8), 0 0 60px -18px color-mix(in srgb, var(--border) 45%, transparent);
+}
+#overlay > div::before{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7cffb2, #37cfff, #a67cff);
+}
+#overlay.anim-vitoria > div::before{ background: linear-gradient(90deg, #ffd75a, #ffb020, #ffe9a8); }
+#overlay.anim-falha > div::before{ background: linear-gradient(90deg, #ff4d4d, #a67cff, #37cfff); }
+#overlay h2{
+    background: linear-gradient(90deg, #7cffb2, #37cfff 55%, #a67cff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+}
+#overlay.anim-vitoria h2{
+    background: linear-gradient(90deg, #ffe9a8, #ffd75a 50%, #ffb020);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+#overlay.anim-falha h2{
+    background: linear-gradient(90deg, #ff8090, #ff4d4d 50%, #a67cff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+#overlayInfo{
+    color: #c3d2e0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    margin: 0 0 16px;
+}
+#overlay button{
+    border-radius: 14px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+#overlay button:hover{ transform: translateY(-1px); }
+#overlay button:active{ transform: translateY(0); }
+#overlay #cont{
+    background: linear-gradient(135deg, #7cffb2, #37cfff 60%, #5aa8ff);
+    color: #06110b;
+    border: none;
+    box-shadow: 0 10px 26px -10px rgba(55, 207, 255, .7);
+}
+#overlay #reset, #overlay #tomenu{
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+    color: #eaf8ff;
+}
+#overlay #reset:hover, #overlay #tomenu:hover{ border-color: color-mix(in srgb, var(--border) 80%, transparent); }
+#overlay #btnRevisaoOverlay{
+    background: rgba(166, 124, 255, .1);
+    border: 1px solid rgba(166, 124, 255, .5);
+    color: #dcc8ff;
+}
+#overlay #btnRevisaoOverlay:hover{ border-color: rgba(166, 124, 255, .85); }
+#overlay #btnRevisaoOverlay.is-aberto{
+    background: rgba(166, 124, 255, .22);
+    border-color: #a67cff;
+    box-shadow: 0 0 18px -4px rgba(166, 124, 255, .55);
+}
+#overlayAvaliacao .nexus-avaliacao{
+    border-color: rgba(166, 124, 255, .35);
+}

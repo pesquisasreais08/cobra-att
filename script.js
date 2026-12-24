@@ -336,7 +336,17 @@ const T = {
     Cosmos:    [[2, 2, 10], [10, 8, 30], [18, 14, 50], [160, 130, 255]],
     NeonPulse: [[3, 9, 20], [5, 42, 70], [8, 94, 145], [80, 225, 255]],
     CyberVoid: [[3, 5, 12], [12, 20, 38], [24, 40, 68], [142, 177, 220]],
-    AuroraBorealis: [[4, 11, 24], [10, 45, 55], [24, 78, 92], [127, 238, 206]]
+    AuroraBorealis: [[4, 11, 24], [10, 45, 55], [24, 78, 92], [127, 238, 206]],
+    /* Temas novos da História (30 fases, tema único por fase) */
+    Rosa:      [[30, 8, 20], [70, 20, 50], [120, 35, 85], [255, 150, 200]],
+    Ouro:      [[35, 25, 5], [90, 65, 15], [150, 110, 25], [255, 220, 120]],
+    Lua:       [[10, 12, 25], [30, 35, 60], [55, 65, 100], [200, 215, 255]],
+    Pantano:   [[10, 22, 6], [25, 60, 18], [45, 95, 25], [180, 230, 110]],
+    Coral:     [[40, 12, 12], [95, 35, 30], [155, 65, 50], [255, 175, 145]],
+    Tempestade:[[8, 10, 18], [20, 28, 45], [35, 50, 75], [170, 200, 240]],
+    Violeta:   [[20, 5, 35], [50, 15, 80], [85, 30, 125], [210, 160, 255]],
+    Ambar:     [[35, 20, 5], [85, 50, 12], [140, 85, 20], [255, 195, 90]],
+    Crepusculo:[[25, 8, 30], [60, 20, 55], [100, 35, 80], [255, 170, 130]]
 };
 const THEME_LABEL = { NeonPulse: 'Neon Pulse', CyberVoid: 'Cyber Void', AuroraBorealis: 'Aurora Borealis' };
 
@@ -350,10 +360,11 @@ const C = ['#00ff00', '#0096ff', '#ff00ff', '#ffff00', '#ff7800', '#ff0000', '#0
 /* =========================================================
    MODOS DE MAPA
 ========================================================= */
-const MAPMODES = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante'];
+const MAPMODES = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante', 'Slither', 'Presa'];
 const MAPMODE_LABEL = {
     Classico: 'Clássico', SemParede: 'Sem Parede', Infinito: 'Infinito', Velocidade: 'Velocidade',
-    Tempo: 'Tempo', Obstaculos: 'Obstáculos', Caos: 'Caos', Espelho: 'Espelho', Gigante: 'Gigante 2x'
+    Tempo: 'Tempo', Obstaculos: 'Obstáculos', Caos: 'Caos', Espelho: 'Espelho', Gigante: 'Gigante 2x',
+    Slither: 'Arena Snake', Presa: 'Presa'
 };
 const LIMITE_TEMPO_MODO = 60;
 function modoEncolheMapa() {
@@ -397,6 +408,11 @@ const SKIN_INFO = {
     Celestial: { nome: 'Celestial', custo: 700, nivel: 25 },
     Fenix:     { nome: 'Fênix', custo: 1200, nivel: 32 },
     Dragao:    { nome: 'Dragão Ancestral', custo: 1500, nivel: 35 },
+    /* Skin lendária da História: SÓ se desbloqueia zerando as 30 fases.
+       Não tem preço nem nível que a libere — custo 0/nivel 1 são só
+       valores inertes; a trava real é `exclusivaHistoria` (ver
+       skinDesbloqueada e historiaZerada). Não aparece à venda. */
+    DragaoLendario: { nome: 'Dragão', custo: 0, nivel: 1, exclusivaHistoria: true, lendaria: true },
     Cavaleiro: { nome: 'Cavaleiro Medieval', custo: 2000, nivel: 36 },
     Runico:    { nome: 'Rúnico Ancestral', custo: 2100, nivel: 37 },
     Titanio:   { nome: 'Titânio', custo: 2150, nivel: 39 },
@@ -466,8 +482,15 @@ let ownedSkins = new Set(lerDadoLocal('snakeOwnedSkins', ['Solida', 'Listrada'],
 let coinsThisRun = 0;
 
 function playerLevel() { return 1 + Math.floor(totalXP / 100); }
+function historiaZerada() {
+    return typeof HISTORIA_NIVEIS !== 'undefined' && Array.isArray(historiaProgresso.completos) &&
+        historiaProgresso.completos.length >= HISTORIA_NIVEIS.length;
+}
 function skinDesbloqueada(nomeSkin) {
-    return ownedSkins.has(nomeSkin) || playerLevel() >= SKIN_INFO[nomeSkin].nivel;
+    const info = SKIN_INFO[nomeSkin];
+    if (!info) return false;
+    if (info.exclusivaHistoria) return historiaZerada() || ownedSkins.has(nomeSkin);
+    return ownedSkins.has(nomeSkin) || playerLevel() >= info.nivel;
 }
 
 const MISSION_DEFS = [
@@ -1139,8 +1162,9 @@ const ACHIEVEMENT_DEFS = [
     { id: 'level-5', icon: '⭐', title: 'Nível 5', group: 'INTERMEDIÁRIA', text: 'Alcance o nível 5 (500 XP no total).', metric: 'level', goal: 5, rewardXP: 50, rewardCoins: 50 },
     { id: 'level-10', icon: '🌟', title: 'Nível 10', group: 'DIFÍCIL', text: 'Alcance o nível 10 (1.000 XP no total).', metric: 'level', goal: 10, rewardXP: 100, rewardCoins: 100 },
     { id: 'story-first', icon: '📖', title: 'Primeira fase', group: 'FÁCIL', text: 'Conclua a primeira fase do Modo História.', metric: 'historia', goal: 1, rewardXP: 30, rewardCoins: 30 },
-    { id: 'story-half', icon: '🗺️', title: 'Metade da jornada', group: 'INTERMEDIÁRIA', text: 'Conclua 10 fases do Modo História.', metric: 'historia', goal: 10, rewardXP: 80, rewardCoins: 80 },
+    { id: 'story-half', icon: '🗺️', title: 'Metade da jornada', group: 'INTERMEDIÁRIA', text: 'Conclua 15 fases do Modo História.', metric: 'historia', goal: 15, rewardXP: 80, rewardCoins: 80 },
     { id: 'story-complete', icon: '👑', title: 'Lenda NEXUS', group: 'LENDÁRIA', text: 'Conclua as 20 fases do Modo História.', metric: 'historia', goal: 20, rewardXP: 150, rewardCoins: 150 },
+    { id: 'story-dragon', icon: '🐉', title: 'Dragão Lendário', group: 'LENDÁRIA', text: 'Conclua as 30 fases do Modo História e desperte o Dragão.', metric: 'historia', goal: 30, rewardXP: 200, rewardCoins: 200 },
     { id: 'collector-5', icon: '💎', title: 'Colecionador', group: 'INTERMEDIÁRIA', text: 'Tenha 5 skins na sua coleção.', metric: 'skins', goal: 5, rewardXP: 40, rewardCoins: 40 },
     { id: 'mission-hunter', icon: '🎖️', title: 'Caçador de missões', group: 'INTERMEDIÁRIA', text: 'Resgate a recompensa de 3 missões.', metric: 'missoes', goal: 3, rewardXP: 40, rewardCoins: 40 },
     { id: 'mission-master', icon: '🏅', title: 'Mestre das missões', group: 'LENDÁRIA', text: 'Resgate a recompensa das 6 missões.', metric: 'missoes', goal: 6, rewardXP: 100, rewardCoins: 100 },
@@ -1409,7 +1433,7 @@ let conquistaToastToken = 0;
 let ultimaVerificacaoConquistas = 0;
 function verificarNovasConquistas(forcar = false) {
     if (!conquistaState.notifiedSeeded) return;
-    /* Defesa contra lag: a verificação varre as 43 conquistas e é chamada
+    /* Defesa contra lag: a verificação varre as 44 conquistas e é chamada
        a cada maçã comida (registrarMetricaMissao). Sem limite, isso vira
        trabalho repetido no caminho quente do jogo e, quando há desbloqueio,
        dispara gravação + sincronização com a conta. No máximo 1 vez por
@@ -2059,6 +2083,59 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.beginPath();
         g.ellipse(pxP, pyP, cell * 0.1, cell * 0.035, 0.5, 0, Math.PI * 2);
         g.stroke();
+
+    } else if (skin === 'DragaoLendario') {
+        /* Dragão (lendário, só da História): escamas carmesim com brilho
+           dourado, espinho dorsal e brasa no peito. Barato: gradiente +
+           arcos por segmento, sem shadowBlur por segmento (só a cabeça
+           usa glow, em draw()). As asinhas saem do segmento 2 e o rastro
+           de brasas é desenhado em desenharRastroDragao(). */
+        const brasa = Math.sin(Date.now() / 420 + i * 0.45) * 0.5 + 0.5;
+        const esc = g.createLinearGradient(px, py, px + cell, py + cell);
+        esc.addColorStop(0, '#4a0608');
+        esc.addColorStop(0.45, `rgb(${150 + (brasa * 40 | 0)}, ${18 + (brasa * 14 | 0)}, 22)`);
+        esc.addColorStop(1, '#2a0305');
+        g.fillStyle = esc;
+        g.fillRect(px + m, py + m, tam, tam);
+        g.strokeStyle = `rgba(255, 200, 90, ${0.35 + brasa * 0.35})`;
+        g.lineWidth = Math.max(1, cell * 0.035);
+        for (let ln = 0; ln < 2; ln++) {
+            const yy = py + cell * (0.3 + ln * 0.32);
+            g.beginPath();
+            g.moveTo(px + m, yy);
+            for (let k = 0; k < 3; k++) g.arc(px + cell * (0.24 + k * 0.28), yy, cell * 0.13, Math.PI, 0, false);
+            g.stroke();
+        }
+        if (i % 2 === 0) {
+            g.fillStyle = '#ffd75a';
+            g.beginPath();
+            g.moveTo(px + cell * 0.38, py + m);
+            g.lineTo(px + cell * 0.5, py + m - cell * (0.12 + brasa * 0.14));
+            g.lineTo(px + cell * 0.62, py + m);
+            g.closePath();
+            g.fill();
+        }
+        if (i === 2) {
+            /* Asinhas do dragão, batendo devagar (só no segmento 2). */
+            const bater = Math.sin(Date.now() / 300) * cell * 0.16;
+            g.fillStyle = 'rgba(255, 170, 60, 0.9)';
+            g.beginPath();
+            g.moveTo(px + cell * 0.5, py + cell * 0.3);
+            g.lineTo(px + cell * 0.02, py - cell * 0.18 - bater);
+            g.lineTo(px + cell * 0.3, py + cell * 0.55);
+            g.closePath();
+            g.fill();
+            g.beginPath();
+            g.moveTo(px + cell * 0.5, py + cell * 0.7);
+            g.lineTo(px + cell * 0.02, py + cell * 1.18 + bater);
+            g.lineTo(px + cell * 0.3, py + cell * 0.45);
+            g.closePath();
+            g.fill();
+        }
+        g.fillStyle = `rgba(255, ${140 + (brasa * 80 | 0)}, 40, ${0.45 + brasa * 0.45})`;
+        g.beginPath();
+        g.arc(px + cell * 0.5, py + cell * 0.64, cell * (0.06 + brasa * 0.05), 0, Math.PI * 2);
+        g.fill();
 
     } else if (skin === 'Fenix') {
         const pulso = Math.sin(Date.now() / 100 + i * 0.5) * 0.5 + 0.5;
@@ -2909,7 +2986,7 @@ function getMapArea() {
     const cell = tamanho / mapSize;
     return { cell, size: tamanho, x: (r.width - tamanho) / 2, y: (r.height - tamanho) / 2 };
 }
-window.onresize = () => { resize(); draw(); };
+window.onresize = () => { resize(); if (presaAtivo) presaDraw(); else if (slitherAtivo) { slitherRedimensionar(); slitherDraw(); } else draw(); };
 
 function rnd() {
     const margem = 3;
@@ -3075,6 +3152,24 @@ function setDir(d) {
 window.onkeydown = e => {
     const k = e.key.toLowerCase();
     if (k === 'escape' && !$('notasAtualizacao').classList.contains('hide')) { showScreen('home'); return; }
+    if (presaAtivo) {
+        if (k === 'arrowup' || k === 'w') presaMirarTeclado(-Math.PI / 2);
+        if (k === 'arrowdown' || k === 's') presaMirarTeclado(Math.PI / 2);
+        if (k === 'arrowleft' || k === 'a') presaMirarTeclado(Math.PI);
+        if (k === 'arrowright' || k === 'd') presaMirarTeclado(0);
+        if (k === 'escape') togglePause();
+        return;
+    }
+    /* NEXUS ARENA SNAKE (Fase 1): setas/WASD miram a direção (8 direções) e
+       Shift ou Espaço segura o turbo. O mouse continua sendo o controle
+       principal — a tecla só vale até o mouse se mover de novo. */
+    if (slitherAtivo) {
+        if (k === 'escape') { togglePause(); return; }
+        if (k === 'shift' || k === ' ') { slitherTurboTecla = true; e.preventDefault(); return; }
+        const angulosTecla = { arrowup: -Math.PI / 2, w: -Math.PI / 2, arrowdown: Math.PI / 2, s: Math.PI / 2, arrowleft: Math.PI, a: Math.PI, arrowright: 0, d: 0 };
+        if (k in angulosTecla) { slitherMirarTeclado(angulosTecla[k]); e.preventDefault(); }
+        return;
+    }
     if (k === 'arrowup' || k === 'w') setDir(direcaoAtiva('UP'));
     if (k === 'arrowdown' || k === 's') setDir(direcaoAtiva('DOWN'));
     if (k === 'arrowleft' || k === 'a') setDir(direcaoAtiva('LEFT'));
@@ -3082,10 +3177,15 @@ window.onkeydown = e => {
     if (k === 'escape') togglePause();
 };
 
+window.onkeyup = e => {
+    const k = e.key.toLowerCase();
+    if (slitherAtivo && (k === 'shift' || k === ' ')) slitherTurboTecla = false;
+};
 let sx = 0, sy = 0;
 let swipeAtivo = false;
-cv.ontouchstart = e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swipeAtivo = false; };
+cv.ontouchstart = e => { if (slitherAtivo || presaAtivo) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; swipeAtivo = false; };
 cv.ontouchmove = e => {
+    if (slitherAtivo || presaAtivo) return;
     e.preventDefault();
     if (swipeAtivo) return;
     const x = e.touches[0].clientX - sx;
@@ -3095,7 +3195,7 @@ cv.ontouchmove = e => {
     else setDir(direcaoAtiva(y > 0 ? 'DOWN' : 'UP'));
     swipeAtivo = true;
 };
-cv.ontouchend = e => { e.preventDefault(); swipeAtivo = false; };
+cv.ontouchend = e => { if (slitherAtivo || presaAtivo) return; e.preventDefault(); swipeAtivo = false; };
 function configurarDpad() {
     const botoes = [
         { id: 'dpadUp', direcao: 'UP' }, { id: 'dpadDown', direcao: 'DOWN' },
@@ -3104,7 +3204,14 @@ function configurarDpad() {
     botoes.forEach(b => {
         const btn = $(b.id);
         if (!btn) return;
-        const acionar = e => { e.preventDefault(); setDir(direcaoAtiva(b.direcao)); };
+        const acionar = e => {
+            e.preventDefault();
+            if (presaAtivo) {
+                presaMirarTeclado({ UP: -Math.PI / 2, DOWN: Math.PI / 2, LEFT: Math.PI, RIGHT: 0 }[b.direcao]);
+                return;
+            }
+            setDir(direcaoAtiva(b.direcao));
+        };
         btn.addEventListener('pointerdown', acionar);
     });
 }
@@ -3195,7 +3302,7 @@ function move() {
 /* =========================================================
    DESENHAR MAÇÃ
 ========================================================= */
-function desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM) {
+function desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM, destaque) {
     const pulsoM = Math.sin(tempoM / 320 + (mx + my) * 0.35) * 0.5 + 0.5;
     const cxa = mx + cellM / 2;
     const cya = my + cellM * 0.56;
@@ -3216,6 +3323,21 @@ function desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM) {
     gM.beginPath();
     gM.arc(cxa, cya, raio, 0, Math.PI * 2);
     gM.fill();
+    /* Contorno neon: anel claro em volta da maçã para ela saltar aos
+       olhos em qualquer tema (Lava, Monocromo, Neon...). Barato: 2
+       traços por maçã, sem shadowBlur. A maçã mais próxima da cobra
+       (destaque) pulsa mais forte, guiando o jogador até ela. */
+    const anelRaio = raio * (1.3 + pulsoM * 0.06 + (destaque ? 0.12 + Math.sin(tempoM / 160) * 0.07 : 0));
+    gM.strokeStyle = eRgb ? `hsla(${hue}, 100%, 72%, .95)` : 'rgba(255, 215, 90, .95)';
+    gM.lineWidth = Math.max(1.5, cellM * 0.07);
+    gM.beginPath();
+    gM.arc(cxa, cya, anelRaio, 0, Math.PI * 2);
+    gM.stroke();
+    gM.strokeStyle = 'rgba(255, 255, 255, .55)';
+    gM.lineWidth = Math.max(1, cellM * 0.04);
+    gM.beginPath();
+    gM.arc(cxa, cya, anelRaio * 0.88, 0, Math.PI * 2);
+    gM.stroke();
     gM.fillStyle = eRgb ? `hsla(${(hue + 60) % 360}, 100%, 88%, .5)` : 'rgba(255, 255, 255, .48)';
     gM.beginPath();
     gM.ellipse(cxa - raio * 0.34, cya - raio * 0.32, raio * 0.24, raio * 0.15, -0.6, 0, Math.PI * 2);
@@ -3520,7 +3642,17 @@ function draw() {
         });
     }
 
-    foods.forEach(f => { desenharMaca(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, agoraDesenho); });
+    /* Maçã mais próxima da cabeça: ganha o contorno neon pulsante,
+       para guiar o jogador até ela. Custo desprezível (poucas maçãs). */
+    let macaProxima = null, macaProximaDist = Infinity;
+    if (s.length) {
+        const cabeca = s[0];
+        foods.forEach(f => {
+            const d = Math.abs(f.x - cabeca.x) + Math.abs(f.y - cabeca.y);
+            if (d < macaProximaDist) { macaProximaDist = d; macaProxima = f; }
+        });
+    }
+    foods.forEach(f => { desenharMaca(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, agoraDesenho, false, undefined, f === macaProxima); });
 
     if (rgbOn && rgb) {
         desenharMaca(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, agoraDesenho, false, (agoraDesenho / 6) % 360);
@@ -3549,16 +3681,59 @@ function draw() {
         if (i === 0) desenharPulsoComidaNexus(px, py, celulaDesenho, agoraDesenho);
         ctx.restore();
         if (i === 0) {
-            ctx.fillStyle = '#111';
-            const olho = Math.max(2, celulaDesenho * 0.13);
-            ctx.fillRect(px + celulaDesenho * 0.25, py + celulaDesenho * 0.25, olho, olho);
-            ctx.fillRect(px + celulaDesenho * 0.65, py + celulaDesenho * 0.25, olho, olho);
+            if (skin === 'DragaoLendario') {
+                desenharCabecaDragao(px, py, celulaDesenho);
+            } else {
+                ctx.fillStyle = '#111';
+                const olho = Math.max(2, celulaDesenho * 0.13);
+                ctx.fillRect(px + celulaDesenho * 0.25, py + celulaDesenho * 0.25, olho, olho);
+                ctx.fillRect(px + celulaDesenho * 0.65, py + celulaDesenho * 0.25, olho, olho);
+            }
         }
     });
+    if (skin === 'DragaoLendario' && s.length > 2) desenharRastroDragao(area, cell, agoraDesenho);
     desenharEfeitosNexus(area, cell, agoraDesenho);
     if (historiaAtiva) desenharInimigosHistoria(area, cell);
 }
 
+function desenharCabecaDragao(px, py, cell) {
+    /* Cabeça de dragão de verdade: chifres dourados para trás (lado
+       oposto à direção), olhos âmbar com pupila em fenda e focinho. */
+    const tras = { UP: [0, 1], DOWN: [0, -1], LEFT: [1, 0], RIGHT: [-1, 0] }[dir] || [-1, 0];
+    const lado = { UP: [1, 0], DOWN: [1, 0], LEFT: [0, 1], RIGHT: [0, 1] }[dir] || [0, 1];
+    ctx.fillStyle = '#ffd75a';
+    [-1, 1].forEach(sinal => {
+        const bx = px + cell * 0.5 + lado[0] * sinal * cell * 0.22;
+        const by = py + cell * 0.5 + lado[1] * sinal * cell * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(bx - lado[0] * sinal * cell * 0.1, by - lado[1] * sinal * cell * 0.1);
+        ctx.lineTo(bx + tras[0] * cell * 0.42, by + tras[1] * cell * 0.42);
+        ctx.lineTo(bx + lado[0] * sinal * cell * 0.14, by + lado[1] * sinal * cell * 0.14);
+        ctx.closePath();
+        ctx.fill();
+    });
+    ctx.fillStyle = '#ffb020';
+    const olho = Math.max(2, cell * 0.14);
+    ctx.fillRect(px + cell * 0.25, py + cell * 0.25, olho, olho);
+    ctx.fillRect(px + cell * 0.65, py + cell * 0.25, olho, olho);
+    ctx.fillStyle = '#1a0505';
+    ctx.fillRect(px + cell * 0.25 + olho * 0.35, py + cell * 0.25, Math.max(1, olho * 0.3), olho);
+    ctx.fillRect(px + cell * 0.65 + olho * 0.35, py + cell * 0.25, Math.max(1, olho * 0.3), olho);
+}
+function desenharRastroDragao(area, cell, agora) {
+    /* Rastro de brasas atrás do rabo: 3 brasas baratas, sem partículas
+       por quadro — só círculos com alfa variando no tempo. */
+    const rabo = s[s.length - 1];
+    if (!rabo) return;
+    for (let k = 0; k < 3; k++) {
+        const fase = (agora / 500 + k * 0.7) % 1;
+        const alfa = (1 - fase) * 0.55;
+        ctx.fillStyle = `rgba(255, ${120 + k * 30}, 40, ${alfa})`;
+        ctx.beginPath();
+        ctx.arc(area.x + (rabo.x + 0.5) * cell - (k + 1) * cell * 0.35 * fase, area.y + (rabo.y + 0.5) * cell + Math.sin(agora / 300 + k) * cell * 0.12, cell * (0.1 + fase * 0.06), 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
 function hud() {
     $('score').textContent = score;
     if (mapMode === 'Tempo') $('time').textContent = Math.max(0, Math.ceil(LIMITE_TEMPO_MODO - gameTime)) + 's';
@@ -3572,6 +3747,7 @@ function hud() {
     }
     const label = document.querySelector('#wrap label');
     if (label) label.textContent = `MAPA ${mapSize}×${mapSize} · ${MAPMODE_LABEL[mapMode]}${devAtivo() ? ' · 🛠 DEV' : ''}`;
+    if (historiaAtiva) atualizarPainelHistoria();
 }
 
 let nexusFpsFrames = 0;
@@ -3597,6 +3773,8 @@ if (!window.__nexusFpsGlobalIniciado && document.getElementById('fpsGlobal')) {
     requestAnimationFrame(nexusFpsGlobalLoop);
 }
 function loop(now) {
+    if (presaAtivo) return; /* PRESA: o loop próprio (presaLoop) comanda. */
+    if (slitherAtivo) return; /* NEXUS ARENA SNAKE: o loop próprio (slitherLoop) comanda. */
     if (!run) return;
     nexusFpsFrames++;
     if (!nexusFpsStartedAt) nexusFpsStartedAt = now;
@@ -3634,7 +3812,7 @@ function loop(now) {
     requestAnimationFrame(loop);
 }
 
-const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'communityPage', 'areaGeralPage', 'contaPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado'];
+const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'communityPage', 'areaGeralPage', 'contaPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado', 'slitherPage'];
 let nexusLogoRaf = null;
 let nexusLogoLastFrame = 0;
 /* Otimização de desempenho (FPS): a parte estática do logo — brilho radial,
@@ -3690,6 +3868,7 @@ function desenharLogoNexus(tempo = 0) {
     nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
 }
 function showScreen(id) {
+    if (id !== 'game') esconderPainelHistoria();
     TELAS.forEach(s => { const el = $(s); if (el) el.classList.add('hide'); });
     const alvo = $(id);
     if (!alvo) { console.error(`Tela não encontrada: ${id}`); return; }
@@ -3718,6 +3897,8 @@ function showScreen(id) {
         atualizarStatusJogador();
     } else if (id === 'revisaoResultado') {
         renderRevisaoResultado();
+    } else if (id === 'slitherPage') {
+        slitherRenderPagina(); /* v4: aba própria da Arena Snake */
     } else if (nexusLogoRaf !== null) {
         cancelAnimationFrame(nexusLogoRaf); nexusLogoRaf = null;
     }
@@ -3756,7 +3937,7 @@ function atualizarStatusJogador() {
     const progresso = $('homeStoryProgress');
     if (progresso) {
         const concluidas = Array.isArray(historiaProgresso.completos) ? historiaProgresso.completos.length : 0;
-        progresso.textContent = concluidas ? `${concluidas} / 20 FASES CONCLUÍDAS` : 'JORNADA DISPONÍVEL';
+        progresso.textContent = concluidas ? `${concluidas} / ${HISTORIA_NIVEIS.length} FASES CONCLUÍDAS` : 'JORNADA DISPONÍVEL';
     }
     const apelido = (nickDaConta || name || localStorage.snakeName || 'JOGADOR').trim() || 'JOGADOR';
     const skinNome = SKIN_INFO[skin] && SKIN_INFO[skin].nome || skin;
@@ -3767,6 +3948,10 @@ function atualizarStatusJogador() {
 }
 
 function startRound() {
+    /* NEXUS ARENA SNAKE (Fase 1): motor próprio — não usa reset()/loop() clássicos. */
+    if (mapMode === 'Slither') { slitherStartRound(); return; }
+    /* PRESA: motor próprio — não usa reset()/loop() clássicos nem conta para missões/conquistas. */
+    if (mapMode === 'Presa') { presaStartRound(); return; }
     reset();
     fimPorTempo = false;
     nexusPartidaId++; /* Etapa 2: identifica a partida para a dica de início. */
@@ -3790,15 +3975,22 @@ function begin() {
     startRound();
 }
 
+let nexusContagemIntervalo = null;
 function iniciarContagemRegressiva() {
     let restante = 3;
     const elContagem = $('contagem');
     elContagem.textContent = restante;
     elContagem.classList.remove('hide');
-    const intervalo = setInterval(() => {
+    /* o intervalo fica guardado para poder ser cancelado (ex.: se um dia
+       o jogador puder sair no meio da contagem, a partida não começa
+       sozinha depois — hoje o cabeçalho some na partida, então o caso
+       não é alcançável pela interface, mas o home() já limpa por segurança). */
+    if (nexusContagemIntervalo) clearInterval(nexusContagemIntervalo);
+    nexusContagemIntervalo = setInterval(() => {
         restante--;
         if (restante > 0) { elContagem.textContent = restante; return; }
-        clearInterval(intervalo);
+        clearInterval(nexusContagemIntervalo);
+        nexusContagemIntervalo = null;
         elContagem.classList.add('hide');
         start = performance.now();
         totalPaused = 0;
@@ -3807,8 +3999,11 @@ function iniciarContagemRegressiva() {
         lastMove = now;
         prevS = s.map(seg => ({ ...seg }));
         run = true;
+        /* NEXUS ARENA SNAKE (Fase 1): o loop próprio assume a partir daqui. */
+        if (mapMode === 'Slither') { slitherIniciarLoop(); return; }
         agendarDicaInicioPartida(); /* Etapa 2: dica contextual no início da partida. */
         paused = false;
+        if (mapMode === 'Presa') { presaIniciarLoop(); return; }
         requestAnimationFrame(loop);
     }, 1000);
 }
@@ -3836,9 +4031,11 @@ function showGameOverOverlay() {
     if (btnRevisaoFim) btnRevisaoFim.classList.add('hide');
     const painelFim = $('overlayAvaliacao');
     if (painelFim) painelFim.innerHTML = '';
+    esconderPainelHistoria();
     $('overlay').classList.remove('hide');
 }
 function resetOverlayParaPausa() {
+    $('overlay').classList.remove('anim-vitoria', 'anim-falha');
     document.querySelector('#overlay h2').textContent = 'PAUSADO';
     const info = document.getElementById('overlayInfo');
     if (info) info.remove();
@@ -3888,7 +4085,14 @@ function end() {
 }
 
 function home() {
-    if (run) abandonarSequencia();
+    /* cancela uma contagem regressiva pendente: sem isso, sair no meio
+       da contagem faria a partida começar sozinha depois. */
+    if (nexusContagemIntervalo) { clearInterval(nexusContagemIntervalo); nexusContagemIntervalo = null; }
+    /* NEXUS ARENA SNAKE: a partida Arena Snake não conta para a sequência de
+       conquistas (nem começa, nem abandona) — só o clássico mexe nisso. */
+    if (run && !slitherAtivo && !presaAtivo) abandonarSequencia();
+    if (slitherAtivo) slitherEncerrar();
+    if (presaAtivo) presaEncerrar();
     run = false;
     paused = false;
     const appEl = document.querySelector('.app');
@@ -3975,46 +4179,79 @@ function togglePause() {
    avanço de fases é salvo à parte).
 ========================================================= */
 const HISTORIA_NIVEIS = [
-    { id: 1, nome: 'O Despertar', tema: 'Grama', dificuldade: 'Normal', modo: 'Classico', mapa: 55, velocidade: 0.9, objetivo: { tipo: 'macas', valor: 10 },
-        historia: 'A cobrinha acorda sozinha num campo verde. Seu ninho sumiu numa tempestade cósmica na noite passada — só resta um brilho fraco no horizonte, apontando o caminho.' },
-    { id: 2, nome: 'Sinais na Floresta', tema: 'Floresta', dificuldade: 'Normal', modo: 'Classico', mapa: 60, velocidade: 0.95, objetivo: { tipo: 'tempo', valor: 20 },
-        historia: 'Entre as árvores altas, rastros estranhos cruzam o chão. Algo — ou alguém — passou por ali recentemente, na mesma direção do brilho.' },
-    { id: 3, nome: 'Dunas Sem Fim', tema: 'Deserto', dificuldade: 'Normal', modo: 'SemParede', mapa: 85, velocidade: 1.0, objetivo: { tipo: 'tempo', valor: 25 },
-        historia: 'O calor do deserto é sufocante e a areia engole os passos rápido demais. Resistir aqui é o primeiro verdadeiro teste da jornada.' },
-    { id: 4, nome: 'Ecos do Mar', tema: 'Oceano', dificuldade: 'Normal', modo: 'Classico', mapa: 70, velocidade: 1.0, objetivo: { tipo: 'macasEmTempo', macas: 8, tempo: 20 },
-        historia: 'A costa aparece de repente. Nas ondas, ecoa um som familiar — parecido com uma canção que a cobrinha jura já ter ouvido em casa. Precisa se apressar antes da maré subir.' },
-    { id: 5, nome: 'Frio Cortante', tema: 'Gelo', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 65, velocidade: 1.05, objetivo: { tipo: 'pontos', valor: 36 },
-        historia: 'Um campo gelado se estende até onde a vista alcança. O brilho no horizonte pulsa mais forte aqui — está cada vez mais perto.' },
-    { id: 6, nome: 'Sob o Pôr do Sol', tema: 'PorDoSol', dificuldade: 'Normal', modo: 'Classico', mapa: 70, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 16 },
-        historia: 'O céu incendeia em laranja e rosa. Por um instante, a cobrinha para só para admirar — e sente falta de casa mais do que nunca.' },
-    { id: 7, nome: 'Trilhas de Menta', tema: 'Menta', dificuldade: 'Normal', modo: 'Infinito', mapa: 60, velocidade: 1.05, objetivo: { tipo: 'tempo', valor: 30 },
-        historia: 'Um vale de folhas verde-claras, quieto demais. O silêncio pesa, mas a cobrinha segue em frente — parar agora não é opção.' },
-    { id: 8, nome: 'Vinhas Antigas', tema: 'Vinho', dificuldade: 'Insano', modo: 'Classico', mapa: 75, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 10, tempo: 18 },
-        historia: 'Ruínas cobertas de vinhas escuras escondem passagens antigas. Alguém morou por aqui, há muito tempo — talvez outros viajantes como ela, e nem todos tiveram sorte.' },
-    { id: 9, nome: 'Veios de Cobre', tema: 'Cobre', dificuldade: 'Normal', modo: 'Espelho', mapa: 65, velocidade: 1.0, inimigos: 1, objetivo: { tipo: 'macas', valor: 16 },
-        historia: 'O chão brilha com veios metálicos avermelhados. E dessa vez a cobrinha não está sozinha — algo rastejando também busca essas terras, e não parece nada amigável.' },
-    { id: 10, nome: 'A Sombra da Ametista', tema: 'Ametista', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 55, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 18 },
-        historia: 'Cristais roxos gigantes bloqueiam a passagem, e uma cobra sombria surge das rachaduras, caçando. Sobreviver aqui é sobre fugir, não lutar — está na metade do caminho.' },
-    { id: 11, nome: 'Campos de Esmeralda', tema: 'Esmeralda', dificuldade: 'Normal', modo: 'Classico', mapa: 85, velocidade: 1.0, objetivo: { tipo: 'pontos', valor: 85 },
-        historia: 'Depois do perigo, um respiro: campos verdes brilhantes e calmos. A cobrinha recupera o fôlego antes do próximo desafio.' },
-    { id: 12, nome: 'Circuitos Quebrados', tema: 'Cyberpunk', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 65, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 12, tempo: 22 },
-        historia: 'Estruturas neon abandonadas formam um labirinto de obstáculos. Algo aqui parece ter sido construído — e destruído — por outra criatura em fuga, igual a ela.' },
-    { id: 13, nome: 'Silêncio Monocromo', tema: 'Monocromo', dificuldade: 'Insano', modo: 'Classico', mapa: 75, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 20 },
-        historia: 'Um mundo sem cor, cinza do chão ao céu — e uma sombra sem rosto que se move entre os tons de cinza, quase invisível até estar perto demais.' },
-    { id: 14, nome: 'O Rio de Lava', tema: 'Lava', dificuldade: 'Insano', modo: 'Classico', mapa: 60, velocidade: 1.25, objetivo: { tipo: 'pontos', valor: 100 },
-        historia: 'O calor aqui é o mais intenso da jornada inteira. Um único deslize seria fatal — mas o brilho está tão próximo que já dá pra sentir seu calor diferente.' },
-    { id: 15, nome: 'Fronteira Sem Fim', tema: 'Galaxia', dificuldade: 'Insano', modo: 'SemParede', mapa: 90, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'macas', valor: 20 },
-        historia: 'O espaço aqui se dobra sobre si mesmo — sair por um lado do mundo faz reaparecer do outro. Pior: a cobrinha não é a única coisa que atravessa essas dobras.' },
-    { id: 16, nome: 'Luzes de Neon', tema: 'Neon', dificuldade: 'Insano', modo: 'Espelho', mapa: 65, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'tempo', valor: 18 },
-        historia: 'Uma cidade de luzes vazia, brilhante e rápida demais — e duas sombras rápidas que conhecem cada beco melhor do que ela.' },
-    { id: 17, nome: 'A Fúria da Terra Ardente', tema: 'Lava', dificuldade: 'Insano', modo: 'Obstaculos', mapa: 60, velocidade: 1.3, objetivo: { tipo: 'macasEmTempo', macas: 14, tempo: 22 },
-        historia: 'Rochas incandescentes bloqueiam quase todo o caminho, e o chão treme sem aviso. É a terra mais hostil até agora — mas também a mais próxima do fim da jornada.' },
-    { id: 18, nome: 'Antes da Tempestade', tema: 'Dark', dificuldade: 'Insano', modo: 'Caos', mapa: 75, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'tempo', valor: 22 },
-        historia: 'O céu escurece de repente. É a mesma tempestade de quando tudo começou — só que dessa vez, duas sombras vieram junto, e a cobrinha vai atravessá-la de volta.' },
-    { id: 19, nome: 'Ecos do Passado', tema: 'Monocromo', dificuldade: 'Insano', modo: 'Gigante', mapa: 85, velocidade: 1.15, objetivo: { tipo: 'macasEmTempo', macas: 15, tempo: 10 },
-        historia: 'Um horizonte sem cor, como uma lembrança antiga e quase esquecida — e por algum motivo, tudo aqui parece maior do que deveria. A cobrinha reconhece esse lugar: foi aqui que a jornada realmente começou, há muito tempo.' },
-    { id: 20, nome: 'O Caminho de Volta', tema: 'Cosmos', dificuldade: 'Insano', modo: 'Classico', mapa: 80, velocidade: 1.35, inimigos: 2, objetivo: { tipo: 'pontos', valor: 150 },
-        historia: 'O brilho finalmente revela sua origem: um ninho girando devagar entre as estrelas, esperando. Duas últimas sombras tentam impedir a passagem — essa é a última terra antes de casa. Vai com tudo!' }
+    /* JORNADA I — O CAMINHO DE VOLTA (fases 1–20): a cobrinha acorda
+       sozinha, o ninho sumiu na tempestade cósmica e ela segue o brilho
+       até voltar para casa. Curva: 1–5 fácil, 6–12 moderado,
+       13–20 desafiador mas justo. Insano só a partir da 11, e só em
+       objetivos de pontos (onde Insano vale 2 pts por maçã). Mapa
+       dimensionado pelo objetivo: maçãs 8–10 → ~30, 12–14 → ~35,
+       16–20 → ~40; sobreviver → 45–55; pontos → 55–60; SemParede
+       continua grande (55–60) porque atravessar a borda é o desafio. */
+    { id: 1, nome: 'O Despertar', tema: 'Grama', dificuldade: 'Normal', modo: 'Classico', mapa: 30, velocidade: 0.85, objetivo: { tipo: 'macas', valor: 8 },
+        historia: 'A cobrinha acorda sozinha num campo verde e silencioso. O ninho sumiu na tempestade cósmica da noite passada — só resta um brilho fraco no horizonte, chamando por ela.' },
+    { id: 2, nome: 'Sinais na Floresta', tema: 'Floresta', dificuldade: 'Normal', modo: 'Classico', mapa: 45, velocidade: 0.9, objetivo: { tipo: 'tempo', valor: 20 },
+        historia: 'Entre as árvores altas, rastros frescos cruzam o chão. Algo passou por ali há pouco, na mesma direção do brilho — e deixou pegadas que parecem... familiares.' },
+    { id: 3, nome: 'Dunas Sem Fim', tema: 'Deserto', dificuldade: 'Normal', modo: 'SemParede', mapa: 55, velocidade: 0.9, objetivo: { tipo: 'macas', valor: 10 },
+        historia: 'O calor do deserto engole os passos e a areia não guarda rastros. Aqui não há paredes para se apoiar: só a cobrinha, o sol e a vontade de continuar.' },
+    { id: 4, nome: 'Ecos do Mar', tema: 'Oceano', dificuldade: 'Normal', modo: 'Classico', mapa: 32, velocidade: 0.95, objetivo: { tipo: 'macasEmTempo', macas: 6, tempo: 25 },
+        historia: 'A costa surge de repente. Nas ondas ecoa uma canção que a cobrinha jura já ter ouvido em casa, quando era filhote. A maré está subindo — é melhor se apressar.' },
+    { id: 5, nome: 'Frio Cortante', tema: 'Gelo', dificuldade: 'Normal', modo: 'Classico', mapa: 34, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 12 },
+        historia: 'Um campo gelado se estende até onde a vista alcança, mas o brilho no horizonte pulsa mais forte aqui. Está cada vez mais perto — e o frio já não assusta tanto.' },
+    { id: 6, nome: 'Sob o Pôr do Sol', tema: 'PorDoSol', dificuldade: 'Normal', modo: 'Classico', mapa: 36, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 14 },
+        historia: 'O céu incendeia em laranja e rosa. Por um instante a cobrinha para só para admirar — e sente uma saudade tão grande de casa que até dói. Mas saudade também é combustível.' },
+    { id: 7, nome: 'Trilhas de Menta', tema: 'Menta', dificuldade: 'Normal', modo: 'Infinito', mapa: 50, velocidade: 1.0, objetivo: { tipo: 'tempo', valor: 30 },
+        historia: 'Um vale de folhas verde-claras, quieto demais. O silêncio pesa, o caminho não acaba — mas quem atravessou um deserto e um mar gelado não desiste de um vale.' },
+    { id: 8, nome: 'Vinhas Antigas', tema: 'Vinho', dificuldade: 'Normal', modo: 'Classico', mapa: 34, velocidade: 1.05, objetivo: { tipo: 'macasEmTempo', macas: 8, tempo: 30 },
+        historia: 'Ruínas cobertas de vinhas escuras escondem passagens antigas. Alguém morou aqui há muito tempo — talvez outros viajantes como ela. Se eles conseguiram, ela também consegue.' },
+    { id: 9, nome: 'Veios de Cobre', tema: 'Cobre', dificuldade: 'Normal', modo: 'Espelho', mapa: 36, velocidade: 1.0, inimigos: 1, objetivo: { tipo: 'macas', valor: 14 },
+        historia: 'O chão brilha com veios metálicos avermelhados — e, pela primeira vez, a cobrinha não está sozinha. Uma sombra rasteja na direção contrária, e tudo aqui parece ao contrário.' },
+    { id: 10, nome: 'A Sombra da Ametista', tema: 'Ametista', dificuldade: 'Normal', modo: 'Obstaculos', mapa: 48, velocidade: 1.05, inimigos: 1, objetivo: { tipo: 'tempo', valor: 25 },
+        historia: 'Cristais roxos gigantes bloqueiam a passagem e uma cobra sombria surge das rachaduras, caçando. Sobreviver aqui é fugir, não lutar — e a cobrinha já está na metade do caminho.' },
+    { id: 11, nome: 'Campos de Esmeralda', tema: 'Esmeralda', dificuldade: 'Insano', modo: 'Classico', mapa: 58, velocidade: 1.05, objetivo: { tipo: 'pontos', valor: 50 },
+        historia: 'Depois do perigo, um respiro: campos verdes e calmos. A cobrinha recupera o fôlego, come sem pressa e lembra por que começou — casa não é um lugar, é quem espera por ela.' },
+    { id: 12, nome: 'Circuitos Quebrados', tema: 'Cyberpunk', dificuldade: 'Normal', modo: 'Obstaculos', mapa: 36, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 10, tempo: 30 },
+        historia: 'Estruturas neon abandonadas formam um labirinto. Algo aqui parece ter sido construído — e destruído — por outra criatura em fuga, igual a ela. Talvez ela não seja a primeira. Mas vai ser a que chega.' },
+    { id: 13, nome: 'Silêncio Monocromo', tema: 'Monocromo', dificuldade: 'Normal', modo: 'Classico', mapa: 50, velocidade: 1.05, inimigos: 1, objetivo: { tipo: 'tempo', valor: 30 },
+        historia: 'Um mundo sem cor, cinza do chão ao céu — e uma sombra sem rosto que se move entre os tons de cinza, quase invisível até estar perto demais. Aqui, sobreviver é enxergar o que não se vê.' },
+    { id: 14, nome: 'O Rio de Lava', tema: 'Lava', dificuldade: 'Insano', modo: 'Classico', mapa: 60, velocidade: 1.15, objetivo: { tipo: 'pontos', valor: 60 },
+        historia: 'O calor aqui é o mais intenso da jornada inteira. Um único deslize seria fatal — mas o brilho está tão próximo que já dá para sentir seu calor diferente, um calor de lar.' },
+    { id: 15, nome: 'Fronteira Sem Fim', tema: 'Galaxia', dificuldade: 'Normal', modo: 'SemParede', mapa: 60, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'macas', valor: 18 },
+        historia: 'O espaço aqui se dobra sobre si mesmo: sair por um lado faz reaparecer do outro. E a cobrinha não é a única coisa que atravessa essas dobras — algo a segue entre as estrelas.' },
+    { id: 16, nome: 'Luzes de Neon', tema: 'Neon', dificuldade: 'Normal', modo: 'Espelho', mapa: 50, velocidade: 1.1, inimigos: 2, objetivo: { tipo: 'tempo', valor: 30 },
+        historia: 'Uma cidade de luzes vazia, brilhante e rápida demais — e duas sombras que conhecem cada beco melhor do que ela. Aqui tudo é espelho: até o medo dela, refletido de volta.' },
+    { id: 17, nome: 'A Fúria do Coral', tema: 'Coral', dificuldade: 'Normal', modo: 'Obstaculos', mapa: 38, velocidade: 1.15, objetivo: { tipo: 'macasEmTempo', macas: 12, tempo: 35 },
+        historia: 'Rochas quentes bloqueiam quase todo o caminho e o chão treme sem aviso. É a terra mais hostil até agora — mas também a mais próxima do fim. Falta tão pouco que dá para sentir.' },
+    { id: 18, nome: 'Antes da Tempestade', tema: 'Dark', dificuldade: 'Normal', modo: 'Caos', mapa: 52, velocidade: 1.1, inimigos: 2, objetivo: { tipo: 'tempo', valor: 35 },
+        historia: 'O céu escurece de repente. É a mesma tempestade de quando tudo começou — só que dessa vez duas sombras vieram junto, e a cobrinha vai atravessá-la de volta. Sem medo. Com pressa.' },
+    { id: 19, nome: 'Ecos do Passado', tema: 'Lua', dificuldade: 'Normal', modo: 'Classico', mapa: 42, velocidade: 1.1, objetivo: { tipo: 'macas', valor: 20 },
+        historia: 'Sob uma lua enorme, tudo parece uma lembrança antiga e quase esquecida. A cobrinha reconhece esse lugar: foi aqui que a jornada realmente começou. E é aqui que ela quase termina.' },
+    { id: 20, nome: 'O Caminho de Volta', tema: 'Cosmos', dificuldade: 'Insano', modo: 'Classico', mapa: 55, velocidade: 1.2, inimigos: 1, objetivo: { tipo: 'pontos', valor: 40 },
+        historia: 'O brilho finalmente revela sua origem: um ninho girando devagar entre as estrelas, esperando. Duas últimas sombras tentam impedir a passagem — essa é a última terra antes de casa. Vai com tudo!' },
+    /* JORNADA II — A LUZ QUE FALTAVA (fases 21–30): a cobrinha voltou
+       para casa, mas o ninho voltou apagado — a tempestade roubou sua
+       luz. Para reacendê-lo ela precisa recolher as 10 Brasas da Volta,
+       espalhadas por terras novas, e no fim despertar o Dragão que
+       sempre dormiu dentro dela. */
+    { id: 21, nome: 'O Ninho Apagado', tema: 'AuroraBorealis', dificuldade: 'Normal', modo: 'Classico', mapa: 50, velocidade: 1.05, objetivo: { tipo: 'tempo', valor: 30 },
+        historia: 'Casa! O ninho está aqui, inteiro — mas apagado, sem brilho nenhum. A tempestade levou sua luz. No céu, dez brasas distantes piscam como um mapa: a jornada não acabou, só mudou de motivo.' },
+    { id: 22, nome: 'Trilha de Neon', tema: 'NeonPulse', dificuldade: 'Normal', modo: 'SemParede', mapa: 55, velocidade: 1.1, objetivo: { tipo: 'macas', valor: 16 },
+        historia: 'A primeira brasa pulsa num corredor de neon que não tem fim nem borda. A cobrinha desliza entre as luzes e percebe: voltar para casa a deixou mais rápida — e mais corajosa.' },
+    { id: 23, nome: 'O Vazio Cibernético', tema: 'CyberVoid', dificuldade: 'Normal', modo: 'Obstaculos', mapa: 36, velocidade: 1.1, objetivo: { tipo: 'macasEmTempo', macas: 10, tempo: 35 },
+        historia: 'Um lugar que nem parece lugar: telas apagadas, fios soltos, silêncio de máquina desligada. A segunda brasa brilha fraca atrás dos escombros — e o tempo aqui corre diferente.' },
+    { id: 24, nome: 'Jardim de Rosa', tema: 'Rosa', dificuldade: 'Insano', modo: 'Classico', mapa: 60, velocidade: 1.15, inimigos: 1, objetivo: { tipo: 'pontos', valor: 60 },
+        historia: 'Um jardim cor-de-rosa, bonito demais para ser verdade — e é. Uma sombra se esconde entre as pétalas, esperando um descuido. Beleza também pode morder.' },
+    { id: 25, nome: 'O Tesouro de Ouro', tema: 'Ouro', dificuldade: 'Normal', modo: 'Infinito', mapa: 50, velocidade: 1.1, inimigos: 1, objetivo: { tipo: 'tempo', valor: 30 },
+        historia: 'Tudo aqui brilha como ouro, mas a cobrinha já aprendeu: o que brilha nem sempre é o que importa. A quarta brasa vale mais que todo esse tesouro — e alguém discorda.' },
+    { id: 26, nome: 'Pântano Sussurrante', tema: 'Pantano', dificuldade: 'Normal', modo: 'Espelho', mapa: 42, velocidade: 1.15, inimigos: 1, objetivo: { tipo: 'macas', valor: 20 },
+        historia: 'A água escura sussurra coisas que a cobrinha não quer ouvir — e tudo se move ao contrário. A quinta brasa está no meio do pântano, e o pântano sabe disso.' },
+    { id: 27, nome: 'No Olho da Tempestade', tema: 'Tempestade', dificuldade: 'Normal', modo: 'Caos', mapa: 38, velocidade: 1.15, inimigos: 2, objetivo: { tipo: 'macasEmTempo', macas: 10, tempo: 40 },
+        historia: 'Desta vez a tempestade não a pegou de surpresa: a cobrinha entrou nela por vontade própria. Raios, vento, duas sombras — e a sexta brasa bem no centro do caos, esperando.' },
+    { id: 28, nome: 'Véu Violeta', tema: 'Violeta', dificuldade: 'Insano', modo: 'Classico', mapa: 55, velocidade: 1.2, inimigos: 2, objetivo: { tipo: 'pontos', valor: 40 },
+        historia: 'Um véu roxo cobre o céu e o mundo fica estranho, lento e bonito ao mesmo tempo. Duas sombras guardam a sétima brasa — e a cobrinha já não foge de sombras. Ela passa por elas.' },
+    { id: 29, nome: 'Âmbar Final', tema: 'Ambar', dificuldade: 'Normal', modo: 'Obstaculos', mapa: 55, velocidade: 1.2, inimigos: 2, objetivo: { tipo: 'tempo', valor: 40 },
+        historia: 'A nona brasa queima dentro de um âmbar antigo, guardada por pedras e sombras. Quarenta segundos. É só o que falta antes do fim — e quarenta segundos nunca pareceram tão longos.' },
+    { id: 30, nome: 'O Despertar do Dragão', tema: 'Crepusculo', dificuldade: 'Insano', modo: 'Classico', mapa: 42, velocidade: 1.25, inimigos: 1, objetivo: { tipo: 'macas', valor: 20 },
+        historia: 'A última brasa não está num lugar — está dentro dela. O céu se parte em crepúsculo, as escamas ardem e a cobrinha entende: ela nunca foi só uma cobrinha. Coma as 20 maçãs, reacenda o ninho e desperte o Dragão!' }
 ];
 
 let historiaAtiva = false;
@@ -4049,6 +4286,45 @@ function descreverObjetivoHistoria(o) {
     if (o.tipo === 'tempo') return `🎯 Sobreviva ${o.valor} segundos`;
     if (o.tipo === 'macasEmTempo') return `🎯 Coma ${o.macas} maçãs em ${o.tempo}s!`;
     return '';
+}
+
+/* Painel lateral do objetivo (desktop): preenche o espaço vazio à
+   esquerda da arena durante a partida da História, com o progresso
+   ao vivo. No celular fica escondido pelo CSS. */
+let historiaPainelUltimo = '';
+function textoProgressoHistoria() {
+    const o = historiaObjetivo;
+    if (!o) return '';
+    if (o.tipo === 'macas') return `🍎 ${historiaMacasComidas}/${o.valor}`;
+    if (o.tipo === 'pontos') return `⭐ ${score}/${o.valor} pts`;
+    if (o.tipo === 'tempo') return `⏱ ${Math.max(0, o.valor - Math.floor(gameTime))} s restantes`;
+    if (o.tipo === 'macasEmTempo') return `🍎 ${historiaMacasComidas}/${o.macas} · ⏱ ${Math.max(0, o.tempo - Math.floor(gameTime))} s`;
+    return '';
+}
+function atualizarPainelHistoria() {
+    const painel = $('historiaPainel');
+    if (!painel || painel.classList.contains('hide')) return;
+    const texto = textoProgressoHistoria();
+    if (texto === historiaPainelUltimo) return;
+    historiaPainelUltimo = texto;
+    const el = $('historiaPainelProgresso');
+    if (el) el.textContent = texto;
+}
+function mostrarPainelHistoria(nivel) {
+    const painel = $('historiaPainel');
+    if (!painel) return;
+    const elFase = $('historiaPainelFase'), elObj = $('historiaPainelObjetivo'), elDica = $('historiaPainelDica');
+    if (elFase) elFase.textContent = `Fase ${nivel.id}: ${nivel.nome}`;
+    if (elObj) elObj.textContent = descreverObjetivoHistoria(nivel.objetivo);
+    if (elDica) elDica.textContent = '💡 ' + ((DICAS_JOGO['historia_' + nivel.objetivo.tipo] || [''])[0]);
+    historiaPainelUltimo = '';
+    painel.classList.remove('hide');
+    atualizarPainelHistoria();
+}
+function esconderPainelHistoria() {
+    const painel = $('historiaPainel');
+    if (painel) painel.classList.add('hide');
+    historiaPainelUltimo = '';
 }
 
 function verificarObjetivoHistoria() {
@@ -4136,9 +4412,18 @@ function moverInimigosHistoria() {
 }
 function verificarColisaoInimigosHistoria() {
     if (!historiaAtiva || !historiaInimigos.length || !run) return;
+    /* A sombra só te pega pela CABEÇA, não pelo corpo: antes, qualquer
+       toque da inimiga em qualquer parte da cobra matava — e a cobra
+       fica enorme nas fases de pontos (a cada maçã ela cresce 2 no
+       Insano), então a inimiga só precisava cruzar o rastro dela para
+       matar, mesmo com a cabeça a 12 células de distância. Isso
+       tornava as fases longas com inimiga praticamente impossíveis
+       (o bot morria aos 30-50 s com a cabeça longe). A perseguição
+       continua letal — ela caça a cabeça, na metade da sua velocidade. */
+    const cabeca = celulasOcupadasPorSegmento(s[0]);
     for (const inimigo of historiaInimigos) {
         for (const seg of inimigo.segs) {
-            const colidiu = s.some(ps => celulasOcupadasPorSegmento(ps).some(c => c.x === seg.x && c.y === seg.y));
+            const colidiu = cabeca.some(c => c.x === seg.x && c.y === seg.y);
             if (colidiu) { end(); return; }
         }
     }
@@ -4180,16 +4465,38 @@ function venceuNivelHistoria() {
         atualizarConquistasSeVisivel();
         verificarNovasConquistas(true);
     }
+    let dragaoNovo = false;
+    if (nivel.id >= HISTORIA_NIVEIS.length && !ownedSkins.has('DragaoLendario')) {
+        ownedSkins.add('DragaoLendario');
+        localStorage.snakeOwnedSkins = JSON.stringify([...ownedSkins]);
+        dragaoNovo = true;
+    }
     vibrar([40, 30, 40, 30, 80]);
-    mostrarResultadoHistoria(true, nivel, recompensaMoedas);
+    mostrarResultadoHistoria(true, nivel, recompensaMoedas, dragaoNovo);
 }
 
-function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas) {
+function concederDragaoHistoria() {
+    /* Idempotente: garante a posse do Dragão para quem zerou as 30 fases
+       (também usado pelo epílogo, caso o save já venha completo). */
+    if (historiaZerada() && !ownedSkins.has('DragaoLendario')) {
+        ownedSkins.add('DragaoLendario');
+        localStorage.snakeOwnedSkins = JSON.stringify([...ownedSkins]);
+        return true;
+    }
+    return false;
+}
+function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas, dragaoNovo) {
+    const overlayEl = $('overlay');
+    overlayEl.classList.remove('anim-vitoria', 'anim-falha');
+    void overlayEl.offsetWidth; /* reinicia a animação a cada resultado */
+    overlayEl.classList.add(sucesso ? 'anim-vitoria' : 'anim-falha');
     document.querySelector('#overlay h2').textContent = sucesso ? '⭐ FASE CONCLUÍDA!' : '💀 FASE NÃO CONCLUÍDA';
     const info = ensureOverlayInfo();
     info.textContent = sucesso
         ? `"${nivel.nome}" concluída! +${recompensaMoedas} 🪙`
         : `Você não completou "${nivel.nome}" a tempo. Tente de novo!`;
+    if (sucesso && nivel.id === 20) info.textContent += ' · Primeira jornada completa! Mas o ninho voltou apagado — a luz dele precisa de você. A jornada continua…';
+    if (sucesso && dragaoNovo) info.textContent += ' · 🐉 SKIN DRAGÃO DESBLOQUEADA!';
     if (devAtivo()) info.textContent += ' · 🛠 dev: nada foi salvo';
     const ultimaFase = nivel.id >= HISTORIA_NIVEIS.length;
     $('cont').textContent = sucesso ? (ultimaFase ? '🏁 FIM DA HISTÓRIA' : '➡ PRÓXIMA FASE') : '🔁 TENTAR DE NOVO';
@@ -4198,30 +4505,642 @@ function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas) {
     overlayModoHistoria = { sucesso, nivelId: nivel.id };
     revisaoFaseAtual = { nivel, sucesso, recompensaMoedas }; /* Etapa 2: dados da revisão de resultado. */
     renderAvaliacaoOverlay(nivel);
+    const painelAv = $('overlayAvaliacao');
+    if (painelAv) painelAv.classList.add('hide'); /* feedback começa escondido: só aparece no DAR FEEDBACK */
+    const btnFb = $('btnRevisaoOverlay');
+    if (btnFb) btnFb.classList.remove('is-aberto');
+    esconderPainelHistoria();
     const btnRevisaoHistoria = $('btnRevisaoOverlay');
     if (btnRevisaoHistoria) btnRevisaoHistoria.classList.remove('hide');
 }
 
+/* =========================================================
+   PRESA — 11º modo: inversão de papéis, você é a maçã
+   ---------------------------------------------------------
+   DECISÃO DE EQUILÍBRIO (não corromper recordes): a Presa é
+   uma variação separada, com ranking próprio (o ranking já é
+   por modo: salvarRanking/carregarRanking filtram por `modo`
+   e o ranking local guarda `modo` em cada linha — uma partida
+   de Presa só entra no ranking da Presa). Como a Arena Snake,
+   a Presa NÃO conta para missões nem conquistas: o fim de
+   partida próprio não chama registrarMetricaMissao nem
+   registrarEstatisticaPartida, e o startRound da Presa não
+   incrementa conquistaStats().starts — por isso o objetivo
+   "Explorador" continua com meta 9 (a Presa nunca entra em
+   modesPlayed). Moedas e XP seguem a regra dos outros modos
+   (coinsThisRun + score), e o resultado entra no ranking do
+   modo, como na Arena Snake.
+   Motor próprio e contínuo (não usa o move() de grade nem o
+   loop() clássico), no mesmo canvas e na mesma arena 75×75:
+   a maçã foge com movimento suave (ângulo + taxa de giro) e
+   3 cobras inimigas caçam com IA de interceptação — mira à
+   frente do jogador + corte lateral fixo por inimiga, com os
+   três dispositivos anti-giro da Arena Snake v2/v3 (direção
+   de giro travada por 500 ms, curva larga de 1,15 rad quando
+   o alvo está atrás, e desenrosco se andar menos de 2,5
+   células em 2 s). Paredes são letais para a maçã; as
+   inimigas nunca saem da arena.
+   Regras: sobreviver 60 s vence ("ESCAPOU!"); ser capturado
+   ou bater na parede encerra ("CAPTURADO!" / "SEM SAÍDA!").
+   Pontos por segundo vivo, com multiplicador de perigo pelo
+   inimigo mais próximo (×1 longe, ×2, ×3, ×4 colado — o
+   mesmo valor em toda partida, sem sorteio). Pedacinhos de
+   energia (8 na arena) dão impulso de 1,5 s + 5 pts + 1 🪙.
+   "Quase!" (inimigo a menos de 2,2 células sem capturar)
+   vale +2 pts, com respiro de 2 s por inimiga. Proteção de
+   3 s no início; inimigas nascem a 35% do mapa de distância.
+   As 3 nascem no mesmo setor (um lado só, sorteado por partida),
+   para a abertura ser legível e a partida não ser decidida por
+   um cerco nos primeiros segundos; a caçada aperta com o tempo
+   (as inimigas ganham velocidade e o aquecimento acaba aos 10 s).
+========================================================= */
+const PRESA_DURACAO = 60;            /* segundos para vencer */
+const PRESA_VEL_JOGADOR = 14;        /* células/s */
+const PRESA_VEL_BOOST = 21;          /* células/s com impulso */
+const PRESA_BOOST_MS = 1500;
+const PRESA_GIRO_JOGADOR = 7.5;      /* rad/s — resposta rápida */
+const PRESA_QTD_INIMIGOS = 3;
+const PRESA_VEL_INIMIGO = 10.2;      /* células/s (bem mais lenta que a maçã: dá para fugir em linha reta) */
+const PRESA_RAMPA_INIMIGO = 0.025;   /* + por segundo vivido, teto +1,0 */
+const PRESA_GIRO_INIMIGO = 3.4;      /* rad/s — curvas largas, sem giro no lugar */
+const PRESA_PROTECAO_MS = 3000;
+const PRESA_QTD_ENERGIA = 8;
+const PRESA_PTS_SEGUNDO = 2;         /* base por segundo vivo */
+const PRESA_PTS_ENERGIA = 5;
+const PRESA_PTS_QUASE = 2;
+const PRESA_CORES_INIMIGAS = [
+    ['#ff2d4e', '#7a0f22'],
+    ['#b5179e', '#5c0a52'],
+    ['#ff7b00', '#7a3a00']
+];
+
+let presaAtivo = false;              /* true do início ao fim da partida Presa */
+let presaJogador = null;             /* {x, y, angulo, anguloAlvo, raio} em células */
+let presaInimigos = [];              /* {pontos, caminho, comprimento, angulo, ...} */
+let presaEnergia = [];               /* {x, y} em células */
+let presaBoostAte = 0;
+let presaProtecaoAte = 0;
+let presaUltimoTick = 0;
+let presaPtsFrac = 0;
+let presaBits = 0;
+let presaQuase = 0;
+let presaMult = 1;
+let presaDistMin = 99;
+let presaMensagem = '';
+let presaMensagemAte = 0;
+let presaRastro = [];                /* rastro do impulso */
+let presaFim = null;                 /* {vitoria, motivo} */
+let presaSetorCaca = 0;              /* ângulo do setor onde as inimigas nascem (por partida) */
+
+function presaNormAng(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+function presaVelocidadeInimigo(e) {
+    /* Aquecimento: nos primeiros 10 s as inimigas andam a 85% — dá tempo de
+       ler a arena antes da caçada apertar; depois chegam a 100%. */
+    const aquecimento = 0.85 + Math.min(0.15, gameTime * 0.015);
+    const base = (PRESA_VEL_INIMIGO + Math.min(1.0, gameTime * PRESA_RAMPA_INIMIGO)) * aquecimento;
+    return base * (e ? e.fatorVel : 1);
+}
+function presaPontoSeguro(distMinJogador) {
+    let p = { x: mapSize / 2, y: mapSize / 2 }, tent = 0;
+    do {
+        p = { x: 3 + Math.random() * (mapSize - 6), y: 3 + Math.random() * (mapSize - 6) };
+        tent++;
+    } while (tent < 200 && Math.hypot(p.x - presaJogador.x, p.y - presaJogador.y) < distMinJogador);
+    return p;
+}
+function presaCriarInimigo(indice) {
+    const [cor, corEscura] = PRESA_CORES_INIMIGAS[indice % PRESA_CORES_INIMIGAS.length];
+    /* As 3 nascem no MESMO setor (um lado só da arena, sorteado por partida):
+       a abertura é sempre legível — dá para ver de onde vem o perigo e fugir
+       para o lado aberto — em vez de nascerem cercando a maçã por todos os
+       lados e decidirem a partida nos primeiros segundos. */
+    let p, tent = 0;
+    do {
+        const ang = presaSetorCaca + (Math.random() - 0.5) * 1.2;
+        const dist = mapSize * 0.35 + Math.random() * mapSize * 0.18;
+        p = {
+            x: Math.max(3, Math.min(mapSize - 3, presaJogador.x + Math.cos(ang) * dist)),
+            y: Math.max(3, Math.min(mapSize - 3, presaJogador.y + Math.sin(ang) * dist))
+        };
+        tent++;
+    } while (tent < 200 && Math.hypot(p.x - presaJogador.x, p.y - presaJogador.y) < mapSize * 0.3);
+    const ang = Math.atan2(presaJogador.y - p.y, presaJogador.x - p.x);
+    const pontos = [];
+    for (let i = 0; i < 16; i++) pontos.push({ x: p.x - Math.cos(ang) * i * 0.5, y: p.y - Math.sin(ang) * i * 0.5 });
+    return {
+        pontos, caminho: 7.5, comprimento: 8, angulo: ang, anguloAlvo: ang,
+        raio: 0.6, cor, corEscura, ladoCerco: indice % 2 === 0 ? 1 : -1,
+        fatorVel: [1, 0.94, 1.05][indice % 3], /* cada inimiga tem seu ritmo: a caçada não é perfeita */
+        giroDir: 1, giroAte: 0, decisaoEm: 0,
+        checkX: p.x, checkY: p.y, checkAte: performance.now() + 2000,
+        desenroscarAte: 0, quaseAte: 0
+    };
+}
+function presaSpawnEnergia() {
+    let p, tent = 0;
+    do {
+        p = { x: 3 + Math.random() * (mapSize - 6), y: 3 + Math.random() * (mapSize - 6) };
+        tent++;
+    } while (tent < 100 && (Math.hypot(p.x - presaJogador.x, p.y - presaJogador.y) < 6 ||
+        presaEnergia.some(b => Math.hypot(b.x - p.x, b.y - p.y) < 4)));
+    presaEnergia.push(p);
+}
+function presaReset() {
+    mapSize = MAPA_INICIAL;
+    mapaInicialAtual = MAPA_INICIAL;
+    s = []; prevS = [];
+    score = 0; coinsThisRun = 0; gameTime = 0; level = 1;
+    fimPorTempo = false; foods = []; rgbOn = false; rgb = null;
+    obstacles = new Set();
+    presaJogador = { x: mapSize / 2, y: mapSize / 2, angulo: -Math.PI / 2, anguloAlvo: -Math.PI / 2, raio: 0.55 };
+    presaSetorCaca = Math.random() * Math.PI * 2;
+    presaInimigos = [];
+    for (let i = 0; i < PRESA_QTD_INIMIGOS; i++) presaInimigos.push(presaCriarInimigo(i));
+    presaEnergia = [];
+    for (let i = 0; i < PRESA_QTD_ENERGIA; i++) presaSpawnEnergia();
+    presaBoostAte = 0;
+    presaProtecaoAte = performance.now() + PRESA_PROTECAO_MS;
+    presaUltimoTick = performance.now();
+    presaPtsFrac = 0; presaBits = 0; presaQuase = 0;
+    presaMult = 1; presaDistMin = 99;
+    presaMensagem = ''; presaMensagemAte = 0;
+    presaRastro = []; presaFim = null;
+    start = performance.now();
+    totalPaused = 0; pausedAt = 0;
+    lastMove = start;
+}
+function presaStartRound() {
+    presaAtivo = true;
+    presaReset();
+    nexusPartidaId++;
+    run = false;
+    paused = false;
+    nexusFpsFrames = 0;
+    nexusFpsStartedAt = 0;
+    const appEl = document.querySelector('.app');
+    if (appEl) appEl.classList.add('semHeader');
+    showScreen('game');
+    resize();
+    presaDraw();
+    iniciarContagemRegressiva();
+}
+function presaIniciarLoop() {
+    presaProtecaoAte = performance.now() + PRESA_PROTECAO_MS;
+    presaUltimoTick = performance.now();
+    requestAnimationFrame(presaLoop);
+}
+function presaEncerrar() {
+    presaAtivo = false;
+    const badge = $('presaBadge');
+    if (badge) badge.classList.add('hide');
+    const lvl = $('lvl');
+    if (lvl) lvl.style.color = '';
+    const toast = $('toastEvento');
+    if (toast) toast.classList.add('hide');
+}
+function presaLoop(now) {
+    if (!run || !presaAtivo) return;
+    nexusFpsFrames++;
+    if (!nexusFpsStartedAt) nexusFpsStartedAt = now;
+    if (now - nexusFpsStartedAt >= 500) {
+        const fpsEl = $('nexusFPSValor');
+        if (fpsEl) fpsEl.textContent = Math.round(nexusFpsFrames * 1000 / (now - nexusFpsStartedAt));
+        nexusFpsFrames = 0;
+        nexusFpsStartedAt = now;
+    }
+    if (paused) { presaUltimoTick = now; requestAnimationFrame(presaLoop); return; }
+    gameTime = (now - start - totalPaused) / 1000;
+    if (gameTime < 0) gameTime = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (now - presaUltimoTick) / 1000));
+    presaUltimoTick = now;
+    presaAtualizar(dt, now);
+    presaAtualizarHud();
+    presaDraw();
+    requestAnimationFrame(presaLoop);
+}
+function presaAtualizar(dt, agora) {
+    if (!run) return;
+    if (gameTime >= PRESA_DURACAO) { presaFimDeJogo(true, 'tempo'); return; }
+    presaMoverJogador(dt, agora);
+    if (!run) return;
+    presaMoverInimigos(dt, agora);
+    presaComerEnergia(agora);
+    presaPontuarSobrevivencia(dt);
+    presaVerificarColisoes(agora);
+}
+function presaMoverJogador(dt, agora) {
+    const j = presaJogador;
+    const d = presaNormAng(j.anguloAlvo - j.angulo);
+    const passo = Math.max(-PRESA_GIRO_JOGADOR * dt, Math.min(PRESA_GIRO_JOGADOR * dt, d));
+    j.angulo = presaNormAng(j.angulo + passo);
+    const vel = agora < presaBoostAte ? PRESA_VEL_BOOST : PRESA_VEL_JOGADOR;
+    j.x += Math.cos(j.angulo) * vel * dt;
+    j.y += Math.sin(j.angulo) * vel * dt;
+    if (agora < presaBoostAte) {
+        presaRastro.push({ x: j.x, y: j.y });
+        if (presaRastro.length > 14) presaRastro.shift();
+    } else if (presaRastro.length) presaRastro.shift();
+    if (j.x < 0.6 || j.y < 0.6 || j.x > mapSize - 0.6 || j.y > mapSize - 0.6) {
+        presaFimDeJogo(false, 'parede');
+    }
+}
+/* IA da caçada: interceptação (mira à frente da maçã) + corte lateral
+   fixo por inimiga. Alvo atrás vira curva larga com direção travada
+   (anti-giro da Arena Snake v2/v3); perto da borda, mira no centro. */
+function presaDecidirInimigo(e, agora) {
+    if (agora < e.desenroscarAte) { e.anguloAlvo = e.angulo; return; }
+    if (agora < e.decisaoEm) return;
+    e.decisaoEm = agora + 140 + Math.random() * 60;
+    const j = presaJogador;
+    const cab = e.pontos[0];
+    const dx = j.x - cab.x, dy = j.y - cab.y;
+    const dist = Math.hypot(dx, dy) || 0.001;
+    const margem = Math.min(cab.x, mapSize - cab.x, cab.y, mapSize - cab.y);
+    if (margem < 2) { e.anguloAlvo = Math.atan2(mapSize / 2 - cab.y, mapSize / 2 - cab.x); return; }
+    const velJ = agora < presaBoostAte ? PRESA_VEL_BOOST : PRESA_VEL_JOGADOR;
+    const t = Math.min(1.0, dist / presaVelocidadeInimigo(e));
+    const tx = j.x + Math.cos(j.angulo) * velJ * t * 0.3;
+    const ty = j.y + Math.sin(j.angulo) * velJ * t * 0.3;
+    const px = -Math.sin(j.angulo), py = Math.cos(j.angulo);
+    const alvoX = tx + px * e.ladoCerco * 1.5;
+    const alvoY = ty + py * e.ladoCerco * 1.5;
+    const angAlvo = Math.atan2(alvoY - cab.y, alvoX - cab.x);
+    const dif = presaNormAng(angAlvo - e.angulo);
+    if (Math.abs(dif) > 2.4) {
+        if (agora >= e.giroAte) {
+            e.giroDir = Math.sin(dif) >= 0 ? 1 : -1;
+            e.giroAte = agora + 500;
+        }
+        e.anguloAlvo = presaNormAng(e.angulo + e.giroDir * 1.15);
+    } else {
+        e.anguloAlvo = angAlvo;
+    }
+}
+function presaMoverInimigo(e, dt, agora) {
+    const d = presaNormAng(e.anguloAlvo - e.angulo);
+    const passo = Math.max(-PRESA_GIRO_INIMIGO * dt, Math.min(PRESA_GIRO_INIMIGO * dt, d));
+    e.angulo = presaNormAng(e.angulo + passo);
+    const vel = presaVelocidadeInimigo(e);
+    const nx = Math.max(0.8, Math.min(mapSize - 0.8, e.pontos[0].x + Math.cos(e.angulo) * vel * dt));
+    const ny = Math.max(0.8, Math.min(mapSize - 0.8, e.pontos[0].y + Math.sin(e.angulo) * vel * dt));
+    const movido = Math.hypot(nx - e.pontos[0].x, ny - e.pontos[0].y);
+    e.pontos.unshift({ x: nx, y: ny });
+    e.caminho += movido;
+    while (e.pontos.length > 2 && e.caminho > e.comprimento) {
+        const n = e.pontos.length;
+        e.caminho -= Math.hypot(e.pontos[n - 1].x - e.pontos[n - 2].x, e.pontos[n - 1].y - e.pontos[n - 2].y);
+        e.pontos.pop();
+    }
+}
+function presaMoverInimigos(dt, agora) {
+    for (const e of presaInimigos) {
+        presaDecidirInimigo(e, agora);
+        presaMoverInimigo(e, dt, agora);
+        /* Desenrosco: se andou menos de 2,5 células em 2 s, vai reto por 1 s. */
+        if (agora >= e.checkAte) {
+            const cab = e.pontos[0];
+            if (Math.hypot(cab.x - e.checkX, cab.y - e.checkY) < 2.5) e.desenroscarAte = agora + 1000;
+            e.checkX = cab.x; e.checkY = cab.y; e.checkAte = agora + 2000;
+        }
+    }
+}
+function presaComerEnergia(agora) {
+    const j = presaJogador;
+    for (let i = 0; i < presaEnergia.length; i++) {
+        const b = presaEnergia[i];
+        if (Math.hypot(b.x - j.x, b.y - j.y) < 1.0) {
+            presaEnergia.splice(i, 1);
+            presaBits++;
+            score += PRESA_PTS_ENERGIA * D[diff][1];
+            coinsThisRun += 1;
+            presaBoostAte = agora + PRESA_BOOST_MS;
+            presaMensagem = '⚡ IMPULSO! +5 pts';
+            presaMensagemAte = gameTime + 1.5;
+            criarExplosaoNexus();
+            ativarPulsoComidaNexus();
+            presaSpawnEnergia();
+            break;
+        }
+    }
+}
+function presaPontuarSobrevivencia(dt) {
+    const j = presaJogador;
+    let dmin = 99;
+    for (const e of presaInimigos) dmin = Math.min(dmin, Math.hypot(e.pontos[0].x - j.x, e.pontos[0].y - j.y));
+    presaDistMin = dmin;
+    presaMult = dmin > 18 ? 1 : dmin > 12 ? 2 : dmin > 6 ? 3 : 4;
+    for (const e of presaInimigos) {
+        const d = Math.hypot(e.pontos[0].x - j.x, e.pontos[0].y - j.y);
+        if (d < 2.2 && gameTime > e.quaseAte) {
+            e.quaseAte = gameTime + 2;
+            presaQuase++;
+            score += PRESA_PTS_QUASE * D[diff][1];
+        }
+    }
+    presaPtsFrac += PRESA_PTS_SEGUNDO * presaMult * D[diff][1] * dt;
+    const inteiro = Math.floor(presaPtsFrac);
+    if (inteiro > 0) { score += inteiro; presaPtsFrac -= inteiro; }
+    if (presaMult >= 4 && gameTime > presaMensagemAte) {
+        presaMensagem = '⚠️ PERTO DEMAIS! ×4';
+        presaMensagemAte = gameTime + 1.2;
+    }
+}
+function presaVerificarColisoes(agora) {
+    if (agora < presaProtecaoAte) return;
+    const j = presaJogador;
+    for (const e of presaInimigos) {
+        const cab = e.pontos[0];
+        if (Math.hypot(cab.x - j.x, cab.y - j.y) < j.raio + e.raio * 0.85) {
+            presaFimDeJogo(false, 'captura');
+            return;
+        }
+        for (let i = 2; i < e.pontos.length; i += 2) {
+            const p = e.pontos[i];
+            if (Math.hypot(p.x - j.x, p.y - j.y) < j.raio + 0.45) {
+                presaFimDeJogo(false, 'captura');
+                return;
+            }
+        }
+    }
+}
+/* Fim de partida próprio: moedas/XP/ranking do modo, SEM missões e SEM
+   conquistas (não chama registrarMetricaMissao nem
+   registrarEstatisticaPartida — como a Arena Snake). */
+function presaFimDeJogo(vitoria, motivo) {
+    if (!run) return;
+    run = false;
+    presaFim = { vitoria, motivo };
+    const oficial = !devAtivo();
+    if (oficial) {
+        if (vitoria) coinsThisRun += 10;
+        coins += coinsThisRun;
+        totalXP += score;
+        localStorage.snakeCoins = coins;
+        localStorage.snakeXP = totalXP;
+        rank.push({ name, score, time: Math.floor(gameTime), modo: 'Presa', diff });
+        rank.sort((a, b) => (b.score !== a.score) ? b.score - a.score : b.time - a.time);
+        rank = rank.slice(0, 50);
+        localStorage.snakeRank = JSON.stringify(rank);
+        salvarRanking(name, score, Math.floor(gameTime), 'Presa');
+        salvarProgresso();
+    }
+    vibrar(vitoria ? [40, 30, 40, 30, 80] : [120, 60, 140]);
+    presaMostrarResultado(vitoria, motivo);
+}
+function presaMostrarResultado(vitoria, motivo) {
+    const titulo = vitoria ? '🍎 ESCAPOU!' : (motivo === 'parede' ? '💀 SEM SAÍDA!' : '💀 CAPTURADO!');
+    document.querySelector('#overlay h2').textContent = titulo;
+    ensureOverlayInfo().textContent = devAtivo()
+        ? `${name}: ${score} pts · ${formatarTempo(gameTime)} · 🛠 dev: não conta no ranking`
+        : `${name}: ${score} pts · ${formatarTempo(gameTime)} · ⚡ ${presaBits} bits · 😱 ${presaQuase} quase · +${coinsThisRun} 🪙`;
+    $('cont').textContent = '🔁 JOGAR DE NOVO';
+    $('reset').classList.add('hide');
+    const btnRevisaoFim = $('btnRevisaoOverlay');
+    if (btnRevisaoFim) btnRevisaoFim.classList.add('hide');
+    const painelFim = $('overlayAvaliacao');
+    if (painelFim) painelFim.innerHTML = '';
+    $('overlay').classList.remove('hide');
+}
+function presaAtualizarHud() {
+    $('score').textContent = score;
+    $('time').textContent = Math.max(0, Math.ceil(PRESA_DURACAO - gameTime)) + 's';
+    const lvl = $('lvl');
+    lvl.textContent = 'PERIGO ×' + presaMult;
+    lvl.style.color = presaMult >= 4 ? '#ff5b6e' : presaMult === 3 ? '#ffb020' : '';
+    const badge = $('presaBadge');
+    if (badge) {
+        badge.classList.remove('hide');
+        const boost = performance.now() < presaBoostAte;
+        badge.textContent = boost ? `⚡ IMPULSO! · 🔋 ${presaBits} bits` : `🍎 PRESA · 🔋 ${presaBits} bits`;
+        badge.classList.toggle('impulso', boost);
+    }
+    if (gameTime < presaMensagemAte) {
+        $('toastEvento').textContent = presaMensagem;
+        $('toastEvento').classList.remove('hide');
+    } else {
+        $('toastEvento').classList.add('hide');
+    }
+    const label = document.querySelector('#wrap label');
+    if (label) label.textContent = `MAPA ${mapSize}×${mapSize} · Presa · FUJA 60 S`;
+}
+function presaDraw() {
+    const agoraDesenho = performance.now();
+    const r = cv.getBoundingClientRect();
+    const t = T[theme];
+    const area = getMapArea();
+    const cell = area.cell;
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.fillStyle = col(t[0]);
+    ctx.fillRect(0, 0, r.width, r.height);
+    for (let y = 0; y < mapSize; y++) {
+        for (let x = 0; x < mapSize; x++) {
+            ctx.fillStyle = (x + y) % 2 ? col(t[2]) : col(t[1]);
+            ctx.fillRect(area.x + x * cell, area.y + y * cell, Math.ceil(cell) + 1, Math.ceil(cell) + 1);
+        }
+    }
+    /* Borda vermelha quando o perigo está no máximo — um traço só, sem repintura pesada. */
+    ctx.strokeStyle = presaMult >= 4 ? '#ff2d4e' : col(t[3]);
+    ctx.lineWidth = Math.max(2, cell * 0.08);
+    ctx.strokeRect(area.x + 1, area.y + 1, area.size - 2, area.size - 2);
+    for (const b of presaEnergia) {
+        const px = area.x + b.x * cell, py = area.y + b.y * cell;
+        const pulso = 0.5 + Math.sin(agoraDesenho / 300 + b.x) * 0.5;
+        ctx.fillStyle = 'rgba(64, 224, 255, .35)';
+        ctx.beginPath(); ctx.arc(px, py, cell * (0.5 + pulso * 0.15), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#40e0ff';
+        ctx.beginPath(); ctx.arc(px, py, cell * 0.28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(px - cell * 0.08, py - cell * 0.08, cell * 0.1, 0, Math.PI * 2); ctx.fill();
+    }
+    presaRastro.forEach((p, i) => {
+        ctx.fillStyle = `rgba(255, 80, 80, ${0.12 + 0.25 * (i / presaRastro.length)})`;
+        ctx.beginPath(); ctx.arc(area.x + p.x * cell, area.y + p.y * cell, cell * 0.4, 0, Math.PI * 2); ctx.fill();
+    });
+    for (const e of presaInimigos) {
+        for (let i = e.pontos.length - 1; i >= 0; i -= 2) {
+            const p = e.pontos[i];
+            ctx.fillStyle = e.corEscura;
+            ctx.beginPath(); ctx.arc(area.x + p.x * cell, area.y + p.y * cell, cell * 0.48, 0, Math.PI * 2); ctx.fill();
+        }
+        const cab = e.pontos[0];
+        const hx = area.x + cab.x * cell, hy = area.y + cab.y * cell;
+        ctx.fillStyle = e.cor;
+        ctx.beginPath(); ctx.arc(hx, hy, cell * 0.68, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        const olho = Math.max(1.5, cell * 0.12);
+        const ex = Math.cos(e.angulo), ey = Math.sin(e.angulo);
+        const pxn = -ey, pyn = ex;
+        ctx.beginPath(); ctx.arc(hx + ex * cell * 0.22 + pxn * cell * 0.24, hy + ey * cell * 0.22 + pyn * cell * 0.24, olho, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx + ex * cell * 0.22 - pxn * cell * 0.24, hy + ey * cell * 0.22 - pyn * cell * 0.24, olho, 0, Math.PI * 2); ctx.fill();
+    }
+    const j = presaJogador;
+    if (j) {
+        /* Anel pulsante ao redor da maçã — ela é pequena no celular e precisa ser achada num relance. */
+        const jx = area.x + j.x * cell, jy = area.y + j.y * cell;
+        const halo = 0.5 + Math.sin(agoraDesenho / 350) * 0.5;
+        ctx.strokeStyle = `rgba(255, 90, 90, ${0.35 + halo * 0.3})`;
+        ctx.lineWidth = Math.max(1.5, cell * 0.06);
+        ctx.beginPath(); ctx.arc(jx, jy, cell * (0.95 + halo * 0.12), 0, Math.PI * 2); ctx.stroke();
+        desenharMaca(ctx, area.x + (j.x - 0.75) * cell, area.y + (j.y - 0.75) * cell, cell * 1.5, agoraDesenho);
+        ctx.fillStyle = '#111';
+        const olhoJ = Math.max(1.5, cell * 0.13);
+        const ex = Math.cos(j.angulo), ey = Math.sin(j.angulo);
+        const pxn = -ey, pyn = ex;
+        ctx.beginPath(); ctx.arc(jx + ex * cell * 0.15 + pxn * cell * 0.2, jy + ey * cell * 0.15 + pyn * cell * 0.2, olhoJ, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(jx + ex * cell * 0.15 - pxn * cell * 0.2, jy + ey * cell * 0.15 - pyn * cell * 0.2, olhoJ, 0, Math.PI * 2); ctx.fill();
+        if (performance.now() < presaProtecaoAte) {
+            ctx.strokeStyle = 'rgba(120, 220, 255, .9)';
+            ctx.lineWidth = Math.max(2, cell * 0.08);
+            ctx.beginPath(); ctx.arc(jx, jy, cell * 0.95, 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+    desenharEfeitosNexus(area, cell, agoraDesenho);
+}
+/* Mirar com teclado/D-pad: ângulo absoluto (a maçã vira rápido para ele). */
+function presaMirarTeclado(angulo) {
+    if (!presaAtivo || !presaJogador) return;
+    presaJogador.anguloAlvo = angulo;
+}
+/* Arrastar o dedo/mouse na arena mira a maçã para o ponto (como na Arena Snake). */
+(function presaLigarControles() {
+    const paraAngulo = e => {
+        if (!presaAtivo || !run || paused || !presaJogador) return;
+        const r = cv.getBoundingClientRect();
+        const area = getMapArea();
+        const px = area.x + presaJogador.x * area.cell;
+        const py = area.y + presaJogador.y * area.cell;
+        const mx = e.clientX - r.left, my = e.clientY - r.top;
+        if (Math.hypot(mx - px, my - py) < 12) return;
+        presaJogador.anguloAlvo = Math.atan2(my - py, mx - px);
+    };
+    cv.addEventListener('pointermove', paraAngulo);
+    cv.addEventListener('pointerdown', paraAngulo);
+})();
+/* Leitura e ações de estado para testes automatizados (somente testes). */
+window.__presa = {
+    get estado() {
+        return {
+            ativo: presaAtivo, rodando: run, pausado: paused, modo: mapMode,
+            jogador: presaJogador ? { x: presaJogador.x, y: presaJogador.y, angulo: presaJogador.angulo, anguloAlvo: presaJogador.anguloAlvo } : null,
+            inimigos: presaInimigos.map(e => ({ x: e.pontos[0].x, y: e.pontos[0].y, angulo: e.angulo })),
+            energia: presaEnergia.map(b => ({ ...b })),
+            bits: presaBits, quase: presaQuase, mult: presaMult, distMin: presaDistMin,
+            score, gameTime, run, fim: presaFim,
+            protegido: performance.now() < presaProtecaoAte,
+            gameOverVisivel: !$('overlay').classList.contains('hide')
+        };
+    },
+    versao: 'presa-v1',
+    mirar(a) { if (presaJogador) presaJogador.anguloAlvo = a; },
+    mirarTecla(a) { presaMirarTeclado(a); },
+    semProtecao() { presaProtecaoAte = 0; },
+    teleportarJogador(x, y) { if (presaJogador) { presaJogador.x = x; presaJogador.y = y; } },
+    posicionarInimigo(i, x, y, angulo) {
+        const e = presaInimigos[i];
+        if (!e) return;
+        const a = (typeof angulo === 'number') ? angulo : e.angulo;
+        e.pontos = [];
+        for (let k = 0; k < 16; k++) e.pontos.push({ x: x - Math.cos(a) * k * 0.5, y: y - Math.sin(a) * k * 0.5 });
+        e.caminho = 7.5;
+        e.angulo = a; e.anguloAlvo = a;
+        e.decisaoEm = performance.now() + 10000;
+    },
+    afastarInimigos(dist) {
+        if (!presaJogador) return;
+        presaInimigos.forEach((e, i) => {
+            const a = (i / Math.max(1, presaInimigos.length)) * Math.PI * 2;
+            const x = Math.max(3, Math.min(mapSize - 3, presaJogador.x + Math.cos(a) * dist));
+            const y = Math.max(3, Math.min(mapSize - 3, presaJogador.y + Math.sin(a) * dist));
+            this.posicionarInimigo(i, x, y, a + Math.PI / 2);
+        });
+    },
+    comerEnergiaNaFrente() {
+        if (!presaJogador) return;
+        const j = presaJogador;
+        /* Reposiciona o bit mais próximo à frente da maçã (não cria um 9º). */
+        let alvo = presaEnergia[0];
+        for (const b of presaEnergia) {
+            if (Math.hypot(b.x - j.x, b.y - j.y) < Math.hypot(alvo.x - j.x, alvo.y - j.y)) alvo = b;
+        }
+        if (alvo) { alvo.x = j.x + Math.cos(j.angulo) * 1.2; alvo.y = j.y + Math.sin(j.angulo) * 1.2; }
+    },
+    definirTempo(seg) { start = performance.now() - seg * 1000; totalPaused = 0; },
+    matarJogador() { presaProtecaoAte = 0; presaFimDeJogo(false, 'captura'); }
+};
+
 function renderHistoriaNiveis() {
-    $('historiaNiveisLista').innerHTML = HISTORIA_NIVEIS.map(nivel => {
-        const desbloqueado = nivel.id <= historiaProgresso.desbloqueado || (devAtivo() && devConfig.desbloquearFases);
-        const completo = historiaProgresso.completos.includes(nivel.id);
-        const classes = ['botaoFaseHistoria'];
-        if (completo) classes.push('completa');
-        if (!desbloqueado) classes.push('bloqueada');
-        const icone = completo ? '⭐' : (desbloqueado ? '▶' : '🔒');
-        return `
+    const capitulos = [
+        { titulo: 'JORNADA I · O CAMINHO DE VOLTA', sub: 'O ninho sumiu na tempestade — siga o brilho até voltar para casa.', de: 1, ate: 20 },
+        { titulo: 'JORNADA II · A LUZ QUE FALTAVA', sub: 'O ninho voltou apagado. Recolha as 10 Brasas da Volta e desperte o Dragão.', de: 21, ate: 30 }
+    ];
+    $('historiaNiveisLista').innerHTML = capitulos.map(cap => {
+        const cards = HISTORIA_NIVEIS.filter(n => n.id >= cap.de && n.id <= cap.ate).map(nivel => {
+            const desbloqueado = nivel.id <= historiaProgresso.desbloqueado || (devAtivo() && devConfig.desbloquearFases);
+            const completo = historiaProgresso.completos.includes(nivel.id);
+            const classes = ['botaoFaseHistoria'];
+            if (completo) classes.push('completa');
+            if (!desbloqueado) classes.push('bloqueada');
+            const icone = completo ? '⭐' : (desbloqueado ? '▶' : '🔒');
+            const dif = nivel.dificuldade === 'Insano' ? 'dif-insano' : 'dif-normal';
+            return `
             <button class="${classes.join(' ')}" ${desbloqueado ? `data-fase="${nivel.id}"` : 'disabled'}>
-                <span class="faseNumero">${icone} Fase ${nivel.id}</span>
+                <span class="faseNumero">${icone} Fase ${nivel.id} <span class="faseDif ${dif}">${nivel.dificuldade}</span></span>
                 <span class="faseNome">${desbloqueado ? nivel.nome : '???'}</span>
+                <span class="faseObjetivo">${desbloqueado ? descreverObjetivoHistoria(nivel.objetivo).replace('🎯 ', '') : 'Complete a fase anterior'}</span>
             </button>`;
+        }).join('');
+        return `<h3 class="historiaCapitulo">${cap.titulo}</h3><p class="historiaCapituloSub">${cap.sub}</p><div class="historiaNiveisGrid">${cards}</div>`;
     }).join('');
     $('historiaNiveisLista').querySelectorAll('[data-fase]').forEach(btn => {
         btn.onclick = () => abrirCutsceneHistoria(parseInt(btn.dataset.fase, 10));
     });
     const total = HISTORIA_NIVEIS.length;
-    $('historiaProgressoTexto').textContent = `${historiaProgresso.completos.length} / ${total} fases concluídas`;
+    const feitos = historiaProgresso.completos.length;
+    $('historiaProgressoTexto').textContent = `${feitos} / ${total} fases concluídas${historiaZerada() ? ' · 🐉 Dragão despertado!' : ''}`;
 }
+
+/* Acessor de teste (só leitura de estado + atalhos de navegação; não muda
+   regras do jogo): usado pelo test-historia.cjs para jogar cada fase de
+   verdade com um bot e para simular a vitória das demais pelo caminho
+   oficial de vitória. */
+window.__historia = {
+    estado() {
+        return {
+            ativa: historiaAtiva, nivel: historiaNivelAtual,
+            objetivo: historiaObjetivo ? { ...historiaObjetivo } : null,
+            macas: historiaMacasComidas, score, gameTime, run,
+            snake: s.map(p => ({ x: p.x, y: p.y })),
+            foods: foods.map(p => ({ x: p.x, y: p.y })),
+            obs: [...obstacles].map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; }),
+            inimigos: (historiaInimigos || []).flatMap(e => e.segs),
+            mapSize, dir, modo: mapMode, tema: theme,
+            progresso: { ...historiaProgresso, completos: [...historiaProgresso.completos] },
+            dragao: ownedSkins.has('DragaoLendario'), skin, coins, totalXP
+        };
+    },
+    virar(d) { setDir(d); },
+    abrirFase(id) {
+        historiaProgresso.desbloqueado = Math.max(historiaProgresso.desbloqueado, id);
+        for (let k = 1; k < id; k++) if (!historiaProgresso.completos.includes(k)) historiaProgresso.completos.push(k);
+        localStorage.snakeHistoriaProgresso = JSON.stringify(historiaProgresso);
+        renderHistoriaNiveis(); abrirCutsceneHistoria(id);
+    },
+    comecar() { iniciarNivelHistoria(); },
+    vencerAgora() {
+        if (!historiaAtiva || !historiaObjetivo || !run) return false;
+        if (historiaObjetivo.tipo === 'macas') historiaMacasComidas = historiaObjetivo.valor;
+        if (historiaObjetivo.tipo === 'pontos') score = historiaObjetivo.valor;
+        if (historiaObjetivo.tipo === 'tempo') { /* gameTime é derivado do relógio; usa o fim por tempo do modo Tempo? não — só marca e vence direto */ }
+        if (historiaObjetivo.tipo === 'macasEmTempo') historiaMacasComidas = historiaObjetivo.macas;
+        if (historiaObjetivo.tipo === 'tempo') { venceuNivelHistoria(); return true; }
+        verificarObjetivoHistoria();
+        return true;
+    }
+};
 
 function resetarHistoria() {
     const confirmou = window.confirm(
@@ -4249,6 +5168,10 @@ function abrirCutsceneHistoria(id) {
     historiaNivelAtual = id;
     historiaDificuldadeEscolhida = nivel.dificuldade;
     $('historiaCutsceneTitulo').textContent = `Fase ${id}: ${nivel.nome}`;
+    const chipCapitulo = $('historiaCutsceneCapitulo');
+    if (chipCapitulo) chipCapitulo.textContent = id <= 20 ? 'JORNADA I · O CAMINHO DE VOLTA' : 'JORNADA II · A LUZ QUE FALTAVA';
+    const chipTema = $('historiaCutsceneTema');
+    if (chipTema) chipTema.textContent = THEME_LABEL[nivel.tema] || nivel.tema;
     iniciarTypewriterCutscene(nivel.historia);
     const avisoInimigos = nivel.inimigos
         ? ` ⚠️ Fuja de ${nivel.inimigos} cobra${nivel.inimigos > 1 ? 's' : ''} inimiga${nivel.inimigos > 1 ? 's' : ''}!`
@@ -4274,66 +5197,411 @@ function iniciarTypewriterCutscene(texto) {
     }, 45);
 }
 
-/* Mini animação da cutscene: um "vídeo" curto e barato em
-   canvas — fundo com as cores do tema da fase, o brilho-guia
-   pulsando, a cobrinha andando em loop e, se a fase tiver
-   cobras inimigas, sombras vermelhas perseguindo por trás. */
+/* Sprites PixelLab da cutscene (assets/cutscene/): carregados uma vez
+   na abertura do jogo, com o desenho procedural como fallback se a
+   imagem falhar ou ainda não tiver carregado. */
+const CUTSCENE_SPRITES = {};
+function spriteCutscene(nome, arquivo) {
+    if (!CUTSCENE_SPRITES[nome]) {
+        const img = new Image();
+        img.src = 'assets/cutscene/' + arquivo;
+        CUTSCENE_SPRITES[nome] = img;
+    }
+    return CUTSCENE_SPRITES[nome];
+}
+const SPRITE_COBRA_CUTSCENE = spriteCutscene('cobra', 'cobra-cabeca.png');
+const SPRITE_MACA_CUTSCENE = spriteCutscene('maca', 'maca-dourada.png');
+const SPRITE_ORBE_CUTSCENE = spriteCutscene('orbe', 'orbe-luz.png');
+const SPRITE_SOMBRA_CUTSCENE = spriteCutscene('sombra', 'sombra-inimiga.png');
+function spritePronto(img) { return !!(img && img.complete && img.naturalWidth); }
+
+/* Animação da cutscene — refeita do zero (v2): um "mini filme" em
+   canvas, em loop de ~12 s com começo, meio e fim. A cobrinha é a
+   protagonista: segue o brilho-guia voando à sua frente, acelera até
+   a maçã, come (explosão de partículas douradas, ela cresce um pouco
+   e comemora pulando) e outra maçã surge do outro lado — o ciclo
+   recomeça na direção contrária. Nas fases com inimigas, sombras
+   surgem da escuridão na hora da tensão, perseguem por trás e recuam
+   assustadas quando ela come. Céu em parallax (estrelas em 2 camadas
+   + nuvens/névoa), e cada família de tema tem elementos animados
+   próprios (grama balançando + vagalumes, brasas subindo + bolhas de
+   lava, neve caindo + cristais, chuva + relâmpago, aurora boreal).
+   Tudo com desenho simples por quadro (sem shadowBlur, sem
+   backdrop-filter); com prefers-reduced-motion, um único quadro
+   parado é desenhado. */
 function animarCutsceneHistoria(nivel) {
     const cnv = $('historiaCutsceneCanvas');
     if (!cnv) return;
     const g = cnv.getContext('2d');
     const w = cnv.width, h = cnv.height;
     const cores = T[nivel.tema] || T.Grama;
-    function frame() {
-        if ($('historiaCutscene').classList.contains('hide')) { historiaCutsceneRaf = null; return; }
-        const t = Date.now();
-        const fundo = g.createLinearGradient(0, 0, w, h);
-        fundo.addColorStop(0, col(cores[0]));
-        fundo.addColorStop(1, col(cores[1]));
-        g.fillStyle = fundo;
-        g.fillRect(0, 0, w, h);
-        for (let e = 0; e < 10; e++) {
-            const ex = (e * 53) % w;
-            const ey = (e * 29) % h;
-            const tit = Math.sin(t / 400 + e * 2) * 0.5 + 0.5;
-            g.fillStyle = `rgba(255,255,255,${0.08 + tit * 0.1})`;
-            g.fillRect(ex, ey, 2, 2);
+    const reduzido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chaoY = h - 30;
+    const LOOP = 12000, COMER = 0.72, TENSAO = 0.52;
+    const inicio = Date.now();
+    let semente = (nivel.id * 2654435761) >>> 0;
+    const aleat = () => { semente = (semente * 1664525 + 1013904223) >>> 0; return semente / 4294967296; };
+    const rgba = (rgb, a) => `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+    const familia = (() => {
+        const tema = nivel.tema;
+        if (tema === 'Tempestade') return 'tempestade';
+        if (['Grama', 'Floresta', 'Menta', 'Esmeralda', 'Pantano', 'Rosa', 'Coral'].includes(tema)) return 'natureza';
+        if (['Lava', 'Deserto', 'Ouro', 'Ambar', 'Cobre', 'PorDoSol', 'Vinho'].includes(tema)) return 'quente';
+        if (['Gelo', 'Ametista', 'Violeta', 'Monocromo'].includes(tema)) return 'frio';
+        return 'ceu';
+    })();
+    /* Elementos fixos do cenário, sorteados uma vez por fase. */
+    const estrelas = [];
+    for (let i = 0; i < 26; i++) estrelas.push({ x: aleat() * w, y: aleat() * (chaoY - 14), r: 0.6 + aleat() * 1.1, fase: aleat() * 6.28, perto: i % 2 === 0 });
+    const nuvens = [];
+    for (let i = 0; i < 3; i++) nuvens.push({ x: aleat() * w, y: 14 + aleat() * 34, rx: 34 + aleat() * 26, v: 2 + aleat() * 3 });
+    const grama = [];
+    for (let i = 0; i < 14; i++) grama.push({ x: 6 + aleat() * (w - 12), alt: 6 + aleat() * 7, fase: aleat() * 6.28 });
+    const vagalumes = [];
+    for (let i = 0; i < 6; i++) vagalumes.push({ x: 20 + aleat() * (w - 40), y: 20 + aleat() * 60, fase: aleat() * 6.28 });
+    const brasas = [];
+    for (let i = 0; i < 10; i++) brasas.push({ x: 10 + aleat() * (w - 20), v: 0.7 + aleat() * 0.8, fase: aleat() });
+    const bolhas = [];
+    for (let i = 0; i < 3; i++) bolhas.push({ x: 40 + aleat() * (w - 80), r: 3 + aleat() * 2.5, fase: aleat() * 6.28 });
+    const flocos = [];
+    for (let i = 0; i < 12; i++) flocos.push({ x: aleat() * w, v: 0.6 + aleat() * 0.7, fase: aleat() });
+    const cristais = [];
+    for (let i = 0; i < 4; i++) cristais.push({ x: 30 + aleat() * (w - 60), alt: 7 + aleat() * 6, fase: aleat() * 6.28 });
+    const chuva = [];
+    for (let i = 0; i < 16; i++) chuva.push({ x: aleat() * w, y: aleat() * chaoY, v: 2.2 + aleat() * 1.6 });
+    const macaA = { x: w - 52, y: chaoY - 9 };
+    const macaB = { x: 52, y: chaoY - 9 };
+    let particulas = [];
+    let cicloAnterior = 0;
+    let ultimoVolta = -1;
+    let rastroOrbe = [];
+
+    function desenharMaca(mx, my, t, alfa) {
+        if (alfa <= 0) return;
+        const pulso = Math.sin(t / 350) * 0.5 + 0.5;
+        const halo = g.createRadialGradient(mx, my, 1, mx, my, 18 + pulso * 6);
+        halo.addColorStop(0, `rgba(255, 90, 90, ${(0.45 + pulso * 0.25) * alfa})`);
+        halo.addColorStop(1, 'rgba(255, 90, 90, 0)');
+        g.fillStyle = halo;
+        g.beginPath(); g.arc(mx, my, 18 + pulso * 6, 0, Math.PI * 2); g.fill();
+        /* Sprite PixelLab da maçã dourada; fallback procedural se falhar. */
+        if (spritePronto(SPRITE_MACA_CUTSCENE)) {
+            const s = 26 + pulso * 4;
+            g.globalAlpha = alfa;
+            g.drawImage(SPRITE_MACA_CUTSCENE, mx - s / 2, my - s / 2 - 2, s, s);
+            g.globalAlpha = 1;
+            return;
         }
-        const pulso = Math.sin(t / 400) * 0.5 + 0.5;
-        g.fillStyle = `rgba(255, 230, 150, ${0.35 + pulso * 0.4})`;
-        g.beginPath();
-        g.arc(w - 26, 24, 12 + pulso * 4, 0, Math.PI * 2);
-        g.fill();
-        const progresso = (t / 3200) % 1;
-        const cx = 24 + progresso * (w - 70);
-        const cy = h - 28 + Math.sin(t / 220) * 4;
-        if (nivel.inimigos) {
-            for (let k = 0; k < nivel.inimigos; k++) {
-                const ex = cx - 22 - k * 16;
-                g.fillStyle = 'rgba(255,90,126,.72)';
-                g.beginPath(); g.arc(ex, cy + 3 + Math.sin(t / 220 - k) * 2, 5, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = alfa;
+        g.fillStyle = '#ff4d4d';
+        g.beginPath(); g.arc(mx, my, 7, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.8)';
+        g.beginPath(); g.arc(mx - 2.5, my - 2.5, 2, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#7cffb2';
+        g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(mx + 1, my - 6.5); g.quadraticCurveTo(mx + 5, my - 12, mx + 10, my - 9.5); g.stroke();
+        g.globalAlpha = 1;
+    }
+
+    function desenhar(t) {
+        const decorrido = t - inicio;
+        const volta = Math.floor(decorrido / LOOP);
+        const ciclo = (decorrido % LOOP) / LOOP;
+        const dir = volta % 2 === 0 ? 1 : -1;
+        const maca = volta % 2 === 0 ? macaA : macaB;
+        const proximaMaca = volta % 2 === 0 ? macaB : macaA;
+        const comecoX = dir === 1 ? 26 : w - 26;
+        if (volta !== ultimoVolta) { ultimoVolta = volta; particulas = []; rastroOrbe = []; }
+
+        /* --- Céu com as cores do tema --- */
+        const ceu = g.createLinearGradient(0, 0, 0, chaoY);
+        ceu.addColorStop(0, col(cores[0]));
+        ceu.addColorStop(1, col(cores[1]));
+        g.fillStyle = ceu;
+        g.fillRect(0, 0, w, chaoY + 2);
+
+        /* --- Estrelas em 2 camadas (parallax: as de perto andam mais) --- */
+        for (const e of estrelas) {
+            const desl = reduzido ? 0 : (t / (e.perto ? 26000 : 52000)) % 1 * w;
+            const ex = (e.x - desl + w) % w;
+            const br = 0.25 + (Math.sin(t / 700 + e.fase) * 0.5 + 0.5) * 0.55;
+            g.fillStyle = `rgba(255,255,255,${br})`;
+            g.beginPath(); g.arc(ex, e.y, e.r, 0, Math.PI * 2); g.fill();
+        }
+        /* --- Aurora boreal (só no tema Aurora) --- */
+        if (nivel.tema === 'AuroraBorealis') {
+            for (let r = 0; r < 2; r++) {
+                g.strokeStyle = r === 0 ? 'rgba(127,238,206,.20)' : 'rgba(80,200,255,.14)';
+                g.lineWidth = 10 - r * 4;
+                g.lineCap = 'round';
+                g.beginPath();
+                for (let x = 0; x <= w; x += 14) {
+                    const y = 26 + r * 16 + Math.sin(x / 70 + t / 1600 + r * 2) * 8;
+                    if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+                }
+                g.stroke();
             }
         }
-        /* Cobra vetorial segmentada da cutscene, desenhada no próprio canvas. */
-        const corpo = g.createLinearGradient(cx - 58, cy - 8, cx + 5, cy + 6);
-        corpo.addColorStop(0, col(cores[2])); corpo.addColorStop(1, col(cores[3]));
-        g.save(); g.shadowColor = col(cores[3]); g.shadowBlur = 8;
-        for (let i = 5; i >= 1; i--) {
-            const sx = cx - i * 10, sy = cy + Math.sin(t / 220 - i * .48) * 4;
-            const raio = 5.5 - i * .28;
-            g.fillStyle = corpo; g.beginPath(); g.arc(sx, sy, raio, 0, Math.PI * 2); g.fill();
-            g.strokeStyle = 'rgba(226,255,255,.45)'; g.lineWidth = 1; g.stroke();
+        /* --- Nuvens/névoa deslizando --- */
+        for (const n of nuvens) {
+            const nx = ((n.x + (reduzido ? 0 : t / 1000 * n.v)) % (w + 90)) - 45;
+            g.fillStyle = rgba(cores[3], 0.10);
+            g.beginPath(); g.ellipse(nx, n.y, n.rx, 9, 0, 0, Math.PI * 2); g.fill();
         }
-        const headY = cy + Math.sin(t / 220) * 4;
-        g.fillStyle = corpo; g.beginPath(); g.arc(cx + 1, headY, 7, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(235,255,255,.8)'; g.lineWidth = 1.2; g.stroke();
-        g.shadowBlur = 0; g.fillStyle = '#07121d';
-        g.beginPath(); g.arc(cx + 4, headY - 2.5, 1.1, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(cx + 4, headY + 2, 1.1, 0, Math.PI * 2); g.fill();
-        g.restore();
+
+        /* --- Chão com colina e linha do horizonte --- */
+        g.fillStyle = col(cores[1]);
+        g.globalAlpha = 0.9;
+        g.fillRect(0, chaoY, w, h - chaoY);
+        g.globalAlpha = 1;
+        g.fillStyle = rgba(cores[2], 0.5);
+        g.beginPath();
+        g.moveTo(0, chaoY);
+        for (let x = 0; x <= w; x += 12) g.lineTo(x, chaoY - 4 - Math.sin(x / 90 + 1.2) * 4);
+        g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.18)';
+        g.fillRect(0, chaoY, w, 1.5);
+
+        /* --- Elementos animados do tema --- */
+        if (familia === 'natureza') {
+            g.strokeStyle = rgba(cores[3], 0.75);
+            g.lineWidth = 1.6;
+            g.lineCap = 'round';
+            for (const b of grama) {
+                const balanco = reduzido ? 0 : Math.sin(t / 700 + b.fase) * 3;
+                g.beginPath(); g.moveTo(b.x, h - 2); g.lineTo(b.x + balanco, h - 2 - b.alt); g.stroke();
+            }
+            for (const v of vagalumes) {
+                const vx = v.x + Math.sin(t / 900 + v.fase) * 14;
+                const vy = v.y + Math.cos(t / 700 + v.fase) * 8;
+                const br = 0.35 + (Math.sin(t / 400 + v.fase) * 0.5 + 0.5) * 0.6;
+                g.fillStyle = `rgba(255, 233, 168, ${br * 0.35})`;
+                g.beginPath(); g.arc(vx, vy, 4.5, 0, Math.PI * 2); g.fill();
+                g.fillStyle = `rgba(255, 240, 190, ${br})`;
+                g.beginPath(); g.arc(vx, vy, 1.6, 0, Math.PI * 2); g.fill();
+            }
+        }
+        if (familia === 'quente') {
+            for (const b of brasas) {
+                const prog = reduzido ? b.fase : ((t / 1600 * b.v + b.fase) % 1);
+                const by = chaoY - prog * 86;
+                const bx = b.x + Math.sin(t / 500 + b.fase * 9) * 6;
+                g.fillStyle = `rgba(255, ${150 + Math.floor(prog * 60)}, 60, ${0.85 * (1 - prog)})`;
+                g.beginPath(); g.arc(bx, by, 1.8, 0, Math.PI * 2); g.fill();
+            }
+            if (nivel.tema === 'Lava') {
+                for (const b of bolhas) {
+                    const pulso = Math.sin(t / 500 + b.fase) * 0.5 + 0.5;
+                    g.fillStyle = `rgba(255, 140, 60, ${0.5 + pulso * 0.35})`;
+                    g.beginPath(); g.arc(b.x, h - 6, b.r * (0.8 + pulso * 0.5), 0, Math.PI * 2); g.fill();
+                }
+            }
+        }
+        if (familia === 'frio') {
+            for (const f of flocos) {
+                const prog = reduzido ? f.fase : ((t / 1800 * f.v + f.fase) % 1);
+                const fy = prog * chaoY;
+                const fx = (f.x + Math.sin(t / 600 + f.fase * 7) * 8 + w) % w;
+                g.fillStyle = `rgba(255,255,255,${0.75 * (1 - prog * 0.3)})`;
+                g.beginPath(); g.arc(fx, fy, 1.6, 0, Math.PI * 2); g.fill();
+            }
+            for (const c of cristais) {
+                const br = 0.4 + (Math.sin(t / 600 + c.fase) * 0.5 + 0.5) * 0.5;
+                g.fillStyle = `rgba(200,230,255,${br})`;
+                g.beginPath();
+                g.moveTo(c.x, h - 2); g.lineTo(c.x - 4, h - 2 - c.alt); g.lineTo(c.x + 4, h - 2 - c.alt);
+                g.closePath(); g.fill();
+            }
+        }
+
+        /* --- Posição da cobrinha: calma no começo, acelera até a maçã --- */
+        const progViagem = Math.min(Math.max((ciclo - 0.05) / (COMER - 0.05), 0), 1);
+        const ease = Math.pow(progViagem, 1.6);
+        const cabecaX = comecoX + (maca.x - comecoX) * ease;
+        let cabecaY = chaoY - 9 + Math.sin(t / 260) * 2.5;
+        if (ciclo > COMER && ciclo < 0.98) cabecaY -= Math.sin((ciclo - COMER) / (0.98 - COMER) * Math.PI) * 7;
+        const escala = 1 + (ciclo > COMER ? 0.16 * Math.max(0, 1 - (ciclo - COMER) / 0.3) : 0);
+
+        /* --- Maçã atual (some ao ser comida) e a próxima surgindo --- */
+        if (ciclo < COMER) desenharMaca(maca.x, maca.y, t, 1);
+        const alfaProxima = Math.min(Math.max((ciclo - 0.82) / 0.13, 0), 1);
+        if (alfaProxima > 0) desenharMaca(proximaMaca.x, proximaMaca.y, t, alfaProxima);
+
+        /* --- Brilho-guia: orbe de luz voando à frente, com rastro --- */
+        const orbX = Math.min(Math.max(cabecaX + dir * 44, 14), w - 14);
+        const orbY = cabecaY - 30 + Math.sin(t / 420) * 6;
+        if (!reduzido) {
+            rastroOrbe.push({ x: orbX, y: orbY });
+            if (rastroOrbe.length > 16) rastroOrbe.shift();
+        }
+        for (let i = 0; i < rastroOrbe.length; i++) {
+            const p = rastroOrbe[i];
+            g.fillStyle = `rgba(255, 236, 160, ${(i / rastroOrbe.length) * 0.4})`;
+            g.beginPath(); g.arc(p.x, p.y, 1 + (i / rastroOrbe.length) * 2.5, 0, Math.PI * 2); g.fill();
+        }
+        const pulsoOrbe = Math.sin(t / (ciclo >= TENSAO && ciclo < COMER ? 220 : 450)) * 0.5 + 0.5;
+        const haloOrbe = g.createRadialGradient(orbX, orbY, 1, orbX, orbY, 22 + pulsoOrbe * 7);
+        haloOrbe.addColorStop(0, `rgba(255, 236, 160, ${0.5 + pulsoOrbe * 0.3})`);
+        haloOrbe.addColorStop(1, 'rgba(255, 236, 160, 0)');
+        g.fillStyle = haloOrbe;
+        g.beginPath(); g.arc(orbX, orbY, 22 + pulsoOrbe * 7, 0, Math.PI * 2); g.fill();
+        /* Sprite PixelLab do orbe de luz; fallback procedural se falhar. */
+        if (spritePronto(SPRITE_ORBE_CUTSCENE)) {
+            const s = 26 + pulsoOrbe * 5;
+            g.drawImage(SPRITE_ORBE_CUTSCENE, orbX - s / 2, orbY - s / 2, s, s);
+        } else {
+            g.fillStyle = `rgba(255, 244, 200, ${0.85 + pulsoOrbe * 0.15})`;
+            g.beginPath(); g.arc(orbX, orbY, 4.5 + pulsoOrbe * 1.5, 0, Math.PI * 2); g.fill();
+        }
+        const anel = ((t / 1600) % 1);
+        g.strokeStyle = `rgba(255, 236, 160, ${(1 - anel) * 0.4})`;
+        g.lineWidth = 1.5;
+        g.beginPath(); g.arc(orbX, orbY, 8 + anel * 18, 0, Math.PI * 2); g.stroke();
+
+        /* --- Sombras inimigas: surgem na tensão, perseguem, recuam ao comer --- */
+        if (nivel.inimigos && ciclo >= TENSAO) {
+            const q = ciclo < COMER ? (ciclo - TENSAO) / (COMER - TENSAO) : Math.max(0, 1 - (ciclo - COMER) / 0.1);
+            const alfa = Math.min(1, q * 3) * 0.92;
+            const bordaX = dir === 1 ? -24 : w + 24;
+            for (let k = 0; k < nivel.inimigos; k++) {
+                const alvoX = cabecaX - dir * (70 + k * 26);
+                const sx = bordaX + q * (alvoX - bordaX);
+                const sy = chaoY - 7 + Math.sin(t / 200 - k * 2.2) * 4;
+                /* Sprite PixelLab da sombra inimiga; fallback procedural. */
+                if (spritePronto(SPRITE_SOMBRA_CUTSCENE)) {
+                    g.save();
+                    g.globalAlpha = alfa;
+                    g.translate(sx, sy);
+                    if (dir === -1) g.scale(-1, 1);
+                    g.drawImage(SPRITE_SOMBRA_CUTSCENE, -22, -15, 44, 30);
+                    g.restore();
+                    continue;
+                }
+                g.fillStyle = `rgba(38, 8, 18, ${alfa})`;
+                for (let s = 0; s < 3; s++) {
+                    g.beginPath();
+                    g.arc(sx + dir * s * 11, sy + Math.sin(t / 200 - s * 0.8 - k) * 3, 6 - s, 0, Math.PI * 2);
+                    g.fill();
+                }
+                g.fillStyle = `rgba(255, 60, 80, ${alfa})`;
+                g.beginPath(); g.arc(sx - dir * 2, sy - 2, 1.4, 0, Math.PI * 2); g.fill();
+                g.beginPath(); g.arc(sx - dir * 2, sy + 2, 1.4, 0, Math.PI * 2); g.fill();
+            }
+        }
+
+        /* --- A cobrinha: corpo ondulado, olhos na maçã, língua --- */
+        const corpo = g.createLinearGradient(cabecaX - dir * 80 * escala, cabecaY - 8, cabecaX, cabecaY + 6);
+        corpo.addColorStop(0, col(cores[2]));
+        corpo.addColorStop(1, col(cores[3]));
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.beginPath(); g.ellipse(cabecaX - dir * 26, chaoY + 5, 30 * escala, 3, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = corpo;
+        g.lineWidth = 10.5 * escala;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        g.beginPath();
+        for (let i = 8; i >= 0; i--) {
+            const bx = cabecaX - dir * i * 8.5 * escala;
+            const by = cabecaY + Math.sin(t / 240 - i * 0.55) * 4.2 * (1 - i * 0.06);
+            if (i === 8) g.moveTo(bx, by); else g.lineTo(bx, by);
+        }
+        g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.22)';
+        g.lineWidth = 3;
+        g.beginPath();
+        for (let i = 8; i >= 0; i--) {
+            const bx = cabecaX - dir * i * 8.5 * escala;
+            const by = cabecaY + Math.sin(t / 240 - i * 0.55) * 4.2 * (1 - i * 0.06) + 2.5;
+            if (i === 8) g.moveTo(bx, by); else g.lineTo(bx, by);
+        }
+        g.stroke();
+        /* Cabeça: sprite PixelLab da cobrinha (espelhado quando vai para
+           a esquerda); fallback procedural (cabeça + olhos + língua). */
+        if (spritePronto(SPRITE_COBRA_CUTSCENE)) {
+            const sw = 46 * escala, sh = sw * (64 / 96);
+            g.save();
+            g.translate(cabecaX, cabecaY);
+            if (dir === -1) g.scale(-1, 1);
+            g.drawImage(SPRITE_COBRA_CUTSCENE, -sw / 2 + 4, -sh / 2, sw, sh);
+            g.restore();
+        } else {
+            g.fillStyle = corpo;
+            g.beginPath(); g.arc(cabecaX, cabecaY, 7.5 * escala, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = 'rgba(235,255,255,.8)';
+            g.lineWidth = 1.2;
+            g.stroke();
+            /* Olhos olhando para a maçã. */
+            for (const dy of [-2.8, 2.8]) {
+                g.fillStyle = '#fff';
+                g.beginPath(); g.arc(cabecaX + dir * 3, cabecaY + dy, 2.2, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#07121d';
+                g.beginPath(); g.arc(cabecaX + dir * 4.2, cabecaY + dy, 1.1, 0, Math.PI * 2); g.fill();
+            }
+            /* Língua: um piscar rápido a cada ~2,2 s. */
+            if (!reduzido && (t % 2200) < 240) {
+                g.strokeStyle = '#ff7d9c';
+                g.lineWidth = 1.2;
+                g.beginPath(); g.moveTo(cabecaX + dir * 7, cabecaY); g.lineTo(cabecaX + dir * 13, cabecaY - 2.5); g.stroke();
+                g.beginPath(); g.moveTo(cabecaX + dir * 7, cabecaY); g.lineTo(cabecaX + dir * 13, cabecaY + 2.5); g.stroke();
+            }
+        }
+
+        /* --- Explosão dourada ao comer a maçã --- */
+        if (!reduzido && cicloAnterior < COMER && ciclo >= COMER) {
+            for (let i = 0; i < 16; i++) {
+                const ang = aleat() * Math.PI * 2;
+                const vel = 18 + aleat() * 42;
+                particulas.push({ x: maca.x, y: maca.y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel - 12, vida: 1 });
+            }
+        }
+        if (particulas.length) {
+            for (const p of particulas) {
+                p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 1.4; p.vida -= 0.035;
+                if (p.vida <= 0) continue;
+                g.fillStyle = `rgba(255, 215, 90, ${p.vida})`;
+                g.beginPath(); g.arc(p.x, p.y, 2.2, 0, Math.PI * 2); g.fill();
+            }
+            particulas = particulas.filter(p => p.vida > 0);
+            const anelComer = Math.min(Math.max((ciclo - COMER) / 0.12, 0), 1);
+            if (anelComer < 1) {
+                g.strokeStyle = `rgba(255, 215, 90, ${(1 - anelComer) * 0.7})`;
+                g.lineWidth = 2;
+                g.beginPath(); g.arc(maca.x, maca.y, 10 + anelComer * 26, 0, Math.PI * 2); g.stroke();
+            }
+        }
+
+        /* --- Chuva e relâmpago (só no tema Tempestade, por cima de tudo) --- */
+        if (familia === 'tempestade') {
+            g.strokeStyle = 'rgba(180,210,255,.5)';
+            g.lineWidth = 1;
+            for (const c of chuva) {
+                const ry = (c.y + (reduzido ? 0 : t / 16) * c.v) % chaoY;
+                g.beginPath(); g.moveTo(c.x, ry); g.lineTo(c.x - 4, ry + 9); g.stroke();
+            }
+            if (!reduzido && (t % 6000) < 130) {
+                g.fillStyle = 'rgba(255,255,255,.10)';
+                g.fillRect(0, 0, w, h);
+            }
+        }
+        cicloAnterior = ciclo;
+    }
+
+    function frame() {
+        if ($('historiaCutscene').classList.contains('hide')) { historiaCutsceneRaf = null; return; }
+        desenhar(Date.now());
         historiaCutsceneRaf = requestAnimationFrame(frame);
     }
+    window.__cutscene = {
+        ciclo: () => ((Date.now() - inicio) / LOOP) % 1,
+        sprites: () => ({
+            cobra: spritePronto(SPRITE_COBRA_CUTSCENE),
+            maca: spritePronto(SPRITE_MACA_CUTSCENE),
+            orbe: spritePronto(SPRITE_ORBE_CUTSCENE),
+            sombra: spritePronto(SPRITE_SOMBRA_CUTSCENE)
+        })
+    };
     if (historiaCutsceneRaf) cancelAnimationFrame(historiaCutsceneRaf);
+    if (reduzido) { desenhar(inicio + 6500); historiaCutsceneRaf = null; return; }
     historiaCutsceneRaf = requestAnimationFrame(frame);
 }
 
@@ -4366,9 +5634,18 @@ function iniciarNivelHistoria() {
     apply();
     startRound();
     criarInimigosHistoria(nivel.inimigos || 0);
+    mostrarPainelHistoria(nivel);
 }
 
 function mostrarEpilogoHistoria() {
+    concederDragaoHistoria();
+    const dragao = ownedSkins.has('DragaoLendario');
+    const elDragao = $('historiaEpilogoDragao');
+    if (elDragao) elDragao.classList.toggle('hide', !dragao);
+    const elTexto = $('historiaEpilogoTexto');
+    if (elTexto) elTexto.textContent = dragao
+        ? 'Trinta terras. Dez brasas. Um ninho reacendido entre as estrelas — e, no centro dele, um Dragão que sempre esteve dentro da cobrinha. A tempestade cósmica levou o ninho, mas devolveu uma lenda: você.'
+        : 'Trinta terras atravessadas e o ninho brilhando de novo entre as estrelas. A tempestade cósmica ficou para trás — obrigado por jogar até aqui!';
     showScreen('historiaEpilogo');
 }
 
@@ -4405,6 +5682,12 @@ function ligarBotaoHistoriaInicial() {
     if (btnComecarFase) btnComecarFase.onclick = iniciarNivelHistoria;
     const btnVoltarEpilogo = document.getElementById('historiaEpilogoVoltar');
     if (btnVoltarEpilogo) btnVoltarEpilogo.onclick = () => { renderHistoriaNiveis(); showScreen('historiaNiveis'); };
+    const btnUsarDragao = document.getElementById('historiaEpilogoDragaoUsar');
+    if (btnUsarDragao) btnUsarDragao.onclick = () => {
+        if (!ownedSkins.has('DragaoLendario')) return;
+        skin = 'DragaoLendario'; localStorage.snakeSkin = skin; apply(); renderSkins(); salvarProgresso();
+        showScreen('menuSkins');
+    };
 }
 
 /* =========================================================
@@ -4452,6 +5735,20 @@ $('cont').onclick = () => {
     }
 };
 $('reset').onclick = () => {
+    if (presaAtivo) {
+        presaReset();
+        paused = false;
+        $('overlay').classList.add('hide');
+        presaUltimoTick = performance.now();
+        return;
+    }
+    /* NEXUS ARENA SNAKE: o reset do overlay de pausa reinicia o munda Arena Snake. */
+    if (slitherAtivo) {
+        slitherReset();
+        paused = false;
+        $('overlay').classList.add('hide');
+        return;
+    }
     if (run) abandonarSequencia();
     reset();
     paused = false;
@@ -4498,6 +5795,7 @@ ligarBotao('openMissions', () => showScreen('missionPage'));
 ligarBotao('openAchievements', () => showScreen('achievementsPage'));
 ligarBotao('openAreaGeral', () => showScreen('areaGeralPage'));
 ligarBotao('areaJogo', () => showScreen('home'));
+slitherLigarPagina(); /* v4: botões da aba própria da Arena Snake */
 ligarBotao('openConta', () => showScreen('contaPage'));
 ligarBotao('abrirNotasGeral', () => { notasOrigem = 'geral'; showScreen('notasAtualizacao'); });
 ligarBotao('comunidadeVoltar', voltarDaComunidade);
@@ -4521,19 +5819,17 @@ ligarBotao('difficultyCancel', () => showScreen('settingsPage'));
 ligarBotao('modeCancel', () => showScreen('settingsPage'));
 ligarBotao('fecharLogin', () => { $('modalLogin').classList.add('hide'); const msg = $('loginMensagem'); if (msg) msg.classList.add('hide'); });
 ligarBotao('btnGoogle', () => entrarComProvider('google'));
-/* Etapa 2 — Revisão de resultado: abrir a partir do overlay
-   da História e alternar entre "Apenas ver acertos" e
-   "Mostrar correção". O voltar é ligado por id, pois o botão
-   usa classe .nexus-page-back e não data-home. */
+/* DAR FEEDBACK (resultado da História): o painel "AVALIAÇÃO E AJUDA"
+   começa escondido e só aparece quando o jogador clica — clicando de
+   novo, esconde. O botão "VER REVISÃO" saiu daqui: o painel de
+   avaliação é o feedback, direto e sem tela extra. */
 ligarBotao('btnRevisaoOverlay', () => {
-    if (!revisaoFaseAtual) return;
-    const { nivel, sucesso, recompensaMoedas } = revisaoFaseAtual;
-    abrirRevisaoResultado({
-        titulo: `Revisão — Fase ${nivel.id}: ${nivel.nome}`,
-        subtitulo: sucesso ? 'Fase concluída. Confira o que foi cumprido.' : 'Fase não concluída. Veja o que faltou para passar.',
-        itens: itensRevisaoFase(nivel, sucesso, recompensaMoedas),
-        origem: 'overlay'
-    });
+    const painel = $('overlayAvaliacao');
+    const botao = $('btnRevisaoOverlay');
+    if (!painel || !botao) return;
+    const abrir = painel.classList.contains('hide');
+    painel.classList.toggle('hide', !abrir);
+    botao.classList.toggle('is-aberto', abrir);
 });
 ligarBotao('revisaoVoltar', voltarDaRevisao);
 ligarBotao('revisaoBtnAcertos', () => { if (revisaoAtual) { revisaoAtual.modo = 'acertos'; renderRevisaoResultado(); } });
@@ -4558,7 +5854,9 @@ const MODE_DESCRIPTIONS = {
     Obstaculos: 'Desvie dos blocos distribuídos pelo mapa além das paredes e do corpo.',
     Caos: 'Eventos temporários mudam as condições durante a rodada.',
     Espelho: 'Os comandos são invertidos; planeje cada curva com cuidado.',
-    Gigante: 'A cobra ocupa o dobro da largura. Espaço e curvas exigem mais atenção.'
+    Gigante: 'A cobra ocupa o dobro da largura. Espaço e curvas exigem mais atenção.',
+    Slither: 'Movimento contínuo estilo arena: siga o mouse ou o dedo, coma pelotas de vários tamanhos, use o turbo e desvie dos corpos. Arena gigante, offline, contra 8 bots — com aba própria, skins e temas.',
+    Presa: 'Você é a maçã: fuja de 3 cobras caçadoras, pegue energia para ganhar impulso e sobreviva 60 segundos.'
 };
 function atualizarPreviaTema() {
     const t = draftTheme, cores = T[t];
@@ -4583,7 +5881,7 @@ function renderDificuldades() {
 }
 function renderModos() {
     const el = $('listaModos'); if (!el) return;
-    el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : 'REGRAS DO MODO'}</small></button>`).join('');
+    el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : m === 'Slither' ? 'OFFLINE · 8 BOTS' : m === 'Presa' ? 'FUJA · SOBREVIVA 60 S' : 'REGRAS DO MODO'}</small></button>`).join('');
     el.querySelectorAll('[data-modo]').forEach(btn => btn.addEventListener('click', () => { draftMode = btn.dataset.modo; renderModos(); }));
 }
 function confirmarTema() { theme = draftTheme; localStorage.snakeTheme = theme; apply(); atualizarStatusJogador(); renderTemas(); salvarProgresso(); registrarTemaUsado(theme); showScreen('home'); }
@@ -4744,11 +6042,13 @@ function renderSkins() {
         let acaoHtml;
         if (ativa) acaoHtml = `<span class="tagSelecionada">SELECIONADA</span>`;
         else if (desbloqueada) acaoHtml = `<button class="botaoSelecionar" data-selecionar="${nomeSkin}">Selecionar</button>`;
+        else if (info.exclusivaHistoria) acaoHtml = `<span class="infoBloqueio">🐉 Zere a História (30 fases)</span>`;
         else {
             const podeComprar = coins >= info.custo;
             acaoHtml = `<span class="infoBloqueio">Nível ${info.nivel} ou</span><button class="botaoComprar" data-comprar="${nomeSkin}" ${podeComprar ? '' : 'disabled'}>🪙 ${info.custo}</button>`;
         }
-        return `<div class="linhaSkin ${ativa ? 'ativa' : ''}"><div class="previaSkin previa-${nomeSkin}"><canvas class="previaCanvas" data-skin="${nomeSkin}" width="84" height="84"></canvas>${ehMobile ? `<button class="btnOlhoPrev" data-olho="${nomeSkin}" aria-label="Ver prévia de ${info.nome}">👁</button>` : ''}</div><div class="infoSkin"><b>${info.nome}</b></div><div class="acaoSkin">${acaoHtml}</div></div>`;
+        const selo = info.lendaria ? `<span class="tagLendaria">LENDÁRIA · HISTÓRIA</span>` : '';
+        return `<div class="linhaSkin ${ativa ? 'ativa' : ''} ${info.lendaria ? 'lendaria' : ''}"><div class="previaSkin previa-${nomeSkin}"><canvas class="previaCanvas" data-skin="${nomeSkin}" width="84" height="84"></canvas>${ehMobile ? `<button class="btnOlhoPrev" data-olho="${nomeSkin}" aria-label="Ver prévia de ${info.nome}">👁</button>` : ''}</div><div class="infoSkin"><b>${info.nome}</b>${selo}</div><div class="acaoSkin">${acaoHtml}</div></div>`;
     }).join('');
     if (ehMobile) $('listaSkins').querySelectorAll('.previaCanvas').forEach(desenharMiniEstatica);
     if (!previaAnimRaf) previaAnimRaf = requestAnimationFrame(animarPreviasSkins);
@@ -4771,6 +6071,7 @@ function renderSkins() {
         btn.onclick = () => {
             const nomeSkin = btn.dataset.comprar;
             const info = SKIN_INFO[nomeSkin];
+            if (info.exclusivaHistoria) return; /* a lendária não está à venda */
             if (coins < info.custo) return;
             coins -= info.custo;
             ownedSkins.add(nomeSkin);
@@ -4825,3 +6126,1576 @@ if (sb) {
 } else {
     atualizarUIAuth();
 }
+
+/* =========================================================
+   NEXUS ARENA SNAKE — FASE 1 (OFFLINE COM BOTS)
+
+   Movimento contínuo estilo slither.io, numa arena circular
+   maior que a tela, com câmera seguindo a cabeça do jogador.
+
+   ARQUITETURA (preparada para a Fase 2 — online):
+   - Uma cobra é só dados + simulação (posição, ângulo, rastro,
+     comprimento, pontos, turbo). Ela NÃO sabe quem a controla.
+   - Quem decide para onde a cobra vai é o CONTROLADOR:
+       · "jogador" → mouse/toque/teclado (SlitherPlayerController)
+       · "bot"     → IA simples (SlitherBotController)
+       · "remoto"  → Fase 2: um jogador real via rede. O controlador
+                      remoto só precisa escrever `anguloAlvo` e
+                      `turbo` na cobra, como o bot faz — a simulação,
+                      a colisão, a morte e o desenho não mudam.
+   - O mundo (pelotas, arena, colisões, ranking) é o mesmo para
+     todo mundo: na Fase 2 o servidor passa a ser a autoridade
+     do mundo e os clientes só enviam ângulo/turbo e recebem o
+     estado — ver "O QUE FALTA PARA A FASE 2" no relatório.
+
+   REGRAS (iguais ao slither.io, salvo onde indicado):
+   - A cobra segue o mouse (PC) ou o dedo (celular). Setas/WASD
+     miram a direção como alternativa; Shift/Espaço = turbo.
+   - Bolinhas de energia são o alimento principal (v2: +1, +3 ou +5
+     pontos, conforme o valor; violeta vale 3, rosa vale 5). Uma maçã
+     dourada rara vale +10.
+   - Turbo acelera e solta massa pelo caminho (1 pelota a cada
+     0,14 s) — e encolhe a cobra enquanto ligado.
+   - Cabeça no corpo de OUTRA cobra = morte, e o corpo vira um
+     monte de pelotas. Cabeça com cabeça = as duas morrem.
+   - Bater no PRÓPRIO corpo NÃO mata (como no slither.io).
+   - Bater na BORDA NÃO mata: a borda é um círculo que empurra
+     a cobra de volta para dentro.
+   - O jogador morto encerra a partida (Game Over). Bots mortos
+     renascem após 3 s com outro nome/cor, para a arena não
+     esvaziar.
+   - A Arena Snake NÃO mexe em conquistas, missões, streak, XP de
+     estudo ou modos clássicos: só soma moedas/XP da
+     partida e entra no ranking próprio do modo "Arena Snake".
+
+   DESEMPENHO: IA dos bots decide no máximo 1 vez a cada
+   ~150 ms por bot; colisão com rejeição barata por caixa;
+   desenho por traço único (Path2D) por cobra; sem
+   backdrop-filter, sem blur, sem aura/efeitos Nexus.
+========================================================= */
+
+/* ---------- constantes ---------- */
+const SLITHER_ARENA_R = 2300;          /* raio da arena circular (mundo) — v2: era 1500 */
+const SLITHER_PELLET_ALVO = 400;       /* quantas pelotas manter na arena — v4: era 280 (v3) */
+const SLITHER_PELLET_TETO = 900;       /* teto de pelotas no mundo (mortes + turbo) — v4: era 700 (v3) */
+const SLITHER_BOT_QTD = 8;             /* bots por partida — v3: era 5 */
+const SLITHER_VEL_JOGADOR = 150;       /* px/s */
+const SLITHER_VEL_TURBO = 260;         /* px/s com turbo — v2: era 245 (mais responsivo) */
+const SLITHER_TAXA_GIRO = 4.6;         /* rad/s — quão rápido a cobra vira */
+const SLITHER_TURBO_DRENO = 3.0;       /* comprimento perdido por segundo de turbo — v2: era 3.2 */
+const SLITHER_TURBO_INTERVALO_SOLTA = 0.14; /* s entre pelotas soltadas no turbo */
+const SLITHER_COMPRIMENTO_MIN_TURBO = 60;   /* sem turbo se a cobra está curta — v2: era 70 */
+const SLITHER_PROTECAO_INICIAL_MS = 3000; /* v2: escudo no início da partida (não morre) */
+const SLITHER_RESPAWN_MS = 3000;       /* v3: bot morto volta após 3 s */
+const SLITHER_RESPAWN_PROTECAO_MS = 1500; /* v3: bot renascido nasce com escudo curto */
+const SLITHER_ABATE_BONUS = [25, 35, 50, 75]; /* v3: sequência de abates em até 10 s: 1º +25, 2º +35, 3º +50, 4º+ +75 */
+/* v2 — zonas da arena: áreas com tom próprio e nome, para o mapa ter
+   identidade (só visual; não mudam regras). Posições fixas no mundo. */
+const SLITHER_ZONAS = [
+    { x: 0, y: 0, r: 720, cor: 'rgba(124,255,178,.045)', nome: 'CLAREIRA' },
+    { x: 1450, y: -950, r: 620, cor: 'rgba(76,201,240,.05)', nome: 'LAGOA' },
+    { x: -1350, y: 1050, r: 660, cor: 'rgba(255,209,102,.05)', nome: 'DUNAS' },
+    { x: -950, y: -1350, r: 560, cor: 'rgba(199,125,255,.05)', nome: 'NEBLINA' }
+];
+/* v2 — personalidades dos bots: cada bot tem um jeito de jogar. */
+const SLITHER_PERSONALIDADES = ['agressivo', 'cauteloso', 'cacador'];
+const SLITHER_BOT_NOMES = ['Víbora', 'Sombra', 'Turbo', 'Nebulosa', 'Relâmpago', 'Fumaça', 'Cometa', 'Zigue', 'Luna', 'Pixel', 'Vortex', 'Mamba', 'Íon', 'Zara', 'Naja', 'Onyx'];
+const SLITHER_COR_JOGADOR = '#7cffb2'; /* cor reserva do jogador (a skin escolhida manda) */
+/* ---------- v4 — skins da Arena Snake ----------
+   Só para a Arena Snake (não tocam nas skins do modo clássico, que vivem
+   em SKIN_INFO). `padrao`: 'gradiente' (cabeça viva, rabo escuro),
+   'solida' (cor única — tomEscuro igual à cor), 'listras' (faixas com
+   cor2, desenhadas por cima do corpo) ou 'neon' (halo e brilho fortes).
+   Salva em localStorage próprio: nexus_slither_skin. */
+const SLITHER_SKINS = [
+    { id: 'verde',   nome: 'Verde Clássico', cor: '#7cffb2', tomEscuro: '#1f7a4d', padrao: 'gradiente', desc: 'A cor original da Arena Snake' },
+    { id: 'fogo',    nome: 'Fogo',           cor: '#ff6b35', tomEscuro: '#c9184a', padrao: 'gradiente', desc: 'Laranja vivo até vermelho' },
+    { id: 'oceano',  nome: 'Oceano',         cor: '#4cc9f0', tomEscuro: '#3a0ca3', padrao: 'gradiente', desc: 'Azul claro até roxo fundo' },
+    { id: 'uva',     nome: 'Uva',            cor: '#c77dff', tomEscuro: '#5a189a', padrao: 'gradiente', desc: 'Violeta doce' },
+    { id: 'limao',   nome: 'Limão Neon',     cor: '#ccff00', tomEscuro: '#588157', padrao: 'neon',      desc: 'Verde-limão que brilha no escuro' },
+    { id: 'rosa',    nome: 'Rosa Choque',    cor: '#ff5ce1', tomEscuro: '#9d4edd', padrao: 'neon',      desc: 'Rosa elétrico com halo forte' },
+    { id: 'abelha',  nome: 'Abelha',         cor: '#ffd60a', tomEscuro: '#8a6d00', padrao: 'listras',   cor2: '#22223b', desc: 'Listras amarelas e pretas' },
+    { id: 'menta',   nome: 'Menta',          cor: '#80ed99', tomEscuro: '#1d7a6e', padrao: 'listras',   cor2: '#2ec4b6', desc: 'Listras verdes e azul-piscina' },
+    { id: 'sangue',  nome: 'Sangue',         cor: '#ff5e7a', tomEscuro: '#ff5e7a', padrao: 'solida',    desc: 'Vermelho sólido, sem gradiente' },
+    { id: 'dourada', nome: 'Dourada',        cor: '#ffd166', tomEscuro: '#9c6644', padrao: 'gradiente', desc: 'Ouro da maçã dourada' }
+];
+const SLITHER_SKIN_PADRAO = 'verde';
+function slitherSkinPorId(id) { return SLITHER_SKINS.find(s => s.id === id) || SLITHER_SKINS[0]; }
+function slitherSkinAtual() {
+    let id = null;
+    try { id = localStorage.getItem('nexus_slither_skin'); } catch (e) { /* sem storage: usa a padrão */ }
+    return slitherSkinPorId(id);
+}
+function slitherSalvarSkin(id) {
+    const sk = slitherSkinPorId(id);
+    try { localStorage.setItem('nexus_slither_skin', sk.id); } catch (e) { /* sem storage: vale só na sessão */ }
+    return sk;
+}
+/* ---------- v4 — temas da arena ----------
+   Só para a arena (não tocam no tema do modo clássico).
+   Cada tema muda o fundo, a grade de pontos, a borda e as 4 zonas
+   (Clareira, Lagoa, Dunas, Neblina, nessa ordem) e o brilho das
+   pelotas (halo: multiplicador do alfa do halo). Salvo em
+   localStorage próprio: nexus_slither_tema. */
+const SLITHER_TEMAS = [
+    { id: 'clareira', nome: 'Clareira', desc: 'O verde clássico da arena', fundo: '#041404', grade: 'rgba(255,255,255,.06)', borda: '#7cffb2', zonas: ['rgba(124,255,178,.045)', 'rgba(76,201,240,.05)', 'rgba(255,209,102,.05)', 'rgba(199,125,255,.05)'], halo: 1 },
+    { id: 'neon',     nome: 'Neon',     desc: 'Noite escura, tudo brilha', fundo: '#070714', grade: 'rgba(120,220,255,.08)', borda: '#00f5d4', zonas: ['rgba(0,245,212,.05)', 'rgba(255,92,225,.05)', 'rgba(255,209,102,.05)', 'rgba(76,201,240,.06)'], halo: 1.4 },
+    { id: 'oceano',   nome: 'Oceano',   desc: 'Azul profundo do mar',      fundo: '#03182b', grade: 'rgba(160,220,255,.07)', borda: '#4cc9f0', zonas: ['rgba(76,201,240,.06)', 'rgba(124,255,178,.05)', 'rgba(255,255,255,.04)', 'rgba(199,125,255,.05)'], halo: 1.1 },
+    { id: 'pordosol', nome: 'Pôr do sol', desc: 'Laranja e roxo de fim de tarde', fundo: '#1d0b26', grade: 'rgba(255,200,150,.07)', borda: '#ff9e6d', zonas: ['rgba(255,158,109,.06)', 'rgba(255,209,102,.05)', 'rgba(199,125,255,.06)', 'rgba(255,92,122,.05)'], halo: 1.1 }
+];
+const SLITHER_TEMA_PADRAO = 'clareira';
+function slitherTemaPorId(id) { return SLITHER_TEMAS.find(t => t.id === id) || SLITHER_TEMAS[0]; }
+function slitherTemaAtual() {
+    let id = null;
+    try { id = localStorage.getItem('nexus_slither_tema'); } catch (e) { /* sem storage: usa o padrão */ }
+    return slitherTemaPorId(id);
+}
+function slitherSalvarTema(id) {
+    const tema = slitherTemaPorId(id);
+    try { localStorage.setItem('nexus_slither_tema', tema.id); } catch (e) { /* sem storage: vale só na sessão */ }
+    return tema;
+}
+
+/* ---------- estado ---------- */
+let slitherAtivo = false;              /* true do início ao fim da partida Arena Snake */
+let slitherCobras = [];                /* jogador + bots (vivos e mortos p/ respawn) */
+let slitherJogador = null;
+let slitherPelotas = [];               /* {x, y, r, valor, cor, semente} */
+let slitherCam = { x: 0, y: 0 };       /* câmera (mundo) — segue a cabeça do jogador */
+let slitherView = { w: 0, h: 0 };      /* tamanho do canvas em px (cache) */
+let slitherUltimoTick = 0;
+let slitherUltimaHud = 0;
+let slitherUltimoRank = 0;
+let slitherProximaDouradaEm = 0;
+let slitherPonteiro = { x: 0, y: 0, ativo: false, pressionado: false };
+let slitherTurboBotao = false;         /* botão ⚡ TURBO na tela */
+let slitherTurboTecla = false;         /* Shift / Espaço */
+let slitherTurboDebug = false;         /* só para os testes automatizados */
+let slitherTeclaAte = 0;               /* até quando o teclado manda (antes do mouse voltar) */
+let slitherBotSeq = 0;
+let slitherRespawns = 0;           /* quantos bots já renasceram (só para os testes) */
+let slitherUltimaMorte = null;     /* como o jogador morreu (diagnóstico p/ testes) */
+let slitherFaiscas = [];           /* v2: faíscas ao comer pelota grande/dourada {x,y,cor,ate} */
+let slitherFlutuantes = [];        /* v2: textos "+N" flutuantes {x,y,txt,ate} */
+let slitherFlashes = [];           /* v3: anéis de flash ao comer pelota de valor {x,y,cor,ate} */
+let slitherToastAte = 0;           /* v2: até quando o toast (abate/dourada) fica visível */
+let slitherUltimaMortePos = null;  /* v3: onde a última cobra morreu {x,y,ate} — os bots vão comer a massa */
+
+function slitherNormAng(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
+/* ---------- fábrica de cobras ----------
+   `controlador`: 'jogador' | 'bot' | 'remoto' (Fase 2).
+   A cobra não sabe como é controlada — só guarda o estado. */
+/* v3 — escurece uma cor hex por um fator (para o gradiente do corpo). */
+function slitherTomHex(hex, fator) {
+    const n = parseInt(String(hex).slice(1), 16);
+    const r = Math.round(((n >> 16) & 255) * fator);
+    const g = Math.round(((n >> 8) & 255) * fator);
+    const b = Math.round((n & 255) * fator);
+    return `rgb(${r},${g},${b})`;
+}
+function slitherCriarCobra(cfg) {
+    const c = {
+        id: 'sl_' + (++slitherBotSeq) + '_' + Math.floor(Math.random() * 1e6),
+        nome: cfg.nome || 'Cobra',
+        cor: cfg.cor || '#ffffff',
+        controlador: cfg.controlador || 'bot',
+        ehJogador: !!cfg.ehJogador,
+        x: cfg.x || 0, y: cfg.y || 0,
+        angulo: cfg.angulo || 0,
+        anguloAlvo: cfg.angulo || 0,
+        velocidade: cfg.velocidade || 140,
+        pontos: [],              /* rastro: cabeça em [0], só o corpo */
+        caminho: 0,              /* comprimento atual do rastro, em px */
+        comprimento: cfg.comprimento || 110,
+        raio: 10,
+        score: 0,
+        pelotas: 0,
+        abates: 0,
+        turbo: false,
+        viva: true,
+        personalidade: cfg.personalidade || null, /* v2: 'agressivo' | 'cauteloso' | 'cacador' (só bots) */
+        protecaoAte: 0,            /* v2: enquanto agora < protecaoAte a cobra não morre */
+        fugaEm: 0,                 /* v2: bot em fuga (turbo) até quando */
+        decisaoEm: 0,            /* bot: quando decidir de novo */
+        giroDir: 0,              /* v3: direção do desvio travada (anti-giro) */
+        giroAte: 0,              /* v3: até quando a direção do desvio fica travada */
+        ladoCerco: 0,            /* v3: lado do cerco do agressivo (1 ou -1) */
+        alvoPelota: null,        /* v3: pelota que o bot está caçando (histerese) */
+        alvoAte: 0,              /* v3: até quando o alvo da caça vale */
+        sequenciaAbates: 0,      /* v3: abates seguidos em até 10 s */
+        sequenciaAte: 0,         /* v3: até quando a sequência vale */
+        bonusSobrevivencia: 0,   /* v3: pontos por sobreviver (+1 a cada 5 s) */
+        ultimoBonusSobrevivenciaEm: 0, /* v3: quando o último bônus de sobrevivência foi dado */
+        tomEscuro: '',           /* v3: tom escuro da cor (gradiente do corpo) */
+        skinId: cfg.skinId || null, /* v4: skin da Arena Snake aplicada a esta cobra */
+        padrao: cfg.padrao || 'gradiente', /* v4: 'gradiente' | 'solida' | 'listras' | 'neon' */
+        cor2: cfg.cor2 || null, /* v4: segunda cor das listras */
+        desenroscarAte: 0,        /* v3: até quando o bot anda reto para sair de um círculo */
+        posCheckX: 0, posCheckY: 0, posCheckAte: 0, /* v3: onde o bot estava há 2 s (detector de círculo) */
+        soltoEm: 0,              /* turbo: tempo desde a última pelota solta */
+        respawnEm: 0
+    };
+    /* rastro inicial: um segmento reto atrás da cabeça */
+    for (let i = 1; i <= 24; i++) {
+        c.pontos.push({ x: c.x - Math.cos(c.angulo) * i * 4, y: c.y - Math.sin(c.angulo) * i * 4 });
+    }
+    c.caminho = 24 * 4;
+    c.raio = slitherRaioDe(c);
+    /* v4: a skin pode trazer o tom escuro pronto; sem ele, escurece a
+       cor principal (como antes). Skin 'solida' já traz tomEscuro igual
+       à cor, então o gradiente some e o corpo fica de uma cor só. */
+    c.tomEscuro = cfg.tomEscuro || slitherTomHex(c.cor, 0.5);
+    return c;
+}
+function slitherRaioDe(c) { return 9 + Math.min(9, c.comprimento / 180); }
+
+function slitherCriarBot() {
+    const nomesUsados = new Set(slitherCobras.filter(c => !c.ehJogador && c.viva).map(c => c.nome));
+    const nome = SLITHER_BOT_NOMES.find(n => !nomesUsados.has(n)) || ('Bot ' + (++slitherBotSeq));
+    /* v4 — cada bot nasce com uma skin sorteada da Arena Snake (cores,
+       gradiente, listras ou neon): a arena fica mais variada e o
+       jogador vê as skins em ação antes de escolher a dele. */
+    const skinBot = SLITHER_SKINS[Math.floor(Math.random() * SLITHER_SKINS.length)];
+    /* v2 — personalidade: garante variedade na arena — primeiro usa uma
+       personalidade ainda sem bot vivo, depois sorteia. */
+    const persUsadas = new Set(slitherCobras.filter(c => !c.ehJogador && c.viva && c.personalidade).map(c => c.personalidade));
+    const persLivres = SLITHER_PERSONALIDADES.filter(p => !persUsadas.has(p));
+    const personalidade = persLivres.length ? persLivres[Math.floor(Math.random() * persLivres.length)] : SLITHER_PERSONALIDADES[Math.floor(Math.random() * SLITHER_PERSONALIDADES.length)];
+    /* nasce longe do jogador (tenta até 8 vezes achar um lugar afastado) */
+    let x = 0, y = 0, achou = false;
+    for (let t = 0; t < 8; t++) {
+        const a = Math.random() * Math.PI * 2;
+        const d = 500 + Math.random() * 900; /* v2: era 350–1100; arena maior, spawn mais afastado */
+        x = Math.cos(a) * d; y = Math.sin(a) * d;
+        const longeDoJogador = !slitherJogador || !slitherJogador.viva || Math.hypot(x - slitherJogador.x, y - slitherJogador.y) > 500; /* v2: era 350 */
+        /* e longe dos outros bots vivos: sem isso, dois bots nasciam
+           grudados e um morria no primeiro segundo da partida. */
+        const longeDosBots = slitherCobras.every(c => c.ehJogador || !c.viva || Math.hypot(x - c.x, y - c.y) > 350); /* v2: era 250 */
+        if (longeDoJogador && longeDosBots) { achou = true; break; }
+    }
+    if (!achou) {
+        /* v3 — último recurso: lado oposto ao jogador, longe do centro
+           (antes o bot ficava com a última tentativa, que podia ser
+           grudada num corpo — e morria na chegada). */
+        const aJog = slitherJogador ? Math.atan2(slitherJogador.y, slitherJogador.x) : 0;
+        const a = aJog + Math.PI + (Math.random() - 0.5) * 0.8;
+        x = Math.cos(a) * 1300; y = Math.sin(a) * 1300;
+    }
+    const c = slitherCriarCobra({
+        nome, cor: skinBot.cor, tomEscuro: skinBot.tomEscuro,
+        padrao: skinBot.padrao, cor2: skinBot.cor2 || null, skinId: skinBot.id,
+        controlador: 'bot', x, y,
+        angulo: Math.random() * Math.PI * 2,
+        comprimento: 90 + Math.random() * 120,
+        personalidade
+    });
+    c.velocidade = 125 + Math.random() * 25;
+    return c;
+}
+
+/* ---------- pelotas ---------- */
+function slitherPontoNaArena(margem) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * (SLITHER_ARENA_R - (margem || 40));
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+}
+/* v4 — cor da pelota pelo valor: 1 = tons variados, 3 = violeta,
+   5 = rosa, 10 = gigante (rosa-choque) — a dourada (#ffd166) continua
+   sendo o evento temporizado e passa a cor por fora. O jogador aprende
+   a enxergar o que vale mais. */
+function slitherCorPelota(valor) {
+    if (valor >= 10) return '#ff5c8a';
+    if (valor >= 5) return '#ff8fa3';
+    if (valor >= 3) return '#b388ff';
+    const tons = [160, 190, 45, 280, 0, 330, 120, 210];
+    return `hsl(${tons[Math.floor(Math.random() * tons.length)]}, 90%, 62%)`;
+}
+/* v4 — tamanhos de verdade, com valor proporcional: pequena +1 (r 2,5–4),
+   média +3 (r 5,5–7), grande +5 (r 8–9,5) e gigante rara +10 (r 11–13,
+   com núcleo branco no desenho). A dourada do evento temporizado
+   continua com r 9 e cor #ffd166. */
+function slitherSpawnPelotaEm(x, y, valor, cor) {
+    /* teto de pelotas no mundo: mortes seguidas soltavam massa sem
+       limite (numa partida longa o total passou de 320) e cada pelota
+       custa desenho + checagem de colisão. Acima do teto, a pelota
+       nova nem nasce — o top-up repõe até o alvo quando o total cai. */
+    if (slitherPelotas.length >= SLITHER_PELLET_TETO) return;
+    valor = valor || 1;
+    const ehDourada = cor === '#ffd166';
+    const tamanho = ehDourada ? 'dourada' : valor >= 10 ? 'gigante' : valor >= 5 ? 'grande' : valor >= 3 ? 'media' : 'pequena';
+    const raio = tamanho === 'dourada' ? 9 : tamanho === 'gigante' ? 11 + Math.random() * 2 : tamanho === 'grande' ? 8 + Math.random() * 1.5 : tamanho === 'media' ? 5.5 + Math.random() * 1.5 : 2.5 + Math.random() * 1.5;
+    slitherPelotas.push({
+        x, y,
+        r: raio,
+        valor,
+        tamanho,
+        cor: cor || slitherCorPelota(valor),
+        semente: Math.random() * 10
+    });
+}
+function slitherCompletarPelotas() {
+    let guard = 0;
+    while (slitherPelotas.length < SLITHER_PELLET_ALVO && guard++ < 600) {
+        const p = slitherPontoNaArena();
+        /* v4 — distribuição por tamanho: 76% pequena +1, 15% média +3,
+           8% grande +5, 1% gigante +10 (rara, vale caçar). Com 400
+           pelotas: ~304 pequenas, ~60 médias, ~32 grandes, ~4 gigantes. */
+        const sorte = Math.random();
+        const valor = sorte < 0.76 ? 1 : sorte < 0.91 ? 3 : sorte < 0.99 ? 5 : 10;
+        slitherSpawnPelotaEm(p.x, p.y, valor);
+    }
+}
+/* v4 — quantas pelotas estão visíveis na tela agora (para os testes de
+   densidade medirem se alguma região da arena fica vazia). */
+function slitherContarPelotasVisiveis() {
+    let n = 0;
+    for (const p of slitherPelotas) {
+        const [sx, sy] = slitherParaTela(p.x, p.y);
+        if (sx >= 0 && sx <= slitherView.w && sy >= 0 && sy <= slitherView.h) n++;
+    }
+    return n;
+}
+function slitherSpawnDourada() {
+    const p = slitherPontoNaArena(120);
+    slitherSpawnPelotaEm(p.x, p.y, 10, '#ffd166');
+    slitherProximaDouradaEm = performance.now() + (12000 + Math.random() * 8000); /* v3: era 18–30 s — a dourada aparece mais */
+    if (slitherAtivo && run) slitherMostrarToast('🍎 MAÇÃ DOURADA NA ARENA! +10 pontos', 2000);
+}
+
+/* v3 — toast único da Arena Snake (abate, sequência, dourada): um texto por
+   vez, some sozinho. Antes o abate escrevia direto no toast e a
+   dourada não avisava nada. */
+function slitherMostrarToast(texto, ms) {
+    const toastEl = $('toastEvento');
+    if (toastEl) { toastEl.textContent = texto; toastEl.classList.remove('hide'); }
+    slitherToastAte = performance.now() + (ms || 2000);
+}
+
+/* ---------- início / fim da partida ---------- */
+function slitherReset() {
+    slitherPelotas = [];
+    slitherCobras = [];
+    slitherJogador = null;
+    slitherFaiscas = [];          /* v2: efeitos da partida anterior não vazam */
+    slitherFlutuantes = [];
+    slitherFlashes = [];           /* v3: idem */
+    slitherToastAte = 0;
+    slitherUltimaMortePos = null;  /* v3: idem */
+    slitherCam = { x: 0, y: 0 };
+    slitherUltimoTick = performance.now();
+    slitherUltimaHud = 0;
+    slitherUltimoRank = 0;
+    slitherUltimaMorte = null;
+    slitherProximaDouradaEm = performance.now() + 12000;
+    slitherPonteiro.pressionado = false;
+    slitherTurboBotao = false;
+    slitherTurboTecla = false;
+    slitherTeclaAte = 0;
+    score = 0;
+    coinsThisRun = 0;
+    gameTime = 0;
+    level = 1;
+    start = performance.now();
+    totalPaused = 0;
+    pausedAt = 0;
+    const skJog = slitherSkinAtual(); /* v4: a cobra do jogador usa a skin escolhida na aba da Arena Snake */
+    const jog = slitherCriarCobra({
+        nome: (name || 'Jogador'), cor: skJog.cor, tomEscuro: skJog.tomEscuro,
+        padrao: skJog.padrao, cor2: skJog.cor2 || null, skinId: skJog.id,
+        controlador: 'jogador', ehJogador: true,
+        x: 0, y: 0, angulo: 0, comprimento: 110
+    });
+    jog.velocidade = SLITHER_VEL_JOGADOR;
+    jog.ultimoBonusSobrevivenciaEm = performance.now(); /* v3: o bônus de sobrevivência começa a contar agora */
+    slitherJogador = jog;
+    slitherCobras.push(jog);
+    for (let i = 0; i < SLITHER_BOT_QTD; i++) slitherCobras.push(slitherCriarBot());
+    slitherCompletarPelotas();
+    slitherCam.x = jog.x;
+    slitherCam.y = jog.y;
+}
+
+function slitherStartRound() {
+    slitherAtivo = true;
+    slitherReset();
+    fimPorTempo = false;
+    run = false;
+    paused = false;
+    nexusFpsFrames = 0;
+    nexusFpsStartedAt = 0;
+    const appEl = document.querySelector('.app');
+    if (appEl) appEl.classList.add('semHeader');
+    const secao = document.getElementById('game');
+    if (secao) secao.classList.add('slither-ativo');
+    const rk = $('slitherRanking'); if (rk) rk.classList.remove('hide');
+    const tb = $('slitherTurbo'); if (tb) tb.classList.remove('hide');
+    showScreen('game');
+    resize();
+    slitherRedimensionar();
+    slitherDraw();
+    iniciarContagemRegressiva();
+}
+
+function slitherIniciarLoop() {
+    paused = false;
+    slitherUltimoTick = performance.now();
+    /* v2 — proteção inicial: o jogador não morre nos primeiros 3 s da
+       partida (nasce com um anel de escudo visível). Vale a partir daqui
+       — a contagem regressiva já acabou — para os 3 s contarem em jogo. */
+    if (slitherJogador) slitherJogador.protecaoAte = performance.now() + SLITHER_PROTECAO_INICIAL_MS;
+    requestAnimationFrame(slitherLoop);
+}
+
+function slitherEncerrar() {
+    slitherAtivo = false;
+    const secao = document.getElementById('game');
+    if (secao) secao.classList.remove('slither-ativo');
+    const rk = $('slitherRanking'); if (rk) rk.classList.add('hide');
+    const tb = $('slitherTurbo'); if (tb) tb.classList.add('hide');
+    slitherCobras = [];
+    slitherJogador = null;
+    slitherPelotas = [];
+}
+
+function slitherFimDeJogo(causa) {
+    if (!run) return;
+    run = false;
+    const dicaEl = $('toastDica');
+    if (dicaEl) dicaEl.classList.add('hide');
+    vibrar([120, 60, 140]);
+    /* Partida oficial (sem dev): moedas e XP como no clássico, ranking
+       próprio do moda Arena Snake. NÃO chama registrarEstatisticaPartida:
+       a Arena Snake não conta para conquistas nem missões. */
+    const oficial = !devAtivo();
+    if (oficial) {
+        coins += coinsThisRun;
+        totalXP += score;
+        localStorage.snakeCoins = coins;
+        localStorage.snakeXP = totalXP;
+        rank.push({ name, score, time: Math.floor(gameTime), modo: 'Slither', diff });
+        rank.sort((a, b) => (b.score !== a.score) ? b.score - a.score : b.time - a.time);
+        rank = rank.slice(0, 50);
+        localStorage.snakeRank = JSON.stringify(rank);
+        salvarRanking(name, score, Math.floor(gameTime), 'Slither');
+        salvarProgresso();
+    }
+    showGameOverOverlay();
+    const info = document.getElementById('overlayInfo');
+    const jog = slitherJogador;
+    if (info && jog) {
+        info.textContent += ` · 🐍 Arena Snake offline · ${jog.pelotas} pelotas · ${jog.abates} abate(s)` + (jog.bonusSobrevivencia ? ` · +${jog.bonusSobrevivencia} sobrevivência` : '');
+    }
+    const rk = $('slitherRanking'); if (rk) rk.classList.add('hide');
+    const tb = $('slitherTurbo'); if (tb) tb.classList.add('hide');
+}
+
+/* ---------- controles do jogador ----------
+   SlitherPlayerController: o mouse/toque manda no ângulo; o
+   teclado (setas/WASD) mira uma direção e vale até o mouse
+   se mover de novo; o turbo é mouse pressionado, botão ⚡,
+   Shift/Espaço ou o flag de debug. */
+function slitherMirarTeclado(angulo) {
+    if (!slitherJogador) return;
+    slitherJogador.anguloAlvo = angulo;
+    /* o teclado manda até o mouse se mover de novo (sem prazo: antes
+       expirava em 1,5 s e a cobra virava sozinha para o mouse parado). */
+    slitherTeclaAte = Infinity;
+}
+function slitherControlarJogador(agora) {
+    const jog = slitherJogador;
+    if (!jog || !jog.viva) return;
+    if (agora >= slitherTeclaAte && slitherPonteiro.ativo) {
+        const wx = slitherCam.x + (slitherPonteiro.x - slitherView.w / 2);
+        const wy = slitherCam.y + (slitherPonteiro.y - slitherView.h / 2);
+        const dx = wx - jog.x, dy = wy - jog.y;
+        if (Math.hypot(dx, dy) > 12) jog.anguloAlvo = Math.atan2(dy, dx);
+    }
+    const querTurbo = slitherPonteiro.pressionado || slitherTurboBotao || slitherTurboTecla || slitherTurboDebug;
+    jog.turbo = querTurbo && jog.comprimento > SLITHER_COMPRIMENTO_MIN_TURBO;
+}
+
+/* ---------- IA dos bots (v2 — personalidades) ----------
+   SlitherBotController: decide no máximo 1 vez a cada ~150 ms.
+   · agressivo: tenta cercar o jogador quando é maior, usa turbo para atacar.
+   · cauteloso: desvia mais cedo, foge de cobra maior com turbo, nunca cerca.
+   · caçador: ignora o jogador e persegue as pelotas de maior valor.
+   Ordem: (1) desvia de corpo à frente, (2) foge de cobra maior por perto,
+   (3) agressivo cerca o jogador se for maior, (4) caça pelota (o caçador
+   prefere as de valor), (5) vagueia com curvas suaves. */
+/* v2 — alcance do olhar por personalidade: o cauteloso enxerga mais
+   longe (230 px) e o agressivo/caçador enxerga 180 px. */
+function slitherAmeacaAFrente(bot) {
+    const alcance = bot.personalidade === 'cauteloso' ? 230 : 180;
+    const hx = Math.cos(bot.angulo), hy = Math.sin(bot.angulo);
+    let melhor = null, melhorD = alcance;
+    for (const outra of slitherCobras) {
+        if (outra === bot || !outra.viva) continue;
+        /* cabeça da outra cobra */
+        const dxh = outra.x - bot.x, dyh = outra.y - bot.y;
+        const dh = Math.hypot(dxh, dyh);
+        if (dh < melhorD && dh > 1 && (dxh * hx + dyh * hy) / dh > 0.55) { melhor = { x: outra.x, y: outra.y }; melhorD = dh; }
+        /* corpo: amostra 1 ponto a cada 3 para custar pouco */
+        for (let i = 3; i < outra.pontos.length; i += 3) {
+            const p = outra.pontos[i];
+            const dx = p.x - bot.x, dy = p.y - bot.y;
+            if (dx > alcance || dx < -alcance || dy > alcance || dy < -alcance) continue;
+            const d = Math.hypot(dx, dy);
+            if (d < melhorD && d > 1 && (dx * hx + dy * hy) / d > 0.55) { melhor = p; melhorD = d; }
+        }
+    }
+    /* v2 — corpo MUITO perto em qualquer direção (fora do cone de visão):
+       o bot virava e morria de lado numa curva. Sem isso, o desvio só
+       enxergava o que estava à frente. */
+    if (!melhor) {
+        for (const outra of slitherCobras) {
+            if (outra === bot || !outra.viva) continue;
+            for (let i = 3; i < outra.pontos.length; i += 3) {
+                const p = outra.pontos[i];
+                const dx = p.x - bot.x, dy = p.y - bot.y;
+                if (dx > 110 || dx < -110 || dy > 110 || dy < -110) continue;
+                if (Math.hypot(dx, dy) < 100) { melhor = p; melhorD = Math.hypot(dx, dy); break; }
+            }
+            if (melhor) break;
+        }
+    }
+    return melhor;
+}
+/* v2 — pelota de maior valor por perto (o caçador prefere as grandes). */
+function slitherPelotaDeValor(x, y, alcance) {
+    let melhor = null, melhorD = alcance;
+    for (const p of slitherPelotas) {
+        if (p.valor < 3) continue;
+        const dx = p.x - x, dy = p.y - y;
+        if (dx > alcance || dx < -alcance || dy > alcance || dy < -alcance) continue;
+        const d = Math.hypot(dx, dy) - p.valor * 30; /* valor pesa na escolha */
+        if (d < melhorD) { melhor = p; melhorD = d; }
+    }
+    return melhor;
+}
+function slitherPelotaMaisProxima(x, y, alcance) {
+    let melhor = null, melhorD = alcance;
+    for (const p of slitherPelotas) {
+        const dx = p.x - x, dy = p.y - y;
+        if (dx > alcance || dx < -alcance || dy > alcance || dy < -alcance) continue;
+        const d = dx * dx + dy * dy;
+        if (d < melhorD * melhorD) { melhor = p; melhorD = Math.sqrt(d); }
+    }
+    return melhor;
+}
+/* v3 — cobra maior por perto (cabeça a menos de 260 px ou corpo a
+   menos de 130 px): o bot menor foge dela. Antes só a cabeça contava
+   e o bot entrava no corpo de uma cobra maior vindo de lado. */
+function slitherMaiorPerto(bot) {
+    let melhor = null, melhorD = 260;
+    for (const outra of slitherCobras) {
+        if (outra === bot || !outra.viva || outra.comprimento <= bot.comprimento * 1.2) continue;
+        const dh = Math.hypot(outra.x - bot.x, outra.y - bot.y);
+        if (dh < melhorD) { melhor = { x: outra.x, y: outra.y, d: dh }; melhorD = dh; }
+        for (let i = 3; i < outra.pontos.length; i += 3) {
+            const p = outra.pontos[i];
+            const dx = p.x - bot.x, dy = p.y - bot.y;
+            if (dx > 130 || dx < -130 || dy > 130 || dy < -130) continue;
+            const d = Math.hypot(dx, dy);
+            if (d < 130 && d < melhorD) { melhor = { x: p.x, y: p.y, d }; melhorD = d; }
+        }
+    }
+    return melhor;
+}
+function slitherDecidirBot(bot, agora) {
+    if (agora < bot.decisaoEm) return;
+    bot.decisaoEm = agora + 140 + Math.random() * 60;
+    const pers = bot.personalidade || 'cacador';
+    /* v3 — DESENROSCO: se o bot andou menos de 50 px em 2 s, ele está
+       preso num círculo (orbitando uma pelota ou um corpo) — anda reto
+       por 1 s para sair dele. Rede de segurança geral: cobre qualquer
+       círculo que os passos abaixo não impeçam. */
+    if (agora >= (bot.posCheckAte || 0)) {
+        const dPos = bot.posCheckAte ? Math.hypot(bot.x - bot.posCheckX, bot.y - bot.posCheckY) : 999;
+        if (dPos < 50) bot.desenroscarAte = agora + 1000;
+        bot.posCheckX = bot.x; bot.posCheckY = bot.y; bot.posCheckAte = agora + 2000;
+    }
+    if (agora < bot.desenroscarAte) {
+        bot.anguloAlvo = bot.angulo;
+        bot.turbo = false;
+        return;
+    }
+    /* (1) DESVIO — com a direção travada por 500 ms. CAUSA DO GIRO:
+       antes cada decisão (~150 ms) recalculava o lado do desvio; como
+       virar 2,4 rad leva ~0,5 s, a decisão seguinte invertia o lado
+       antes da virada terminar — e o bot girava no lugar, sem sair
+       do lugar. Agora o lado fica travado até a virada completar, e
+       ameaça atrás vira curva larga (1,1 rad), não giro fechado. */
+    const ameaca = slitherAmeacaAFrente(bot);
+    if (ameaca) {
+        const hx = Math.cos(bot.angulo), hy = Math.sin(bot.angulo);
+        const dx = ameaca.x - bot.x, dy = ameaca.y - bot.y;
+        const dAm = Math.hypot(dx, dy) || 1;
+        const aFrente = (dx * hx + dy * hy) / dAm; /* 1 = à frente, -1 = atrás */
+        if (agora >= bot.giroAte) {
+            bot.giroDir = ((dx * hy - dy * hx) > 0 ? -1 : 1);
+            bot.giroAte = agora + 500;
+        }
+        const virada = aFrente < 0.2 ? 1.1 : (dAm < 90 ? 2.0 : 1.6);
+        bot.anguloAlvo = bot.angulo + bot.giroDir * virada;
+        /* v2 — cauteloso foge com turbo quando a ameaça está colada. */
+        bot.turbo = pers === 'cauteloso' && dAm < 90 && bot.comprimento > SLITHER_COMPRIMENTO_MIN_TURBO;
+        if (bot.turbo) bot.fugaEm = agora + 700;
+        return;
+    }
+    /* (2) FUGA — cobra maior por perto (cabeça ou corpo) e o bot é
+       menor → foge para o lado oposto, com turbo se for cauteloso.
+       O agressivo não foge: ele é quem caça. */
+    const maior = slitherMaiorPerto(bot);
+    if (maior && pers !== 'agressivo') {
+        bot.anguloAlvo = Math.atan2(bot.y - maior.y, bot.x - maior.x);
+        bot.turbo = pers === 'cauteloso' && maior.d < 170 && bot.comprimento > SLITHER_COMPRIMENTO_MIN_TURBO;
+        if (bot.turbo) bot.fugaEm = agora + 700;
+        return;
+    }
+    /* (3) BORDA — perto do limite da arena, volta para o centro em vez
+       de ficar raspando a borda em círculo. */
+    const dCentro = Math.hypot(bot.x, bot.y);
+    if (dCentro > SLITHER_ARENA_R - 320) {
+        bot.anguloAlvo = Math.atan2(-bot.y, -bot.x);
+        bot.turbo = false;
+        return;
+    }
+    /* (4) CAÇA DO AGRESSIVO — persegue a cobra menor mais próxima
+       (jogador OU outro bot), mirando à frente dela com um desvio
+       lateral para cortar o caminho (cerco). Antes só o jogador era
+       alvo, e só com 50% de chance por decisão. */
+    if (pers === 'agressivo') {
+        let presa = null, presaD = 480;
+        for (const outra of slitherCobras) {
+            if (outra === bot || !outra.viva || outra.comprimento * 1.15 >= bot.comprimento) continue;
+            const d = Math.hypot(outra.x - bot.x, outra.y - bot.y);
+            if (d < presaD) { presa = outra; presaD = d; }
+        }
+        if (presa) {
+            if (!bot.ladoCerco) bot.ladoCerco = Math.random() < 0.5 ? -1 : 1;
+            const px = presa.x + Math.cos(presa.angulo) * 110 + (-Math.sin(presa.angulo)) * bot.ladoCerco * 70;
+            const py = presa.y + Math.sin(presa.angulo) * 110 + (Math.cos(presa.angulo)) * bot.ladoCerco * 70;
+            bot.anguloAlvo = Math.atan2(py - bot.y, px - bot.x);
+            bot.turbo = presaD > 200 && bot.comprimento > SLITHER_COMPRIMENTO_MIN_TURBO && Math.random() < 0.6;
+            return;
+        }
+    }
+    /* (5) MASSA DE MORTE — uma cobra morreu por perto (últimos 4 s):
+       os bots vão comer as pelotas de valor que ela deixou. Antes
+       ninguém reagia a uma morte — a massa ficava lá, parada. */
+    if (slitherUltimaMortePos && agora < slitherUltimaMortePos.ate) {
+        const dM = Math.hypot(slitherUltimaMortePos.x - bot.x, slitherUltimaMortePos.y - bot.y);
+        if (dM < 800 && dM > 40) {
+            bot.anguloAlvo = Math.atan2(slitherUltimaMortePos.y - bot.y, slitherUltimaMortePos.x - bot.x);
+            bot.turbo = dM > 400 && bot.comprimento > 150;
+            return;
+        }
+    }
+    /* (6) CAÇA DE PELOTAS — com alvo fixo por até 1,5 s (histerese).
+       Antes o bot retargetava a cada decisão; com a pelota quase
+       embaixo da cabeça, o ângulo alvo invertia 180° e ele girava
+       em cima dela. Agora o alvo só muda quando é comido, some ou
+       expira — e pelota embaixo da cabeça não vira o bot: ele segue
+       reto por cima dela. O caçador prefere as de valor; os outros
+       pegam valor por perto e a mais próxima no resto. */
+    let p = bot.alvoPelota;
+    if (!p || !slitherPelotas.includes(p) || agora >= bot.alvoAte) {
+        const pValor = slitherPelotaDeValor(bot.x, bot.y, pers === 'cacador' ? 800 : 420);
+        p = pValor || slitherPelotaMaisProxima(bot.x, bot.y, 600);
+        bot.alvoPelota = p;
+        bot.alvoAte = agora + 1500;
+    }
+    if (p) {
+        const d = Math.hypot(p.x - bot.x, p.y - bot.y);
+        const angDesejado = Math.atan2(p.y - bot.y, p.x - bot.x);
+        const dif = Math.abs(slitherNormAng(angDesejado - bot.angulo));
+        if (d < 90 && dif > 1.1) {
+            /* v3 — a pelota está dentro do raio mínimo de curva do bot
+               (~33 px a 150 px/s virando a 4,6 rad/s): mirar nela faria
+               o bot orbitar sem nunca alcançar. Abandona o alvo e segue
+               reto — na próxima decisão ele caça outra pelota. */
+            bot.alvoPelota = null;
+            bot.alvoAte = 0;
+            bot.anguloAlvo = bot.angulo;
+            bot.turbo = false;
+        } else if (d > 30) {
+            bot.anguloAlvo = angDesejado;
+            bot.turbo = d > 380 && bot.comprimento > 150 && Math.random() < 0.5;
+        } else {
+            /* pelota embaixo da cabeça: segue reto por cima dela. */
+            bot.turbo = false;
+        }
+    } else {
+        /* vagueio com curvas suaves (antes era ±0.6 rad de solavanco). */
+        bot.anguloAlvo = bot.angulo + (Math.random() - 0.5) * 0.6;
+        bot.turbo = false;
+    }
+}
+
+/* ---------- simulação (igual para jogador, bot e — Fase 2 — remoto) ---------- */
+function slitherMoverCobra(c, dt) {
+    const giro = slitherNormAng(c.anguloAlvo - c.angulo);
+    const maxGiro = SLITHER_TAXA_GIRO * dt;
+    c.angulo += Math.max(-maxGiro, Math.min(maxGiro, giro));
+    const vel = c.turbo ? SLITHER_VEL_TURBO : c.velocidade;
+    let nx = c.x + Math.cos(c.angulo) * vel * dt;
+    let ny = c.y + Math.sin(c.angulo) * vel * dt;
+    /* borda circular: empurra de volta, NÃO mata */
+    const d = Math.hypot(nx, ny);
+    const limite = SLITHER_ARENA_R - c.raio;
+    if (d > limite) {
+        const s = limite / d;
+        nx *= s; ny *= s;
+        c.anguloAlvo = Math.atan2(-ny, -nx); /* mira para o centro */
+    }
+    c.x = nx; c.y = ny;
+    /* registra o rastro */
+    const ultimo = c.pontos[0] || { x: c.x, y: c.y };
+    const dx = c.x - ultimo.x, dy = c.y - ultimo.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist >= 2) {
+        c.pontos.unshift({ x: c.x, y: c.y });
+        c.caminho += dist;
+        while (c.caminho > c.comprimento && c.pontos.length > 2) {
+            const a = c.pontos[c.pontos.length - 2], b = c.pontos[c.pontos.length - 1];
+            c.caminho -= Math.hypot(a.x - b.x, a.y - b.y);
+            c.pontos.pop();
+        }
+    }
+    c.raio = slitherRaioDe(c);
+}
+function slitherTurboDreno(c, dt) {
+    if (!c.turbo || c.comprimento <= SLITHER_COMPRIMENTO_MIN_TURBO) return;
+    c.comprimento -= SLITHER_TURBO_DRENO * dt;
+    c.soltoEm += dt;
+    if (c.soltoEm >= SLITHER_TURBO_INTERVALO_SOLTA) {
+        c.soltoEm = 0;
+        const idx = Math.min(14, c.pontos.length - 1);
+        const p = c.pontos[idx] || { x: c.x, y: c.y };
+        slitherSpawnPelotaEm(p.x, p.y, 1, c.cor);
+    }
+}
+function slitherComerPelotas(cobra) {
+    const rr = cobra.raio + 10;
+    for (let i = slitherPelotas.length - 1; i >= 0; i--) {
+        const p = slitherPelotas[i];
+        const dx = cobra.x - p.x, dy = cobra.y - p.y;
+        if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+        const soma = cobra.raio + p.r;
+        if (dx * dx + dy * dy > soma * soma) continue;
+        slitherPelotas.splice(i, 1);
+        cobra.score += p.valor;
+        /* v2 — crescimento pelo valor: 1 → +7, 3 → +21, 5 → +35, dourada → +45. */
+        cobra.comprimento += p.valor >= 10 ? 45 : p.valor * 7;
+        cobra.pelotas++;
+        if (cobra.ehJogador) {
+            score = cobra.score;
+            if (cobra.pelotas % 8 === 0) coinsThisRun += 1;
+            if (p.valor >= 10) coinsThisRun += 4;
+            /* v2 — "+N" flutuante onde a pelota foi comida (máx. 6 na tela). */
+            if (slitherFlutuantes.length < 6) slitherFlutuantes.push({ x: p.x, y: p.y, txt: '+' + p.valor, ate: performance.now() + 850 });
+        }
+        /* v2 — faíscas ao comer pelota de valor ou dourada (efeito leve). */
+        if (p.valor >= 3 && slitherFaiscas.length < 60) {
+            for (let k = 0; k < 5; k++) {
+                slitherFaiscas.push({ x: p.x, y: p.y, cor: p.cor, ate: performance.now() + 300 + Math.random() * 150, dx: (Math.random() - 0.5) * 90, dy: (Math.random() - 0.5) * 90 });
+            }
+        }
+        /* v3 — flash ao comer pelota de valor: anel que se expande e some. */
+        if (p.valor >= 3 && slitherFlashes.length < 12) {
+            slitherFlashes.push({ x: p.x, y: p.y, cor: p.cor, ate: performance.now() + 220 });
+        }
+    }
+}
+function slitherMatarCobra(cobra, causa) {
+    if (!cobra.viva) return;
+    /* v2 — proteção inicial: a cobra protegida não morre (o anel de
+       escudo some quando o tempo acaba; a colisão volta a valer). */
+    if (performance.now() < cobra.protecaoAte) return;
+    cobra.viva = false;
+    cobra.turbo = false;
+    /* v3 — a posição da morte fica marcada por 4 s: os bots vão comer
+       a massa que ela deixou (antes ninguém reagia a uma morte). */
+    slitherUltimaMortePos = { x: cobra.x, y: cobra.y, ate: performance.now() + 4000 };
+    /* o corpo vira um monte de pelotas para comer — v2: pelotas de
+       valor pelo tamanho da cobra morta (cobra grande deixa massa
+       que vale mais: a cada 12 pontos uma pelota 3, e a cabeça vira
+       uma pelota 5). */
+    let soltas = 0;
+    for (let i = 0; i < cobra.pontos.length && soltas < 110; i += 3) {
+        slitherSpawnPelotaEm(cobra.pontos[i].x, cobra.pontos[i].y, (i % 12 === 0 && cobra.comprimento > 150) ? 3 : 1, cobra.cor);
+        soltas++;
+    }
+    slitherSpawnPelotaEm(cobra.x, cobra.y, cobra.comprimento > 150 ? 5 : 1, cobra.cor);
+    if (causa && causa.de && causa.de.viva && causa.de !== cobra) {
+        /* v3 — sequência de abates: matar de novo em até 10 s vale mais
+           (1º +25, 2º +35, 3º +50, 4º+ +75). Antes todo abate valia +25. */
+        const agora = performance.now();
+        const k = causa.de;
+        k.sequenciaAbates = agora < k.sequenciaAte ? k.sequenciaAbates + 1 : 1;
+        k.sequenciaAte = agora + 10000;
+        const bonus = SLITHER_ABATE_BONUS[Math.min(k.sequenciaAbates - 1, SLITHER_ABATE_BONUS.length - 1)];
+        k.abates++;
+        k.score += bonus;
+        if (k.ehJogador) {
+            score = k.score; coinsThisRun += 5;
+            /* v3 — recompensa do abate na tela: o jogador vê o +25 (ou a sequência). */
+            slitherMostrarToast(k.sequenciaAbates > 1
+                ? `🎯 ABATE EM SEQUÊNCIA ×${k.sequenciaAbates}! +${bonus} pontos — ${cobra.nome} virou bolinhas!`
+                : `🎯 ABATE! +${bonus} pontos — ${cobra.nome} virou bolinhas!`, 2200);
+        }
+    }
+    if (cobra.ehJogador) {
+        slitherUltimaMorte = { causa: (causa && causa.tipo) || '?', de: (causa && causa.de && causa.de.nome) || null, x: Math.round(cobra.x), y: Math.round(cobra.y), tempo: Math.round(gameTime) };
+        slitherFimDeJogo(causa);
+    } else {
+        cobra.respawnEm = performance.now() + 3000;
+    }
+}
+function slitherVerificarColisoes() {
+    const vivas = slitherCobras.filter(c => c.viva);
+    for (const a of vivas) {
+        if (!a.viva) continue;
+        /* cabeça com cabeça: as duas morrem */
+        for (const b of vivas) {
+            if (b === a || !b.viva) continue;
+            const dx = a.x - b.x, dy = a.y - b.y;
+            const soma = a.raio + b.raio - 2;
+            if (dx * dx + dy * dy < soma * soma) {
+                slitherMatarCobra(a, { tipo: 'cabeca', de: b });
+                slitherMatarCobra(b, { tipo: 'cabeca', de: a });
+            }
+        }
+        if (!a.viva) continue;
+        /* cabeça no corpo de OUTRA cobra (o próprio corpo não mata) */
+        for (const b of vivas) {
+            if (b === a || !b.viva) continue;
+            let distAcum = 0;
+            for (let i = 1; i < b.pontos.length; i++) {
+                const p = b.pontos[i];
+                distAcum += Math.hypot(p.x - b.pontos[i - 1].x, p.y - b.pontos[i - 1].y);
+                if (distAcum < 26) continue; /* região da cabeça: o choque de cabeças já cobre */
+                const dx = a.x - p.x, dy = a.y - p.y;
+                if (dx > 32 || dx < -32 || dy > 32 || dy < -32) continue;
+                const soma = a.raio + b.raio * 0.85;
+                if (dx * dx + dy * dy < soma * soma) {
+                    slitherMatarCobra(a, { tipo: 'corpo', de: b });
+                    break;
+                }
+            }
+            if (!a.viva) break;
+        }
+    }
+}
+function slitherRespawnBots(agora) {
+    for (let i = 0; i < slitherCobras.length; i++) {
+        const c = slitherCobras[i];
+        if (!c.ehJogador && !c.viva && c.respawnEm && agora >= c.respawnEm) {
+            const novo = slitherCriarBot();
+            /* v3 — o renascido nasce com escudo curto (1,5 s): sem isso
+               ele podia morrer no mesmo segundo em que voltava, e o
+               jogador via o bot "sumir" sem voltar. */
+            novo.protecaoAte = agora + SLITHER_RESPAWN_PROTECAO_MS;
+            slitherCobras[i] = novo;
+            slitherRespawns++;
+        }
+    }
+}
+
+function slitherAtualizar(dt, agora) {
+    slitherControlarJogador(agora);
+    for (const c of slitherCobras) {
+        if (!c.viva) continue;
+        if (c.controlador === 'bot') slitherDecidirBot(c, agora);
+        slitherMoverCobra(c, dt);
+        slitherTurboDreno(c, dt);
+        slitherComerPelotas(c);
+    }
+    slitherVerificarColisoes();
+    slitherRespawnBots(agora);
+    /* v3 — rede de segurança do respawn: se por qualquer caminho a
+       lista de bots ficar menor que o esperado (morte fora da arena,
+       morte durante a proteção, morte com o jogador morto, etc.),
+       repõe até completar — nenhum bot some para sempre. */
+    let nBots = 0;
+    for (const c of slitherCobras) if (!c.ehJogador) nBots++;
+    while (nBots < SLITHER_BOT_QTD) { slitherCobras.push(slitherCriarBot()); nBots++; }
+    slitherCompletarPelotas();
+    if (agora >= slitherProximaDouradaEm) slitherSpawnDourada();
+    /* câmera: segue a cabeça do jogador, suave */
+    const jog = slitherJogador;
+    if (jog && jog.viva) {
+        const k = 1 - Math.exp(-4.5 * dt);
+        slitherCam.x += (jog.x - slitherCam.x) * k;
+        slitherCam.y += (jog.y - slitherCam.y) * k;
+    }
+    /* v3 — bônus de sobrevivência: +1 ponto a cada 5 s vivo (só o
+       jogador; os bots não precisam de placar de sobrevivência). */
+    if (jog && jog.viva && agora - jog.ultimoBonusSobrevivenciaEm >= 5000) {
+        jog.ultimoBonusSobrevivenciaEm = agora;
+        jog.score += 1;
+        jog.bonusSobrevivencia++;
+        score = jog.score;
+        if (slitherFlutuantes.length < 6) slitherFlutuantes.push({ x: jog.x, y: jog.y - jog.raio - 10, txt: '+1', ate: agora + 850 });
+    }
+    if (jog) score = jog.score;
+    /* v2 — efeitos expiram sozinhos (faíscas voam, textos sobem). */
+    if (slitherFaiscas.length) {
+        slitherFaiscas = slitherFaiscas.filter(f => agora < f.ate);
+        for (const f of slitherFaiscas) { f.x += f.dx * dt; f.y += f.dy * dt; }
+    }
+    if (slitherFlutuantes.length) slitherFlutuantes = slitherFlutuantes.filter(f => agora < f.ate);
+    /* v3 — flashes expiram sozinhos (220 ms). */
+    if (slitherFlashes.length) slitherFlashes = slitherFlashes.filter(f => agora < f.ate);
+}
+
+/* ---------- desenho ---------- */
+function slitherRedimensionar() {
+    const r = cv.getBoundingClientRect();
+    slitherView.w = r.width;
+    slitherView.h = r.height;
+}
+function slitherParaTela(x, y) {
+    return [x - slitherCam.x + slitherView.w / 2, y - slitherCam.y + slitherView.h / 2];
+}
+function slitherDesenharCobra(c) {
+    const [hx, hy] = slitherParaTela(c.x, c.y);
+    const margem = c.comprimento + 60;
+    if (hx < -margem || hx > slitherView.w + margem || hy < -margem || hy > slitherView.h + margem) return;
+    const path = new Path2D();
+    path.moveTo(hx, hy);
+    for (let i = 0; i < c.pontos.length; i += 2) {
+        const [px, py] = slitherParaTela(c.pontos[i].x, c.pontos[i].y);
+        path.lineTo(px, py);
+    }
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,.45)';
+    ctx.lineWidth = c.raio * 2 + 3;
+    ctx.stroke(path);
+    /* v3 — gradiente ao longo do corpo: cabeça viva, rabo mais escuro
+       (1 gradiente por cobra por quadro; os tons são pré-calculados
+       na criação da cobra — antes o corpo era uma cor só). */
+    const rabo = c.pontos[c.pontos.length - 1] || { x: c.x, y: c.y };
+    const [tx2, ty2] = slitherParaTela(rabo.x, rabo.y);
+    const grad = ctx.createLinearGradient(hx, hy, tx2, ty2);
+    grad.addColorStop(0, c.cor);
+    grad.addColorStop(1, c.tomEscuro || c.cor);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = c.raio * 2;
+    ctx.stroke(path);
+    /* v2 — brilho leve no centro do corpo (uma passada fina mais clara
+       sobre o mesmo traço: custa 1 stroke por cobra, sem gradiente).
+       v4 — skins neon têm o brilho mais forte. */
+    ctx.strokeStyle = c.padrao === 'neon' ? 'rgba(255,255,255,.30)' : 'rgba(255,255,255,.16)';
+    ctx.lineWidth = Math.max(2, c.raio * 0.7);
+    ctx.stroke(path);
+    /* v4 — listras: uma passada tracejada com a segunda cor por cima
+       do corpo (1 stroke por cobra, só nas skins de listras). */
+    if (c.padrao === 'listras' && c.cor2) {
+        ctx.setLineDash([16, 16]);
+        ctx.strokeStyle = c.cor2;
+        ctx.lineWidth = c.raio * 2;
+        ctx.stroke(path);
+        ctx.setLineDash([]);
+    }
+    /* v3 — rastro de turbo mais bonito: pontos maiores e mais visíveis atrás do rabo. */
+    if (c.turbo) {
+        const n = Math.min(8, c.pontos.length - 1);
+        for (let i = 0; i < n; i++) {
+            const idx = c.pontos.length - 1 - i * 2;
+            if (idx < 0) break;
+            const [tx, ty] = slitherParaTela(c.pontos[idx].x, c.pontos[idx].y);
+            ctx.fillStyle = c.cor;
+            ctx.globalAlpha = 0.45 * (1 - i / n);
+            ctx.beginPath();
+            ctx.arc(tx, ty, Math.max(2.5, c.raio * (0.85 - i * 0.07)), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+    /* v2 — brilho na cabeça: halo radial suave (1 gradiente por cobra).
+       v4 — skins neon têm o halo mais forte. */
+    const halo = ctx.createRadialGradient(hx, hy, c.raio * 0.4, hx, hy, c.raio * 2.4);
+    halo.addColorStop(0, c.cor);
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = c.padrao === 'neon' ? 0.5 : 0.28;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(hx, hy, c.raio * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    /* cabeça + olhos */
+    ctx.fillStyle = c.cor;
+    ctx.beginPath();
+    ctx.arc(hx, hy, c.raio, 0, Math.PI * 2);
+    ctx.fill();
+    const ex = Math.cos(c.angulo), ey = Math.sin(c.angulo);
+    const pxn = -ey, pyn = ex;
+    for (const s of [-1, 1]) {
+        const ox = hx + ex * c.raio * 0.45 + pxn * s * c.raio * 0.45;
+        const oy = hy + ey * c.raio * 0.45 + pyn * s * c.raio * 0.45;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(ox, oy, Math.max(2, c.raio * 0.32), 0, Math.PI * 2); /* v3: olhos maiores e mais visíveis (era 0.26) */
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(ox + ex * c.raio * 0.14, oy + ey * c.raio * 0.14, Math.max(1.1, c.raio * 0.16), 0, Math.PI * 2); /* v3: pupila maior e mais à frente */
+        ctx.fill();
+        /* v3 — brilho no olho: pontinho branco para o olhar ter vida. */
+        ctx.fillStyle = 'rgba(255,255,255,.95)';
+        ctx.beginPath();
+        ctx.arc(ox + ex * c.raio * 0.18 - pxn * s * c.raio * 0.08, oy + ey * c.raio * 0.18 - pyn * s * c.raio * 0.08, Math.max(0.7, c.raio * 0.07), 0, Math.PI * 2);
+        ctx.fill();
+    }
+    /* nome da cobra */
+    ctx.font = '700 11px "Space Grotesk", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = c.ehJogador ? '#7cffb2' : 'rgba(255,255,255,.85)';
+    ctx.fillText(c.nome, hx, hy - c.raio - 8);
+    /* v2 — anel de proteção: a cobra protegida mostra um escudo ciano
+       pulsando ao redor da cabeça (só enquanto a proteção vale). */
+    if (performance.now() < c.protecaoAte) {
+        const pulso = 1 + Math.sin(performance.now() / 180) * 0.08;
+        ctx.strokeStyle = 'rgba(76,201,240,.9)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(hx, hy, (c.raio + 9) * pulso, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(76,201,240,.9)';
+        ctx.font = '700 10px "Space Grotesk", sans-serif';
+        ctx.fillText('🛡 PROTEGIDO', hx, hy + c.raio + 18);
+    }
+}
+function slitherDraw() {
+    if (!slitherView.w) slitherRedimensionar();
+    const view = slitherView;
+    /* v4 — o tema da Arena Snake manda na arena (fundo, grade, borda,
+       zonas e brilho das pelotas); o tema do modo clássico não entra aqui. */
+    const temaSl = slitherTemaAtual();
+    const agora = performance.now();
+    ctx.clearRect(0, 0, view.w, view.h);
+    ctx.fillStyle = temaSl.fundo;
+    ctx.fillRect(0, 0, view.w, view.h);
+    /* v2 — zonas da arena: manchas de cor suave com nome, para o mapa
+       ter identidade (só as visíveis na tela; 1 fill por zona).
+       v4 — as cores das zonas vêm do tema da Arena Snake. */
+    ctx.textAlign = 'center';
+    for (let zi = 0; zi < SLITHER_ZONAS.length; zi++) {
+        const z = SLITHER_ZONAS[zi];
+        const [zx, zy] = slitherParaTela(z.x, z.y);
+        if (zx < -z.r || zx > view.w + z.r || zy < -z.r || zy > view.h + z.r) continue;
+        ctx.fillStyle = temaSl.zonas[zi] || z.cor;
+        ctx.beginPath();
+        ctx.arc(zx, zy, z.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.20)';
+        ctx.font = '700 13px "Space Grotesk", sans-serif';
+        ctx.fillText(z.nome, zx, zy - z.r * 0.55);
+    }
+    /* grade de pontos do mundo (só a parte visível) */
+    const ESP = 130;
+    const x0 = Math.floor((slitherCam.x - view.w / 2) / ESP) * ESP;
+    const y0 = Math.floor((slitherCam.y - view.h / 2) / ESP) * ESP;
+    ctx.fillStyle = temaSl.grade;
+    for (let gx = x0; gx < slitherCam.x + view.w / 2 + ESP; gx += ESP) {
+        for (let gy = y0; gy < slitherCam.y + view.h / 2 + ESP; gy += ESP) {
+            const [sx, sy] = slitherParaTela(gx, gy);
+            ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+        }
+    }
+    /* borda da arena (círculo) — só desenha se estiver na tela.
+       v2: anel com glow — halo largo e suave por fora, anel branco
+       e linha do tema por dentro. v4: a cor da borda vem do tema
+       da Arena Snake. */
+    const [bcx, bcy] = slitherParaTela(0, 0);
+    const distBorda = Math.hypot(bcx - view.w / 2, bcy - view.h / 2);
+    if (distBorda < SLITHER_ARENA_R + Math.hypot(view.w, view.h) / 2) {
+        ctx.globalAlpha = 0.10;
+        ctx.strokeStyle = temaSl.borda;
+        ctx.lineWidth = 30;
+        ctx.beginPath();
+        ctx.arc(bcx, bcy, SLITHER_ARENA_R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,.22)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(bcx, bcy, SLITHER_ARENA_R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = temaSl.borda;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(bcx, bcy, SLITHER_ARENA_R, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    /* pelotas (só as visíveis) — v2: halo leve em todas e anel pulsante
+       na dourada, para as pelotas de valor saltarem aos olhos.
+       v4: o halo segue o brilho do tema; pelotas grandes e gigantes
+       ganham núcleo branco e anel pulsante (a gigante é rosa-choque,
+       a dourada continua amarela). */
+    for (const p of slitherPelotas) {
+        const [sx, sy] = slitherParaTela(p.x, p.y);
+        if (sx < -20 || sx > view.w + 20 || sy < -20 || sy > view.h + 20) continue;
+        const pulso = 1 + Math.sin(agora / 280 + p.semente) * 0.12;
+        ctx.globalAlpha = Math.min(0.6, (p.valor >= 3 ? 0.35 : 0.18) * temaSl.halo);
+        ctx.fillStyle = p.cor;
+        ctx.beginPath();
+        ctx.arc(sx, sy, p.r * 2.1 * pulso, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = p.cor;
+        ctx.beginPath();
+        ctx.arc(sx, sy, p.r * pulso, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.valor >= 5) {
+            ctx.fillStyle = 'rgba(255,255,255,.85)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, p.r * 0.45 * pulso, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (p.valor >= 10) {
+            ctx.strokeStyle = p.tamanho === 'dourada' ? 'rgba(255,209,102,.85)' : 'rgba(255,92,138,.85)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, p.r * 2.4 * pulso, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+    }
+    /* v2 — faíscas e textos flutuantes (efeitos de comer). */
+    for (const f of slitherFaiscas) {
+        const [fx, fy] = slitherParaTela(f.x, f.y);
+        if (fx < -10 || fx > view.w + 10 || fy < -10 || fy > view.h + 10) continue;
+        ctx.globalAlpha = Math.max(0, (f.ate - agora) / 400);
+        ctx.fillStyle = f.cor;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    /* v3 — flashes de comer pelota de valor: anel que se expande e some. */
+    for (const f of slitherFlashes) {
+        const [fx, fy] = slitherParaTela(f.x, f.y);
+        if (fx < -30 || fx > view.w + 30 || fy < -30 || fy > view.h + 30) continue;
+        const prog = 1 - (f.ate - agora) / 220;
+        ctx.globalAlpha = Math.max(0, 0.8 * (1 - prog));
+        ctx.strokeStyle = f.cor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 6 + prog * 22, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = '700 13px "Space Grotesk", sans-serif';
+    for (const f of slitherFlutuantes) {
+        const [fx, fy] = slitherParaTela(f.x, f.y - (850 - (f.ate - agora)) * 0.05);
+        if (fx < -20 || fx > view.w + 20 || fy < -20 || fy > view.h + 20) continue;
+        ctx.globalAlpha = Math.max(0, (f.ate - agora) / 850);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(f.txt, fx, fy);
+    }
+    ctx.globalAlpha = 1;
+    /* cobras */
+    for (const c of slitherCobras) {
+        if (c.viva) slitherDesenharCobra(c);
+    }
+}
+
+/* ---------- HUD + ranking ao vivo ---------- */
+function slitherRenderRanking() {
+    const el = $('slitherRanking');
+    if (!el) return;
+    const vivos = slitherCobras.filter(c => c.viva)
+        .sort((a, b) => b.comprimento - a.comprimento);
+    const lista = vivos.slice(0, 6);
+    /* v3 — o jogador sempre aparece no ranking, mesmo fora do top 6
+       (com 8 bots ele podia sumir da lista: antes eram 6 cobras no
+       total e ele sempre cabia). */
+    const jog = slitherJogador;
+    if (jog && jog.viva && !lista.includes(jog)) lista.push(jog);
+    el.innerHTML = '<span class="slither-rank-titulo">RANKING DA PARTIDA · AO VIVO</span>' +
+        lista.map((c) => {
+            const pos = vivos.indexOf(c) + 1;
+            const nomeSeguro = String(c.nome || 'Jogador').replace(/[<>&]/g, '');
+            return `<div class="slither-rank-linha${c.ehJogador ? ' eu' : ''}"><span class="slither-rank-nome">${pos}. ${nomeSeguro}</span><b>${Math.round(c.comprimento)}</b></div>`;
+        }).join('');
+}
+function slitherAtualizarHud(agora) {
+    const jog = slitherJogador;
+    if (!jog) return;
+    if (agora - slitherUltimaHud >= 250) {
+        slitherUltimaHud = agora;
+        $('score').textContent = jog.score;
+        $('time').textContent = Math.floor(gameTime) + 's';
+        $('lvl').textContent = 'Tam. ' + Math.round(jog.comprimento);
+        const label = document.querySelector('#wrap label');
+        const botsVivos = slitherCobras.filter(c => !c.ehJogador && c.viva).length;
+        /* etiqueta curta de propósito: no celular ela divide o topo com o
+           ranking da partida — o texto longo passava por baixo dele. */
+        if (label) label.textContent = `ARENA SNAKE · OFFLINE · ${botsVivos} BOTS`;
+    }
+    if (agora - slitherUltimoRank >= 500) {
+        slitherUltimoRank = agora;
+        slitherRenderRanking();
+    }
+    /* v2 — o toast de abate some sozinho depois de ~2,2 s. */
+    if (slitherToastAte && agora >= slitherToastAte) {
+        slitherToastAte = 0;
+        const toastEl = $('toastEvento');
+        if (toastEl) toastEl.classList.add('hide');
+    }
+}
+
+/* ---------- loop próprio ---------- */
+function slitherLoop(now) {
+    if (!run || !slitherAtivo) return;
+    requestAnimationFrame(slitherLoop);
+    nexusFpsFrames++;
+    if (!nexusFpsStartedAt) nexusFpsStartedAt = now;
+    if (now - nexusFpsStartedAt >= 500) {
+        const fpsEl = $('nexusFPSValor');
+        if (fpsEl) fpsEl.textContent = Math.round(nexusFpsFrames * 1000 / (now - nexusFpsStartedAt));
+        nexusFpsFrames = 0;
+        nexusFpsStartedAt = now;
+    }
+    if (paused) { slitherUltimoTick = now; return; }
+    const dt = Math.min(0.05, Math.max(0.001, (now - slitherUltimoTick) / 1000));
+    slitherUltimoTick = now;
+    gameTime = Math.max(0, (now - start - totalPaused) / 1000);
+    slitherAtualizar(dt, now);
+    slitherDraw();
+    slitherAtualizarHud(now);
+}
+
+/* ---------- controles de ponteiro (mouse/toque) ---------- */
+(function slitherLigarControles() {
+    cv.addEventListener('pointermove', e => {
+        if (!slitherAtivo) return;
+        const r = cv.getBoundingClientRect();
+        slitherPonteiro.x = e.clientX - r.left;
+        slitherPonteiro.y = e.clientY - r.top;
+        slitherPonteiro.ativo = true;
+        slitherTeclaAte = 0; /* o mouse volta a comandar */
+    });
+    cv.addEventListener('pointerdown', e => {
+        if (!slitherAtivo) return;
+        const r = cv.getBoundingClientRect();
+        slitherPonteiro.x = e.clientX - r.left;
+        slitherPonteiro.y = e.clientY - r.top;
+        slitherPonteiro.ativo = true;
+        slitherPonteiro.pressionado = true;
+        slitherTeclaAte = 0;
+    });
+    const soltarPonteiro = () => { slitherPonteiro.pressionado = false; };
+    cv.addEventListener('pointerup', soltarPonteiro);
+    cv.addEventListener('pointercancel', soltarPonteiro);
+    cv.addEventListener('pointerleave', soltarPonteiro);
+    /* se a janela perder o foco com o turbo segurado (Alt+Tab), nenhum
+       pointerup/keyup chega — limpa tudo para o turbo não ficar preso. */
+    window.addEventListener('blur', () => {
+        slitherPonteiro.pressionado = false;
+        slitherTurboBotao = false;
+        slitherTurboTecla = false;
+        const btn = $('slitherTurbo');
+        if (btn) btn.classList.remove('ligado');
+    });
+    const btn = $('slitherTurbo');
+    if (btn) {
+        btn.addEventListener('pointerdown', e => { e.preventDefault(); slitherTurboBotao = true; btn.classList.add('ligado'); });
+        const soltarBotao = () => { slitherTurboBotao = false; btn.classList.remove('ligado'); };
+        btn.addEventListener('pointerup', soltarBotao);
+        btn.addEventListener('pointercancel', soltarBotao);
+        btn.addEventListener('pointerleave', soltarBotao);
+    }
+})();
+
+/* =========================================================
+   NEXUS ARENA SNAKE — V4: ABA PRÓPRIA DA ARENA SNAKE
+   Resumo do modo, recorde e ranking locais (do ranking geral,
+   filtrado por modo 'Arena Snake'), botão de jogar, online (só o
+   botão — Fase 2), criar sala (só o código — Fase 2), skins e
+   temas. Nada aqui toca nos 9 modos clássicos, História,
+   conquistas, missões ou Supabase.
+   ========================================================= */
+
+/* --- dados locais da Arena Snake (ranking geral, filtrado) --- */
+function slitherDadosLocais() {
+    const partidas = (Array.isArray(rank) ? rank : []).filter(r => r && r.modo === 'Slither' && Number.isFinite(Number(r.score)));
+    partidas.sort((a, b) => (b.score !== a.score) ? b.score - a.score : (b.time || 0) - (a.time || 0));
+    return {
+        melhor: partidas.length ? Math.max(...partidas.map(r => Number(r.score))) : 0,
+        partidas: partidas.length,
+        top: partidas.slice(0, 5)
+    };
+}
+
+/* --- skins: grade + seleção --- */
+function slitherMiniSkin(skin) {
+    if (skin.padrao === 'listras' && skin.cor2) return `repeating-linear-gradient(90deg, ${skin.cor} 0 7px, ${skin.cor2} 7px 14px)`;
+    return `linear-gradient(90deg, ${skin.cor}, ${skin.tomEscuro})`;
+}
+function slitherRenderSkins() {
+    const grid = $('slitherSkinsGrid');
+    if (!grid) return;
+    const atual = slitherSkinAtual().id;
+    grid.innerHTML = SLITHER_SKINS.map(s => `<button type="button" class="slither-opcao${s.id === atual ? ' is-selecionada' : ''}" data-skin="${s.id}" aria-pressed="${s.id === atual}"><span class="slither-opcao-mini" style="background:${slitherMiniSkin(s)}"></span><b>${s.nome}</b><small>${s.desc}</small></button>`).join('');
+}
+function slitherRenderTemas() {
+    const grid = $('slitherTemasGrid');
+    if (!grid) return;
+    const atual = slitherTemaAtual().id;
+    grid.innerHTML = SLITHER_TEMAS.map(t => `<button type="button" class="slither-opcao${t.id === atual ? ' is-selecionada' : ''}" data-tema="${t.id}" aria-pressed="${t.id === atual}"><span class="slither-opcao-mini" style="background:linear-gradient(135deg, ${t.fundo} 55%, ${t.borda})"></span><b>${t.nome}</b><small>${t.desc}</small></button>`).join('');
+}
+
+/* --- sala (Fase 2): só gera o código e guarda no dispositivo --- */
+const SLITHER_SALA_LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; /* sem I e O, para não confundir */
+function slitherGerarCodigoSala() {
+    let codigo = '';
+    for (let i = 0; i < 6; i++) codigo += SLITHER_SALA_LETRAS[Math.floor(Math.random() * SLITHER_SALA_LETRAS.length)];
+    return codigo;
+}
+function slitherLerSala() {
+    try {
+        const bruto = localStorage.getItem('nexus_slither_sala');
+        if (!bruto) return null;
+        const sala = JSON.parse(bruto);
+        return sala && typeof sala.codigo === 'string' && /^[A-Z]{6}$/.test(sala.codigo) ? sala : null;
+    } catch (e) { return null; }
+}
+function slitherMostrarSala(sala) {
+    const area = $('slitherSalaArea');
+    if (!area) return;
+    area.classList.remove('hide');
+    const input = $('slitherSalaCodigo');
+    if (input) input.value = sala.codigo;
+    const link = $('slitherSalaLink');
+    if (link) link.textContent = `https://pesquisasreais08.github.io/cobra-att/?sala=${sala.codigo}`;
+    const aviso = $('slitherSalaAviso');
+    if (aviso) aviso.textContent = 'As salas entram no ar junto com o online (Fase 2). O código fica guardado neste dispositivo — ele ainda não conecta ninguém.';
+    const btn = $('slitherCriarSalaBtn');
+    if (btn) btn.textContent = 'GERAR NOVO CÓDIGO';
+}
+function slitherCriarSala() {
+    const sala = { codigo: slitherGerarCodigoSala(), criadoEm: new Date().toISOString() };
+    try { localStorage.setItem('nexus_slither_sala', JSON.stringify(sala)); } catch (e) { /* sem storage: o código vale só na tela */ }
+    slitherMostrarSala(sala);
+}
+async function slitherCopiarSala() {
+    const sala = slitherLerSala();
+    const aviso = $('slitherSalaAviso');
+    if (!sala) { if (aviso) aviso.textContent = 'Crie uma sala primeiro.'; return; }
+    try {
+        await navigator.clipboard.writeText(sala.codigo);
+        if (aviso) aviso.textContent = `Código ${sala.codigo} copiado! Envie para seus amigos — a sala entra no ar na Fase 2.`;
+    } catch (e) {
+        /* sem permissão de área de transferência (ou navegador sem
+           suporte): seleciona o código para copiar manualmente. */
+        const input = $('slitherSalaCodigo');
+        if (input) { input.focus(); input.select(); }
+        if (aviso) aviso.textContent = 'Não consegui copiar automaticamente — o código está selecionado, copie com Ctrl+C.';
+    }
+}
+
+/* --- render da página --- */
+function slitherRenderPagina() {
+    const dados = slitherDadosLocais();
+    if ($('slitherMelhor')) $('slitherMelhor').textContent = dados.melhor;
+    if ($('slitherPartidas')) $('slitherPartidas').textContent = dados.partidas;
+    const lista = $('slitherRankingLocal');
+    if (lista) {
+        lista.innerHTML = dados.top.length
+            ? dados.top.map((r, i) => `<li><b>${Number(r.score)} pts</b> — ${(String(r.name || 'Jogador')).replace(/[<>&]/g, '')} · ${Math.floor(Number(r.time) || 0)}s</li>`).join('')
+            : '<li>Jogue uma partida de Arena Snake para entrar no ranking.</li>';
+    }
+    slitherRenderSkins();
+    slitherRenderTemas();
+    const sala = slitherLerSala();
+    if (sala) slitherMostrarSala(sala);
+    const avisoOnline = $('slitherOnlineAviso');
+    if (avisoOnline) avisoOnline.classList.add('hide');
+}
+
+/* --- liga os botões da página (chamado uma vez na inicialização) --- */
+function slitherLigarPagina() {
+    ligarBotao('openSlitherPage', () => showScreen('slitherPage'));
+    ligarBotao('slitherJogar', () => {
+        mapMode = 'Slither';
+        localStorage.snakeMapMode = 'Slither';
+        if ($('settingModeLabel')) $('settingModeLabel').textContent = 'Arena Snake';
+        begin();
+    });
+    ligarBotao('slitherOnlineBtn', () => {
+        const aviso = $('slitherOnlineAviso');
+        if (!aviso) return;
+        aviso.textContent = '🌐 O modo online chega na Fase 2 — por enquanto, jogue offline contra os 8 bots. Nenhum servidor foi chamado e nada foi conectado.';
+        aviso.classList.remove('hide');
+    });
+    ligarBotao('slitherCriarSalaBtn', slitherCriarSala);
+    ligarBotao('slitherSalaCopiarBtn', slitherCopiarSala);
+    const gridSkins = $('slitherSkinsGrid');
+    if (gridSkins) gridSkins.addEventListener('click', e => {
+        const btn = e.target.closest('[data-skin]');
+        if (!btn) return;
+        slitherSalvarSkin(btn.getAttribute('data-skin'));
+        slitherRenderSkins();
+    });
+    const gridTemas = $('slitherTemasGrid');
+    if (gridTemas) gridTemas.addEventListener('click', e => {
+        const btn = e.target.closest('[data-tema]');
+        if (!btn) return;
+        slitherSalvarTema(btn.getAttribute('data-tema'));
+        slitherRenderTemas();
+    });
+}
+
+/* ---------- acesso de teste (debug) ----------
+   Só para os testes automatizados: ler o estado e forçar
+   situações (comer, matar bot, morrer) pelo caminho real
+   do jogo. Não aparece na interface. */
+window.__slither = {
+    get estado() {
+        return {
+            ativo: slitherAtivo,
+            rodando: run,
+            pausado: paused,
+            jogador: slitherJogador ? {
+                x: Math.round(slitherJogador.x), y: Math.round(slitherJogador.y),
+                angulo: +slitherJogador.angulo.toFixed(2),
+                comprimento: Math.round(slitherJogador.comprimento),
+                score: slitherJogador.score, pelotas: slitherJogador.pelotas,
+                abates: slitherJogador.abates, turbo: slitherJogador.turbo,
+                bonusSobrevivencia: slitherJogador.bonusSobrevivencia, /* v3 */
+                viva: slitherJogador.viva, raio: +slitherJogador.raio.toFixed(1),
+                cor: slitherJogador.cor, /* v4: cor da skin aplicada */
+                skinId: slitherJogador.skinId || null, /* v4 */
+                padrao: slitherJogador.padrao || null, /* v4 */
+                protegido: performance.now() < slitherJogador.protecaoAte /* v2 */
+            } : null,
+            bots: slitherCobras.filter(c => !c.ehJogador).map(c => ({
+                nome: c.nome, viva: c.viva,
+                x: Math.round(c.x), y: Math.round(c.y),
+                angulo: +c.angulo.toFixed(2), /* v3: para medir giro */
+                comprimento: Math.round(c.comprimento), score: c.score,
+                personalidade: c.personalidade || null, /* v2 */
+                cor: c.cor, skinId: c.skinId || null, padrao: c.padrao || null /* v4: skin do bot */
+            })),
+            botsEsperandoRespawn: slitherCobras.filter(c => !c.ehJogador && !c.viva).length, /* v3 */
+            pelotas: slitherPelotas.length,
+            /* v4: pelotas por tamanho (pequena +1, média +3, grande +5,
+               gigante +10, dourada do evento) e quantas estão visíveis
+               na tela agora (densidade por região da câmera). */
+            pelotasPorTamanho: {
+                pequena: slitherPelotas.filter(p => p.tamanho === 'pequena').length,
+                media: slitherPelotas.filter(p => p.tamanho === 'media').length,
+                grande: slitherPelotas.filter(p => p.tamanho === 'grande').length,
+                gigante: slitherPelotas.filter(p => p.tamanho === 'gigante').length,
+                dourada: slitherPelotas.filter(p => p.tamanho === 'dourada').length
+            },
+            pelotasVisiveis: slitherContarPelotasVisiveis(),
+            skin: slitherSkinAtual().id,
+            tema: slitherTemaAtual().id,
+            douradas: slitherPelotas.filter(p => p.valor >= 10).length,
+            respawns: slitherRespawns,
+            morte: slitherUltimaMorte,
+            camera: { x: Math.round(slitherCam.x), y: Math.round(slitherCam.y) },
+            arenaR: SLITHER_ARENA_R,
+            gameOverVisivel: !$('overlay').classList.contains('hide')
+        };
+    },
+    mirar(angulo) {
+        if (slitherJogador) {
+            slitherJogador.anguloAlvo = angulo;
+            slitherTeclaAte = performance.now() + 5000;
+        }
+    },
+    turbo(ligado) { slitherTurboDebug = !!ligado; },
+    mirarPonteiro(x, y) {
+        slitherPonteiro.x = x; slitherPonteiro.y = y;
+        slitherPonteiro.ativo = true; slitherTeclaAte = 0;
+    },
+    comerPelotaNaFrente() {
+        if (!slitherJogador) return false;
+        const j = slitherJogador;
+        slitherSpawnPelotaEm(
+            j.x + Math.cos(j.angulo) * (j.raio + 6),
+            j.y + Math.sin(j.angulo) * (j.raio + 6), 1);
+        return true;
+    },
+    matarBot(i) {
+        /* mata o i-ésimo bot VIVO (um bot morto esperando respawn não
+           conta: antes o índice pegava o primeiro da lista, vivo ou não,
+           e o teste falhava quando ele já tinha morrido sozinho). */
+        const vivos = slitherCobras.filter(c => !c.ehJogador && c.viva);
+        const b = vivos[i];
+        if (b) { slitherMatarCobra(b, { tipo: 'debug' }); return b.nome; }
+        return null;
+    },
+    matarJogador() {
+        /* morte forçada de teste: ignora a proteção inicial (o teste
+           quer o Game Over, não testar o escudo — a proteção é
+           testada à parte, com colisão real). */
+        if (slitherJogador && slitherJogador.viva) { slitherJogador.protecaoAte = 0; slitherMatarCobra(slitherJogador, { tipo: 'debug' }); }
+    },
+    semProtecao() {
+        /* desliga a proteção inicial do jogador (só para os testes de
+           colisão: sem isso, um choque montado nos primeiros 3 s da
+           partida não mataria — que é exatamente o que a proteção faz). */
+        if (slitherJogador) slitherJogador.protecaoAte = 0;
+    },
+    teleportarJogadorPara(x, y) {
+        if (!slitherJogador) return;
+        slitherJogador.x = x; slitherJogador.y = y;
+        slitherJogador.pontos = [{ x, y }];
+        slitherJogador.caminho = 0;
+        slitherCam.x = x; slitherCam.y = y;
+    },
+    /* afasta os bots de um ponto (só para os testes: isola o jogador
+       para testar a borda sem um bot atravessando no meio). */
+    afastarBotsDe(x, y, dist) {
+        for (const c of slitherCobras) {
+            if (c.ehJogador || !c.viva) continue;
+            if (Math.hypot(c.x - x, c.y - y) < dist) {
+                const a = Math.atan2(c.y - y, c.x - x) + Math.PI;
+                c.x = Math.cos(a) * 900; c.y = Math.sin(a) * 900;
+                c.pontos = [{ x: c.x, y: c.y }];
+                c.caminho = 0;
+            }
+        }
+    },
+    /* posiciona um bot (só para os testes de colisão): coloca o bot
+       num ponto, mirando um ângulo, com o rastro refeito atrás dele. */
+    posicionarBot(i, x, y, angulo) {
+        const b = slitherCobras.filter(c => !c.ehJogador)[i];
+        if (!b) return null;
+        /* revive se estiver morto esperando respawn: o helper existe para
+           montar uma colisão, e um cadáver não colide nem anda. */
+        b.viva = true;
+        b.respawnEm = 0;
+        b.x = x; b.y = y;
+        b.angulo = angulo; b.anguloAlvo = angulo;
+        b.decisaoEm = performance.now() + 10000; /* IA quieta por 10 s */
+        b.pontos = [];
+        b.caminho = 0;
+        for (let k = 1; k <= 24; k++) {
+            b.pontos.push({ x: x - Math.cos(angulo) * k * 4, y: y - Math.sin(angulo) * k * 4 });
+        }
+        b.caminho = 24 * 4;
+        return b.nome;
+    },
+    /* v3 — amostra dos bots para os testes medirem giro e interação
+       (posição + ângulo de cada bot, vivo ou esperando respawn). */
+    amostrarBots() {
+        return slitherCobras.filter(c => !c.ehJogador).map(c => ({
+            nome: c.nome, viva: c.viva, x: Math.round(c.x), y: Math.round(c.y),
+            angulo: +c.angulo.toFixed(2), comprimento: Math.round(c.comprimento),
+            personalidade: c.personalidade || null
+        }));
+    },
+    versao: 'slither-v4'
+};

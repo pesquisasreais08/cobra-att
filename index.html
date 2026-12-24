@@ -10,7 +10,7 @@
     <title>NEXUS — Snake</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=54">
+    <link rel="stylesheet" href="style.css?v=slither4">
 </head>
 <body>
     <section id="nexusIntro" aria-label="Entrada NEXUS">
@@ -97,6 +97,7 @@
 
                 <nav class="nexus-area-nav" aria-label="Áreas do NEXUS">
                     <button id="areaJogo" type="button" class="is-ativo" aria-current="page">🎮 JOGO <span>CENTRAL SNAKE · VOCÊ ESTÁ AQUI</span></button>
+                    <button id="openSlitherPage" type="button">🐍 ARENA SNAKE <span>ARENA · SKINS · TEMAS · ONLINE EM BREVE</span></button>
                     <button id="openAreaGeral" type="button">⚙ ÁREA GERAL <span>CONTA · NOTAS · COMUNIDADE</span></button>
                 </nav>
 
@@ -117,7 +118,7 @@
 
 
                 <nav class="nexus-quick-nav" aria-label="Áreas do sistema">
-                    <button id="openAchievements">🏆 CONQUISTAS <span class="nexus-quick-progress" id="homeAchievementsProgress">0 / 43</span> <span class="nexus-quick-arrow" aria-hidden="true">→</span></button>
+                    <button id="openAchievements">🏆 CONQUISTAS <span class="nexus-quick-progress" id="homeAchievementsProgress">0 / 44</span> <span class="nexus-quick-arrow" aria-hidden="true">→</span></button>
                 </nav>
 
 
@@ -236,6 +237,59 @@
             </div>
         </section>
 
+        <section id="slitherPage" class="screen hide nexus-page">
+            <button class="nexus-page-back" data-home>← CENTRAL SNAKE</button><span class="nexus-overline">MODO ARENA SNAKE · ARENA COM BOTS</span><h2>ARENA SNAKE</h2>
+            <p class="nexus-page-intro">Movimento contínuo estilo arena: siga o mouse ou o dedo, coma pelotas de vários tamanhos, use o turbo e desvie dos corpos. Arena gigante com zonas, 8 bots com personalidades e ranking ao vivo. Por enquanto é offline — o modo online e as salas chegam na Fase 2.</p>
+            <div class="slither-page-stats">
+                <article><small>MELHOR PONTUAÇÃO</small><b id="slitherMelhor">0</b></article>
+                <article><small>PARTIDAS NA ARENA SNAKE</small><b id="slitherPartidas">0</b></article>
+                <article><small>RIVAIS NA ARENA</small><b>8 BOTS</b></article>
+            </div>
+            <button id="slitherJogar" class="slither-page-jogar" type="button">▶ JOGAR ARENA SNAKE</button>
+            <div class="slither-page-grid">
+                <article class="slither-page-card">
+                    <span class="nexus-card-index">RANKING LOCAL</span>
+                    <h3>🏆 RANKING DA ARENA SNAKE</h3>
+                    <p>Suas melhores pontuações neste dispositivo.</p>
+                    <ol id="slitherRankingLocal" class="slither-page-ranking"></ol>
+                </article>
+                <article class="slither-page-card">
+                    <span class="nexus-card-index">MULTIJOGADOR · FASE 2</span>
+                    <h3>🌐 ONLINE <span class="slither-badge-em-breve">EM BREVE</span></h3>
+                    <p>Jogue contra pessoas de verdade, em tempo real, na mesma arena.</p>
+                    <button id="slitherOnlineBtn" class="slither-page-btn" type="button">VER O MODO ONLINE</button>
+                    <p id="slitherOnlineAviso" class="slither-page-aviso hide" role="status"></p>
+                </article>
+                <article class="slither-page-card">
+                    <span class="nexus-card-index">JOGUE COM AMIGOS · FASE 2</span>
+                    <h3>👥 CRIAR SALA</h3>
+                    <p>Crie um código e chame seus amigos para a mesma arena quando o online chegar.</p>
+                    <button id="slitherCriarSalaBtn" class="slither-page-btn" type="button">CRIAR SALA</button>
+                    <div id="slitherSalaArea" class="hide">
+                        <label class="slither-page-rotulo" for="slitherSalaCodigo">CÓDIGO DA SALA</label>
+                        <div class="slither-sala-linha">
+                            <input id="slitherSalaCodigo" readonly value="" aria-label="Código da sala">
+                            <button id="slitherSalaCopiarBtn" type="button">📋 COPIAR</button>
+                        </div>
+                        <p class="slither-sala-link">Link futuro: <span id="slitherSalaLink"></span></p>
+                        <p id="slitherSalaAviso" class="slither-page-aviso" role="status"></p>
+                    </div>
+                </article>
+                <article class="slither-page-card slither-page-card-largo">
+                    <span class="nexus-card-index">SUA COBRA</span>
+                    <h3>🎨 SKINS DA ARENA SNAKE</h3>
+                    <p>Escolha a aparência da sua cobra na arena. Salva neste dispositivo e vale só para a Arena Snake — as skins do modo clássico não mudam.</p>
+                    <div id="slitherSkinsGrid" class="slither-opcoes-grid"></div>
+                </article>
+                <article class="slither-page-card slither-page-card-largo">
+                    <span class="nexus-card-index">A ARENA</span>
+                    <h3>🌈 TEMAS DA ARENA SNAKE</h3>
+                    <p>Mude as cores da arena, das zonas e das pelotas. Salvo neste dispositivo e vale só para a Arena Snake.</p>
+                    <div id="slitherTemasGrid" class="slither-opcoes-grid"></div>
+                </article>
+            </div>
+        </section>
+
         <section id="contaPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-area-geral>← ÁREA GERAL</button><span class="nexus-overline">ÁREA GERAL · CONTA</span><h2>CONTA E <em>LOGIN</em></h2>
             <p class="nexus-page-intro">Vincule uma conta para sincronizar seu progresso (nível, XP do jogo, moedas, missões e conquistas) nos dados da conta.</p>
@@ -265,10 +319,20 @@
             <span class="nexus-overline">NEXUS NETWORK · ARQUIVO 03</span>
             <h2>NOTAS DE <em>ATUALIZAÇÃO</em></h2>
             <p class="notasSub">Tudo que mudou no jogo, do mais recente pro mais antigo</p>
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
+                <span class="notaTag">TESTE</span>
+                <b>🍎 Novo modo Presa (em teste)</b>
+                <p>Agora <b>você é a maçã</b>: fuja de <b>3 cobras caçadoras</b> que cortam seu caminho, pegue <b>pedacinhos de energia</b> para ganhar impulso e <b>sobreviva 60 segundos</b> para escapar. Quanto mais perto do perigo, mais pontos por segundo (PERIGO ×1 a ×4 no placar). A Presa tem <b>ranking próprio</b>, separado do Clássico e dos outros modos, e não conta para missões nem conquistas.</p>
+            </div>
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
+                <span class="notaTag">TESTE</span>
+                <b>🐍 NEXUS Arena Snake — Fase 1 (offline com bots) · v4: aba própria da Arena Snake, 400 pelotas de 4 tamanhos, skins e temas, botão online e criar sala (Fase 2)</b>
+                <p>Novo modo <b>Arena Snake</b> em teste: movimento contínuo seguindo o mouse (PC) ou o dedo (celular), pelotas de energia de vários tamanhos para comer e crescer (pequena +1, média +3, grande +5 e gigante rara +10, além da dourada do evento), turbo que acelera e solta massa, 8 cobras rivais controladas por IA, morte ao bater no corpo de outra cobra (a borda só empurra de volta) e ranking ao vivo da partida. A arena é bem maior (raio 2300), com zonas nomeadas (Clareira, Lagoa, Dunas, Neblina), bots com personalidades (agressivo, cauteloso e caçador) que perseguem, cercam, fogem e disputam a massa das mortes, e renascem 3 s depois de morrer. Pontos também por sobreviver (+1 a cada 5 s) e por sequência de abates (+25, +35, +50, +75). Você nasce com 3 s de proteção. A aba <b>ARENA SNAKE</b> na Central reúne o resumo do modo, o recorde, o ranking, as skins (10) e os temas da arena (4); o botão <b>ONLINE</b> e o <b>CRIAR SALA</b> são só a preparação para a Fase 2 — por enquanto é <b>offline</b>: os rivais são bots.</p>
+            </div>
             <div class="notaItem novo"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
                 <span class="notaTag">v43/v44</span>
                 <b>🐍 Nova CENTRAL SNAKE (portada para a v52)</b>
-                <p>A tela inicial foi reconstruída como <b>CENTRAL SNAKE</b>: título gigante com gradiente, trilha animada da cobrinha, botão gigante “INICIAR PARTIDA” com a “HISTÓRIA” ao lado, cartões de Notas, Missões e Configuração, e a “Ficha do Jogador” em destaque — nome com gradiente, estatísticas em chips e botões grandes de Perfil, Skins e Ranking. O título “FEITO POR DIEGO” voltou a ter o efeito RGB animado e o acesso rápido às configurações já abre expandido. Nada do jogo foi perdido no porte: as 43 conquistas, os modos, temas, skins, a História com 20 fases, o ranking, o login e as moedas continuam iguais — agora o NEXUS tem só duas áreas: Jogo e Área Geral.</p>
+                <p>A tela inicial foi reconstruída como <b>CENTRAL SNAKE</b>: título gigante com gradiente, trilha animada da cobrinha, botão gigante “INICIAR PARTIDA” com a “HISTÓRIA” ao lado, cartões de Notas, Missões e Configuração, e a “Ficha do Jogador” em destaque — nome com gradiente, estatísticas em chips e botões grandes de Perfil, Skins e Ranking. O título “FEITO POR DIEGO” voltou a ter o efeito RGB animado e o acesso rápido às configurações já abre expandido. Nada do jogo foi perdido no porte: as 44 conquistas, os modos, temas, skins, a História com 30 fases, o ranking, o login e as moedas continuam iguais — agora o NEXUS tem três áreas: Jogo, Arena Snake e Área Geral.</p>
             </div>
             <div class="notaItem novo"><span class="notaArea notaArea--plataforma">PLATAFORMA</span>
                 <span class="notaTag">v52</span>
@@ -317,7 +381,7 @@
             </div>
             <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v37</span>
-                <b>🗺️ Mapas e tamanhos variados nas 20 fases</b>
+                <b>🗺️ Mapas e tamanhos variados nas 30 fases</b>
                 <p>Cada fase da História agora tem seu próprio tamanho de mapa e seu próprio modo (Sem Parede, Obstáculos, Espelho, Caos, Infinito, Gigante...) — nada mais de mapa igual toda hora.</p>
             </div>
             <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
@@ -343,12 +407,12 @@
             <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v36</span>
                 <b>📖 Cada fase da História com seu próprio ritmo</b>
-                <p>Além do objetivo, agora cada uma das 20 fases do Modo História tem sua própria velocidade — algumas mais lentas pra explorar, outras bem mais tensas.</p>
+                <p>Além do objetivo, agora cada uma das 30 fases do Modo História tem sua própria velocidade — algumas mais lentas pra explorar, outras bem mais tensas.</p>
             </div>
             <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v35</span>
                 <b>📖 Modo História</b>
-                <p>Chegou o Modo História, com 20 fases e uma cutscene curta antes de cada uma. A cobrinha perdeu seu ninho numa tempestade cósmica e atravessa terras diferentes até achar o caminho de volta pra casa. Progresso salvo à parte do modo arcade.</p>
+                <p>Chegou o Modo História, com 30 fases e uma cutscene curta antes de cada uma. A cobrinha perdeu seu ninho numa tempestade cósmica e atravessa terras diferentes até achar o caminho de volta pra casa. Progresso salvo à parte do modo arcade.</p>
             </div>
             <div class="notaItem"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">v34</span>
@@ -418,8 +482,8 @@
         <!-- MODO HISTÓRIA: SELEÇÃO DE FASES -->
         <section id="historiaNiveis" class="screen hide">
             <h2>📖 MODO HISTÓRIA</h2>
-            <p id="historiaProgressoTexto" class="historiaProgresso">0 / 20 fases concluídas</p>
-            <div id="historiaNiveisLista" class="historiaNiveisGrid"></div>
+            <p id="historiaProgressoTexto" class="historiaProgresso">0 / 30 fases concluídas</p>
+            <div id="historiaNiveisLista"></div>
             <button id="historiaResetar" class="historiaResetar">↻ RESETAR HISTÓRIA</button>
             <button id="historiaVoltarHome">← MENU</button>
         </section>
@@ -427,9 +491,15 @@
         <!-- MODO HISTÓRIA: CUTSCENE -->
         <section id="historiaCutscene" class="screen hide">
             <div class="cutsceneCard">
-                <canvas id="historiaCutsceneCanvas" class="cutsceneCanvas" width="380" height="90"></canvas>
-                <h2 id="historiaCutsceneTitulo">Fase 1</h2>
-                <p id="historiaCutsceneTexto" class="cutsceneTexto"></p>
+                <div class="cutscenePreview">
+                    <canvas id="historiaCutsceneCanvas" class="cutsceneCanvas" width="420" height="150"></canvas>
+                    <span id="historiaCutsceneCapitulo" class="cutsceneChip cutsceneChipCapitulo">JORNADA I</span>
+                    <span id="historiaCutsceneTema" class="cutsceneChip cutsceneChipTema">Grama</span>
+                </div>
+                <h2 id="historiaCutsceneTitulo" class="cutsceneTitulo">Fase 1</h2>
+                <blockquote class="cutsceneHistoria">
+                    <p id="historiaCutsceneTexto" class="cutsceneTexto"></p>
+                </blockquote>
                 <p id="historiaCutsceneObjetivo" class="cutsceneObjetivo"></p>
                 <label class="cutsceneLabelDificuldade">Dificuldade</label>
                 <div id="historiaCutsceneDificuldade" class="listaOpcoes pillGridInline cutsceneDificuldade"></div>
@@ -440,10 +510,16 @@
 
         <!-- MODO HISTÓRIA: EPÍLOGO -->
         <section id="historiaEpilogo" class="screen hide">
-            <div class="cutsceneCard">
+            <div class="cutsceneCard epilogoCard">
                 <div class="cutsceneCobrinha" role="img" aria-label="Cobra NEXUS no ninho"><svg viewBox="0 0 240 100" aria-hidden="true"><defs><linearGradient id="snakeNexusGradient"><stop stop-color="#37cfff"/><stop offset=".55" stop-color="#78ffe0"/><stop offset="1" stop-color="#a67cff"/></linearGradient></defs><path class="epilogueSnakePath" d="M20 72 C42 72 43 32 69 32 S94 72 120 72 145 32 171 32 194 68 218 58"/><path class="epilogueSnakeSegments" d="M20 72 C42 72 43 32 69 32 S94 72 120 72 145 32 171 32 194 68 218 58"/><circle class="epilogueSnakeHead" cx="218" cy="58" r="11"/><circle class="epilogueSnakeEye" cx="221" cy="54" r="1.8"/><circle class="epilogueSnakeEye" cx="222" cy="61" r="1.8"/></svg></div>
-                <h2>Fim da Jornada</h2>
-                <p class="cutsceneTexto">A cobrinha finalmente cruza a última fronteira e encontra seu ninho, girando devagar entre as estrelas do Cosmos. A tempestade que a separou de casa já não importa mais — o caminho de volta valeu cada fase. Obrigado por jogar até aqui!</p>
+                <h2>🏠 O Ninho Reacendeu</h2>
+                <p id="historiaEpilogoTexto" class="cutsceneTexto">Trinta terras atravessadas e o ninho brilhando de novo entre as estrelas. A tempestade cósmica ficou para trás — obrigado por jogar até aqui!</p>
+                <div id="historiaEpilogoDragao" class="epilogoDragao hide">
+                    <div class="epilogoDragaoEmoji" aria-hidden="true">🐉</div>
+                    <b>SKIN LENDÁRIA DESBLOQUEADA: DRAGÃO</b>
+                    <p>Você zerou as 30 fases. A cobrinha virou um dragão de verdade — chifres, escamas, asinhas e rastro de fogo — e pode usá-lo em qualquer modo.</p>
+                    <button id="historiaEpilogoDragaoUsar">🐉 USAR A SKIN DRAGÃO</button>
+                </div>
                 <button id="historiaEpilogoVoltar">📖 VOLTAR ÀS FASES</button>
             </div>
         </section>
@@ -488,7 +564,16 @@
                     Normal
                 </span>
                 <span id="nexusFPS" aria-label="Quadros por segundo">FPS <b id="nexusFPSValor">--</b></span>
+                <span id="presaBadge" class="hide">🍎 PRESA</span>
             </div>
+            <!-- HISTÓRIA: painel lateral do objetivo (só desktop; no celular fica escondido) -->
+            <aside id="historiaPainel" class="hide" aria-label="Objetivo da fase">
+                <span class="historia-painel-overline">MODO HISTÓRIA</span>
+                <b id="historiaPainelFase">Fase 1</b>
+                <p id="historiaPainelObjetivo">🎯 Coma 8 maçãs</p>
+                <span id="historiaPainelProgresso">🍎 0/8</span>
+                <p id="historiaPainelDica"></p>
+            </aside>
             <div id="wrap">
                 <canvas id="canvas"></canvas>
                 <label>
@@ -497,7 +582,11 @@
                 <div id="toastEvento" class="hide"></div>
                 <div id="toastDica" class="hide" role="status" aria-live="polite"></div>
                 <div id="contagem" class="hide"></div>
+                <!-- NEXUS ARENA SNAKE (Fase 1 — offline com bots): ranking ao vivo da partida -->
+                <div id="slitherRanking" class="hide" aria-label="Ranking da partida Arena Snake"></div>
             </div>
+            <!-- NEXUS ARENA SNAKE (Fase 1): botão de turbo — segurar acelera e solta massa -->
+            <button id="slitherTurbo" class="hide" type="button" aria-label="Turbo">⚡ TURBO</button>
             <!-- D-PAD DE SETAS -->
             <div id="dpad">
                 <div class="dpadRow">
@@ -524,7 +613,7 @@
                     ☰ MENU
                 </button>
                 <button id="btnRevisaoOverlay" class="hide">
-                    📋 VER REVISÃO
+                    💬 DAR FEEDBACK
                 </button>
                 <div id="overlayAvaliacao"></div>
             </div>
@@ -563,6 +652,6 @@
     <div id="fpsGlobal" role="status" aria-label="Quadros por segundo">FPS: <b id="fpsGlobalValor">--</b></div>
     <div id="nexusAchievementToast" class="hide" role="status" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=53"></script>
+    <script src="script.js?v=slither4"></script>
 </body>
 </html>
