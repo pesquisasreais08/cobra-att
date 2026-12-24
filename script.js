@@ -360,10 +360,10 @@ const C = ['#00ff00', '#0096ff', '#ff00ff', '#ffff00', '#ff7800', '#ff0000', '#0
 /* =========================================================
    MODOS DE MAPA
 ========================================================= */
-const MAPMODES = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante', 'Slither', 'Presa'];
+const MAPMODES = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante', 'Mitose', 'Slither', 'Presa'];
 const MAPMODE_LABEL = {
     Classico: 'Clássico', SemParede: 'Sem Parede', Infinito: 'Infinito', Velocidade: 'Velocidade',
-    Tempo: 'Tempo', Obstaculos: 'Obstáculos', Caos: 'Caos', Espelho: 'Espelho', Gigante: 'Gigante 2x',
+    Tempo: 'Tempo', Obstaculos: 'Obstáculos', Caos: 'Caos', Espelho: 'Espelho', Gigante: 'Gigante 2x', Mitose: 'Mitose',
     Slither: 'Arena Snake', Presa: 'Presa'
 };
 const LIMITE_TEMPO_MODO = 60;
@@ -1186,7 +1186,7 @@ const ACHIEVEMENT_DEFS = [
     /* --- Expansão: Exploração --- */
     { id: 'skins-15', icon: '🧳', title: 'Grande coleção', group: 'EXPLORAÇÃO', text: 'Tenha 15 skins na sua coleção.', metric: 'skins', goal: 15, rewardXP: 80, rewardCoins: 80 },
     { id: 'themes-5', icon: '🎨', title: 'Camaleão', group: 'EXPLORAÇÃO', text: 'Utilize 5 temas diferentes.', metric: 'themes', goal: 5, rewardXP: 50, rewardCoins: 50 },
-    { id: 'modes-all', icon: '🗺️', title: 'Explorador', group: 'EXPLORAÇÃO', text: 'Jogue em todos os 9 modos de jogo.', metric: 'modes', goal: 9, rewardXP: 80, rewardCoins: 80 },
+    { id: 'modes-all', icon: '🗺️', title: 'Explorador', group: 'EXPLORAÇÃO', text: 'Jogue em 9 modos de jogo diferentes.', metric: 'modes', goal: 9, rewardXP: 80, rewardCoins: 80 },
     { id: 'diffs-all', icon: '🎭', title: 'Versátil', group: 'EXPLORAÇÃO', text: 'Jogue nas duas dificuldades: Normal e Insano.', metric: 'diffs', goal: 2, rewardXP: 50, rewardCoins: 50 },
     /* --- Expansão: Desafios --- */
     { id: 'insano-run', icon: '😤', title: 'Sem medo', group: 'DESAFIOS', text: 'Finalize uma partida oficial na dificuldade Insano.', metric: 'runsInsano', goal: 1, rewardXP: 40, rewardCoins: 40 },
@@ -1474,6 +1474,41 @@ let foods = [];
 let rgb = null;
 let rgbOn = false;
 let grow = 0;
+
+/* =========================================================
+   MITOSE — modo próprio (10º modo), com ranking próprio
+   ---------------------------------------------------------
+   DECISÃO DE EQUILÍBRIO (não corromper recordes): a Mitose é
+   uma variação separada, não um poder dentro dos outros modos.
+   O ranking já é por modo (salvarRanking/carregarRanking
+   filtram por `modo`, e o ranking local guarda `modo` em cada
+   linha), então uma partida de Mitose só entra no ranking da
+   Mitose — o ranking do Clássico e dos demais modos fica
+   intocado. As maçãs douradas só surgem com mapMode==='Mitose'
+   (e nunca na História). A divisão é vantagem (duas bocas) com
+   risco (dois corpos para proteger, e a morte de uma cobra
+   custa metade do tamanho); a fusão devolve a massa como
+   crescimento gradual, sem teleporte do corpo.
+   Regras: dourada rara (~18-26s a primeira, depois a cada
+   30-45s, expira em 12s); dividir exige cobra com 6+ segmentos;
+   fundir = comer outra dourada ou levar uma cabeça ao portal
+   de fusão (as duas andam em paralelo com o mesmo comando, por
+   isso o encontro é no portal, não cabeça com cabeça); se uma
+   cobra morre, só ela some e a outra continua sozinha.
+========================================================= */
+let s2 = null;              /* segunda cobra (null = cobra única) */
+let prevS2 = [];
+let grow2 = 0;
+let macaDourada = null;     /* {x, y} ou null */
+let proximaDouradaEm = 0;   /* gameTime (s) da próxima dourada */
+let douradaExpiraEm = 0;
+let portalFusao = null;     /* {x, y} ou null */
+let proximoPortalEm = 0;
+let portalExpiraEm = 0;
+let mitoseDivisoes = 0;
+let mitoseFusoes = 0;
+let mitoseMensagem = '';
+let mitoseMensagemAte = 0;
 let score = 0;
 let color = '';
 let run = false;
@@ -2954,6 +2989,102 @@ function desenharEfeitosNexus(area, cell, agora) {
             ctx.beginPath(); ctx.arc(cx, cy, cell * (0.45 + t * 3.1), 0, Math.PI * 2); ctx.stroke();
         }
     }
+    /* Textos "+N" flutuantes ao comer (sobem e somem em 850 ms). */
+    if (nexusEfeitosLigados()) {
+        for (let f = nexusFlutuantes.length - 1; f >= 0; f--) {
+            const fl = nexusFlutuantes[f];
+            const idade = agora - fl.tempo;
+            if (idade >= 850) { nexusFlutuantes.splice(f, 1); continue; }
+            const fx = area.x + (fl.x + 0.5) * cell;
+            const fy = area.y + (fl.y + 0.5) * cell - (idade / 850) * cell * 1.6;
+            ctx.globalAlpha = 1 - idade / 850;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `700 ${Math.max(11, cell * 0.9)}px "Space Grotesk", sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(fl.texto, fx, fy);
+        }
+        ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+}
+
+/* =========================================================
+   GRÁFICOS DAS MECÂNICAS (v56-teste) — efeitos leves, com
+   custo limitado por quadro: nenhuma sombra/blur nova por
+   quadro, nenhum gradiente recriado por segmento, tudo
+   desligável em Configuração e respeitando
+   prefers-reduced-motion (nexusMotionEnabled).
+========================================================= */
+let nexusEfeitosAtivos = localStorage.nexus_efeitos !== 'off';
+let nexusFlutuantes = []; /* {x, y, tempo, texto} em células do mapa */
+let nexusCombo = { n: 0, ultimo: 0 };
+let nexusOndaCorpoInicio = 0;
+let nexusNovoRecorde = false;
+function nexusEfeitosLigados() { return nexusMotionEnabled && nexusEfeitosAtivos; }
+/* Chamado ao comer uma maçã (normal ou RGB): onda no corpo,
+   texto "+N" flutuante e contagem de combo (maçãs com menos
+   de 4 s entre elas). */
+function nexusAoComer(pts) {
+    if (!s.length) return;
+    nexusOndaCorpoInicio = performance.now();
+    const agora = performance.now();
+    if (nexusCombo.ultimo && agora - nexusCombo.ultimo < 4000) nexusCombo.n++;
+    else nexusCombo.n = 1;
+    nexusCombo.ultimo = agora;
+    if (nexusEfeitosLigados()) {
+        nexusFlutuantes.push({ x: s[0].x, y: s[0].y, tempo: agora, texto: '+' + pts });
+        if (nexusFlutuantes.length > 6) nexusFlutuantes.shift();
+    }
+}
+/* Centros interpolados dos segmentos (mesma matemática do
+   loop de desenho): usados pela espinha dorsal contínua e
+   pelos indicadores diegéticos na cabeça. */
+function nexusCentrosCorpo(area, cell, tLerp) {
+    return s.map((p, i) => {
+        const src = (i === 0) ? prevS[0] : prevS[i - 1];
+        let gx = p.x, gy = p.y;
+        if (src) {
+            let dx = p.x - src.x, dy = p.y - src.y;
+            if (dx > mapSize / 2) dx -= mapSize; else if (dx < -mapSize / 2) dx += mapSize;
+            if (dy > mapSize / 2) dy -= mapSize; else if (dy < -mapSize / 2) dy += mapSize;
+            gx = src.x + dx * tLerp; gy = src.y + dy * tLerp;
+        }
+        const cd = cell * escalaAtual();
+        return { x: area.x + gx * cell + cd / 2, y: area.y + gy * cell + cd / 2 };
+    });
+}
+/* Cabeça redonda com olhos que olham para a maçã mais próxima
+   (pupilas deslocadas na direção dela) e brilho discreto. */
+function desenharCabecaNexus(px, py, cell, cabeca) {
+    const cx = px + cell / 2, cy = py + cell / 2, r = cell * 0.52;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.beginPath(); ctx.arc(cx - r * 0.25, cy - r * 0.3, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    const vetores = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
+    const f = vetores[dir] || [1, 0];
+    const lado = [-f[1], f[0]];
+    let alvo = null, melhor = Infinity;
+    const cab = cabeca || s[0];
+    const alvos = (rgbOn && rgb) ? foods.concat([rgb]) : foods;
+    for (const a of alvos) {
+        const d2 = (a.x - cab.x) * (a.x - cab.x) + (a.y - cab.y) * (a.y - cab.y);
+        if (d2 < melhor) { melhor = d2; alvo = a; }
+    }
+    let pupila = [f[0], f[1]];
+    if (alvo) {
+        const dx = alvo.x - cab.x, dy = alvo.y - cab.y, m = Math.hypot(dx, dy) || 1;
+        pupila = [dx / m, dy / m];
+    }
+    for (const sinal of [-1, 1]) {
+        const ex = cx + f[0] * r * 0.34 + lado[0] * sinal * r * 0.42;
+        const ey = cy + f[1] * r * 0.34 + lado[1] * sinal * r * 0.42;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(ex, ey, r * 0.26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(ex + pupila[0] * r * 0.1, ey + pupila[1] * r * 0.1, r * 0.13, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
 }
 
@@ -3021,9 +3152,12 @@ function celulasOcupadasPorSegmento(p) {
 }
 function occupied(p) {
     return s.some(q => celulasOcupadasPorSegmento(q).some(c => c.x === p.x && c.y === p.y)) ||
+        (s2 && s2.some(q => celulasOcupadasPorSegmento(q).some(c => c.x === p.x && c.y === p.y))) ||
         isObstacle(p) ||
         foods.some(f => f.x === p.x && f.y === p.y) ||
-        (rgbOn && rgb && rgb.x === p.x && rgb.y === p.y);
+        (rgbOn && rgb && rgb.x === p.x && rgb.y === p.y) ||
+        (macaDourada && macaDourada.x === p.x && macaDourada.y === p.y) ||
+        (portalFusao && portalFusao.x === p.x && portalFusao.y === p.y);
 }
 
 function ajustarObstaculos() {
@@ -3137,6 +3271,14 @@ function reset() {
     mensagemEvento = '';
     mensagemEventoAte = 0;
     proximoEventoCaos = 15 + Math.random() * 10;
+    /* Mitose: estado zerado a cada partida; a primeira dourada só vem
+       depois de ~18-26s para a cobra crescer antes de poder dividir. */
+    s2 = null; prevS2 = []; grow2 = 0;
+    macaDourada = null; portalFusao = null;
+    proximaDouradaEm = 18 + Math.random() * 8;
+    douradaExpiraEm = 0; proximoPortalEm = 0; portalExpiraEm = 0;
+    mitoseDivisoes = 0; mitoseFusoes = 0;
+    mitoseMensagem = ''; mitoseMensagemAte = 0;
     start = performance.now();
     lastMove = start;
     obstacles = new Set();
@@ -3226,7 +3368,218 @@ function shrinkMap() {
     if (rgbOn && rgb && (rgb.x >= mapSize || rgb.y >= mapSize || isObstacle(rgb))) spawnRgb();
 }
 
+/* =========================================================
+   MITOSE — lógica do modo
+========================================================= */
+function mitoseAtiva() { return mapMode === 'Mitose' && !historiaAtiva; }
+function clarearCor(hex, fator) {
+    const a = hexParaRgb(hex);
+    const m = v => Math.min(255, Math.round(v + (255 - v) * fator));
+    return `rgb(${m(a[0])}, ${m(a[1])}, ${m(a[2])})`;
+}
+function mitoseAvisar(texto, segundos) { mitoseMensagem = texto; mitoseMensagemAte = gameTime + (segundos || 3); }
+/* Leitura de estado para testes automatizados (somente leitura). */
+window.__nexusMitose = () => ({
+    modo: mapMode, ativa: mitoseAtiva(), dividida: !!s2,
+    tamA: s.length, tamB: s2 ? s2.length : 0,
+    cabecaA: s[0] ? { ...s[0] } : null, cabecaB: (s2 && s2[0]) ? { ...s2[0] } : null,
+    dourada: macaDourada ? { ...macaDourada } : null,
+    portal: portalFusao ? { ...portalFusao } : null,
+    score, divisoes: mitoseDivisoes, fusoes: mitoseFusoes, run
+});
+function agendarDourada() { proximaDouradaEm = gameTime + 30 + Math.random() * 15; }
+function atualizarMitose() {
+    if (!mitoseAtiva() || !run) return;
+    if (!macaDourada && gameTime >= proximaDouradaEm) {
+        const p = spawnUmaMaca();
+        if (p) { macaDourada = p; douradaExpiraEm = gameTime + 12; mitoseAvisar('🌟 Maçã dourada no mapa — coma para dividir!', 3); }
+        else proximaDouradaEm = gameTime + 5;
+    } else if (macaDourada && gameTime > douradaExpiraEm) {
+        macaDourada = null; agendarDourada();
+        mitoseAvisar('A maçã dourada sumiu... outra vem aí.', 2.5);
+    }
+    if (s2) {
+        if (!portalFusao && gameTime >= proximoPortalEm) {
+            const p = spawnUmaMaca();
+            if (p) { portalFusao = p; portalExpiraEm = gameTime + 15; mitoseAvisar('🌀 Portal de fusão aberto!', 3); }
+            else proximoPortalEm = gameTime + 5;
+        } else if (portalFusao && gameTime > portalExpiraEm) {
+            portalFusao = null; proximoPortalEm = gameTime + 10;
+        }
+    }
+}
+function dividirCobra() {
+    if (s.length < 6) { mitoseAvisar('Cobra curta demais para se dividir.', 2.5); return false; }
+    const meio = Math.ceil(s.length / 2);
+    const qtdB = s.length - meio;
+    /* A 2ª cobra nasce com a cabeça na antiga cauda e o corpo ATRÁS dela
+       (sentido contrário ao movimento): se o corpo ficasse na frente, a
+       cabeça morreria no próprio corpo no primeiro passo. O corpo é
+       desenhado andando para trás a partir da cabeça, preferindo o
+       sentido contrário ao movimento e desviando se a célula estiver
+       ocupada ou fora do mapa. */
+    const cabecaB = { ...s[s.length - 1] };
+    const oposta = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' }[dir];
+    const perp = (dir === 'UP' || dir === 'DOWN') ? ['LEFT', 'RIGHT'] : ['UP', 'DOWN'];
+    const ordem = [oposta, perp[0], perp[1], dir];
+    const passo = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
+    const ocupada = (x, y) => s.some(p => p.x === x && p.y === y) || s2.some(p => p.x === x && p.y === y);
+    s2 = [cabecaB];
+    let px = cabecaB.x, py = cabecaB.y;
+    for (let i = 1; i < qtdB; i++) {
+        let achou = false;
+        for (const d of ordem) {
+            const nx = px + passo[d][0], ny = py + passo[d][1];
+            if (nx < 0 || nx >= mapSize || ny < 0 || ny >= mapSize) continue;
+            if (ocupada(nx, ny)) continue;
+            s2.push({ x: nx, y: ny });
+            px = nx; py = ny; achou = true; break;
+        }
+        if (!achou) break; /* sem espaço: B nasce mais curta e A cresce o resto */
+    }
+    prevS2 = s2.map(seg => ({ ...seg }));
+    s = s.slice(0, meio);
+    prevS = s.map(seg => ({ ...seg }));
+    grow = qtdB - s2.length; /* massa conservada: o que não coube em B vira crescimento de A */
+    grow2 = 0;
+    mitoseDivisoes++;
+    proximoPortalEm = gameTime + 6;
+    mitoseAvisar('✂️ Mitose! Duas cobras, um comando só!', 3.5);
+    return true;
+}
+function fundirCobras(qual) {
+    /* A cobra que tocou a dourada/portal fica; a outra é absorvida como
+       crescimento gradual (a cauda cresce aos poucos, sem teleporte). */
+    const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
+    score += 15 * ptsBase;
+    coinsThisRun += 4;
+    if (qual === 'B') {
+        grow = grow2 + s.length;    /* B fica: cresce com o tamanho da A */
+        s = s2; prevS = prevS2;
+    } else {
+        grow += s2.length;          /* A fica: cresce com o tamanho da B */
+    }
+    s2 = null; prevS2 = []; grow2 = 0;
+    portalFusao = null;
+    mitoseFusoes++;
+    criarExplosaoNexus(); ativarPulsoComidaNexus(); criarOndasNexus();
+    mitoseAvisar('🌀 Fusão! As cobras viraram uma só, maior!', 3.5);
+}
+function comerMacaDourada(qual) {
+    const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
+    score += 10 * ptsBase;
+    coinsThisRun += 4;
+    macaDourada = null;
+    agendarDourada();
+    criarExplosaoNexus(); ativarPulsoComidaNexus(); criarOndasNexus();
+    if (s2) fundirCobras(qual);
+    else dividirCobra();
+}
+
+/* Passo da partida com a cobra dividida: as duas cobras recebem o MESMO
+   comando (dir/next) e andam juntas, em paralelo — sem botão novo. Cada
+   cabeça come, morre e pontua por conta própria; só a morte das duas
+   encerra a partida. Como andam em paralelo com deslocamento constante,
+   as cabeças nunca se encontram — por isso a fusão acontece no portal
+   (ou com outra maçã dourada), e não cabeça com cabeça. */
+function moverMitose() {
+    prevS = s.map(seg => ({ ...seg }));
+    prevS2 = s2.map(seg => ({ ...seg }));
+    dir = next;
+    const novaCabeca = seg => {
+        const h = { ...seg[0] };
+        if (dir === 'UP') h.y--;
+        if (dir === 'DOWN') h.y++;
+        if (dir === 'LEFT') h.x--;
+        if (dir === 'RIGHT') h.x++;
+        return h;
+    };
+    const foraDoMapa = h => celulasOcupadasPorSegmento(h).some(c => c.x < 0 || c.x >= mapSize || c.y < 0 || c.y >= mapSize);
+    const bateuNoCorpo = (h, corpo, outra) => {
+        const celulasHead = celulasOcupadasPorSegmento(h);
+        const emCorpo = corpo.some((p, i) => {
+            if (i === 0) return false;
+            return celulasOcupadasPorSegmento(p).some(bc => celulasHead.some(hc => hc.x === bc.x && hc.y === bc.y));
+        });
+        const emOutra = outra.some(p => celulasOcupadasPorSegmento(p).some(bc => celulasHead.some(hc => hc.x === bc.x && hc.y === bc.y)));
+        return emCorpo || emOutra;
+    };
+    const comerNaCelula = (h, qual) => {
+        const celulasHead = celulasOcupadasPorSegmento(h);
+        const naCelula = c => celulasHead.some(hc => hc.x === c.x && hc.y === c.y);
+        const idxComida = foods.findIndex(f => naCelula(f));
+        if (idxComida !== -1) {
+            if (!devAtivo() && !historiaAtiva) { registrarMetricaMissao('apples', (missionState.apples || 0) + 1); }
+            const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
+            score += devVal('valorMaca') ?? ptsBase;
+            if (qual === 'A') grow += devVal('crescimento') ?? ptsBase;
+            else grow2 += devVal('crescimento') ?? ptsBase;
+            coinsThisRun += devVal('moedasMaca') ?? 2;
+            color = C[Math.floor(Math.random() * C.length)];
+            foods.splice(idxComida, 1);
+            preencherMacas();
+            criarExplosaoNexus();
+            ativarPulsoComidaNexus();
+            criarOndasNexus();
+            if (!rgbOn && score >= nextRgbScore) { rgbOn = true; spawnRgb(); nextRgbScore += 10; }
+            if (historiaAtiva) historiaMacasComidas++;
+        }
+        if (rgbOn && rgb && naCelula(rgb)) {
+            const ptsBaseRgb = D[diff][1] * MULTIPLICADOR_MACA;
+            const multRgb = devVal('multRgb') ?? 5;
+            score += Math.round(multRgb * (devVal('valorMaca') ?? ptsBaseRgb));
+            const ganho = Math.min(500, Math.round(multRgb * (devVal('crescimento') ?? ptsBaseRgb)));
+            if (qual === 'A') grow += ganho; else grow2 += ganho;
+            coinsThisRun += devVal('moedasRgb') ?? 4;
+            color = C[Math.floor(Math.random() * C.length)];
+            criarExplosaoNexus();
+            ativarPulsoComidaNexus();
+            rgbOn = false;
+            rgb = null;
+            if (foods.length) {
+                const idxRealoca = Math.floor(Math.random() * foods.length);
+                const novaPos = spawnUmaMaca();
+                if (novaPos) foods[idxRealoca] = novaPos;
+            }
+            criarOndasNexus();
+        }
+        if (macaDourada && naCelula(macaDourada)) { comerMacaDourada(qual); return 'fundiu'; }
+        if (portalFusao && naCelula(portalFusao)) { fundirCobras(qual); return 'fundiu'; }
+        return null;
+    };
+
+    const hA = novaCabeca(s), hB = novaCabeca(s2);
+    const morreA = foraDoMapa(hA) || celulasOcupadasPorSegmento(hA).some(isObstacle) || bateuNoCorpo(hA, s, s2.slice(1));
+    /* Se A morreu, o corpo dela some — B não deve morrer batendo num cadáver. */
+    const morreB = foraDoMapa(hB) || celulasOcupadasPorSegmento(hB).some(isObstacle) || bateuNoCorpo(hB, s2, morreA ? [] : s.slice(1));
+    if (morreA && morreB) { end(); return; }
+
+    if (!morreA) {
+        s.unshift(hA);
+        if (comerNaCelula(hA, 'A') === 'fundiu') return;
+        if (grow > 0) grow--; else s.pop();
+    }
+    if (!s2) return; /* fusão pela cobra A (ou estado inválido): fim do passo */
+    if (!morreB) {
+        s2.unshift(hB);
+        if (comerNaCelula(hB, 'B') === 'fundiu') return;
+        if (grow2 > 0) grow2--; else s2.pop();
+    }
+    /* Morte de uma só: a sobrevivente vira a cobra única e a partida continua. */
+    if (morreA) {
+        s = s2; prevS = prevS2; grow = grow2;
+        s2 = null; prevS2 = []; grow2 = 0;
+        portalFusao = null;
+        mitoseAvisar('💥 Uma cobra bateu — a outra continua!', 3.5);
+    } else if (morreB) {
+        s2 = null; prevS2 = []; grow2 = 0;
+        portalFusao = null;
+        mitoseAvisar('💥 Uma cobra bateu — a outra continua!', 3.5);
+    }
+}
+
 function move() {
+    if (s2) { moverMitose(); return; }
     prevS = s.map(seg => ({ ...seg }));
     dir = next;
     const escala = escalaAtual();
@@ -3273,6 +3626,7 @@ function move() {
         criarExplosaoNexus();
         ativarPulsoComidaNexus();
         criarOndasNexus();
+        nexusAoComer(devVal('valorMaca') ?? ptsBase);
         if (!rgbOn && score >= nextRgbScore) { rgbOn = true; spawnRgb(); nextRgbScore += 10; }
         if (historiaAtiva) historiaMacasComidas++;
     }
@@ -3294,6 +3648,13 @@ function move() {
             if (novaPos) foods[idxRealoca] = novaPos;
         }
         criarOndasNexus();
+        nexusAoComer(Math.round(multRgb * (devVal('valorMaca') ?? ptsBaseRgb)));
+    }
+
+    /* Mitose: a cobra inteira também come a dourada — e é aqui que ela se divide. */
+    if (macaDourada && celulasHead.some(c => c.x === macaDourada.x && c.y === macaDourada.y)) {
+        comerMacaDourada('A');
+        if (s2) return; /* dividiu: passo encerrado com as duas cobras no lugar */
     }
 
     if (grow > 0) grow--; else s.pop();
@@ -3617,9 +3978,22 @@ function draw() {
         }
     }
 
-    ctx.strokeStyle = col(t[3]);
+    /* Borda reativa: dourada em combo (3+ maçãs seguidas); pulso
+       vermelho nos 3 s antes do mapa encolher. */
+    ctx.strokeStyle = nexusCombo.n >= 3 ? '#ffd34d' : col(t[3]);
     ctx.lineWidth = Math.max(2, cell * 0.08);
     ctx.strokeRect(area.x + 1, area.y + 1, area.size - 2, area.size - 2);
+    if (run && modoEncolheMapa() && mapSize > MAPA_MINIMO && gameTime > 1) {
+        const ateEncolher = 60 - (gameTime % 60);
+        if (ateEncolher <= 3) {
+            ctx.save();
+            ctx.globalAlpha = 0.4 + 0.3 * Math.sin(agoraDesenho / 120);
+            ctx.strokeStyle = '#ff6b5e';
+            ctx.lineWidth = Math.max(2, cell * 0.18);
+            ctx.strokeRect(area.x + 1, area.y + 1, area.size - 2, area.size - 2);
+            ctx.restore();
+        }
+    }
 
     if (area.size > 0 && cell > 0) {
         ctx.save();
@@ -3654,44 +4028,173 @@ function draw() {
     }
     foods.forEach(f => { desenharMaca(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, agoraDesenho, false, undefined, f === macaProxima); });
 
+    /* Mitose: maçã dourada (tom 45 = dourado, anel pulsante próprio) e portal de fusão. */
+    if (macaDourada) {
+        desenharMaca(ctx, area.x + macaDourada.x * cell, area.y + macaDourada.y * cell, cell, agoraDesenho, false, 45);
+        const pulsoD = 0.5 + Math.sin(agoraDesenho / 240) * 0.5;
+        ctx.strokeStyle = `rgba(255, 215, 0, ${0.55 + pulsoD * 0.45})`;
+        ctx.lineWidth = Math.max(2, cell * 0.12);
+        ctx.beginPath();
+        ctx.arc(area.x + (macaDourada.x + 0.5) * cell, area.y + (macaDourada.y + 0.5) * cell, cell * (0.62 + pulsoD * 0.12), 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    if (portalFusao) {
+        const cxp = area.x + (portalFusao.x + 0.5) * cell, cyp = area.y + (portalFusao.y + 0.5) * cell;
+        const pulsoP = 0.5 + Math.sin(agoraDesenho / 300) * 0.5;
+        ctx.strokeStyle = `rgba(126, 249, 255, ${0.6 + pulsoP * 0.4})`;
+        ctx.lineWidth = Math.max(2, cell * 0.1);
+        ctx.beginPath(); ctx.arc(cxp, cyp, cell * (0.55 + pulsoP * 0.1), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 215, 0, 0.9)';
+        ctx.beginPath(); ctx.arc(cxp, cyp, cell * 0.3, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.9)';
+        ctx.beginPath(); ctx.arc(cxp, cyp, cell * 0.12, 0, Math.PI * 2); ctx.fill();
+    }
+
     if (rgbOn && rgb) {
         desenharMaca(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, agoraDesenho, false, (agoraDesenho / 6) % 360);
     }
 
-    const LIMITE_DETALHE = 20;
-    s.forEach((p, i) => {
-        const src = (i === 0) ? prevS[0] : prevS[i - 1];
-        let gx = p.x, gy = p.y;
-        if (src) {
-            let dx = p.x - src.x, dy = p.y - src.y;
-            if (dx > mapSize / 2) dx -= mapSize; else if (dx < -mapSize / 2) dx += mapSize;
-            if (dy > mapSize / 2) dy -= mapSize; else if (dy < -mapSize / 2) dy += mapSize;
-            gx = src.x + dx * tLerp;
-            gy = src.y + dy * tLerp;
-        }
-        const px = area.x + gx * cell;
-        const py = area.y + gy * cell;
-        const celulaDesenho = cell * escalaAtual();
+    /* Corpo contínuo: espinha dorsal lisa sob os segmentos — uma
+       única linha grossa com junções arredondadas preenche os
+       vãos nas curvas, sem redesenhar segmento por segmento. */
+    if (s.length > 1) {
+        const centrosEspinha = nexusCentrosCorpo(area, cell, tLerp);
         ctx.save();
-        desenharSegmento(px, py, celulaDesenho, i, s.length, ctx, i > LIMITE_DETALHE);
-        if (i < 4) {
-            desenharAuraNexus(px, py, celulaDesenho, i, agoraDesenho);
-            desenharCampoEletricoNexus(px, py, celulaDesenho, i, agoraDesenho);
-        }
-        if (i === 0) desenharPulsoComidaNexus(px, py, celulaDesenho, agoraDesenho);
+        ctx.strokeStyle = corEscura(color);
+        ctx.lineWidth = Math.max(1, cell * escalaAtual() * 0.8);
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.beginPath();
+        centrosEspinha.forEach((c, idx) => { if (idx === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
+        ctx.stroke();
         ctx.restore();
-        if (i === 0) {
-            if (skin === 'DragaoLendario') {
-                desenharCabecaDragao(px, py, celulaDesenho);
-            } else {
-                ctx.fillStyle = '#111';
-                const olho = Math.max(2, celulaDesenho * 0.13);
-                ctx.fillRect(px + celulaDesenho * 0.25, py + celulaDesenho * 0.25, olho, olho);
-                ctx.fillRect(px + celulaDesenho * 0.65, py + celulaDesenho * 0.25, olho, olho);
+    }
+
+    const LIMITE_DETALHE = 20;
+    /* A 2ª cobra usa a mesma skin, com a cor clareada — legível sem confundir.
+       A cabeça de dragão (skin Dragão Lendário) vale só para a cobra principal;
+       nas demais, a cabeça redonda com olhos direcionais dos gráficos. */
+    const desenharUmaCobra = (seg, prev, maisClara) => {
+        const corOriginal = color;
+        if (maisClara) color = clarearCor(color, 0.55);
+        seg.forEach((p, i) => {
+            const src = (i === 0) ? prev[0] : prev[i - 1];
+            let gx = p.x, gy = p.y;
+            if (src) {
+                let dx = p.x - src.x, dy = p.y - src.y;
+                if (dx > mapSize / 2) dx -= mapSize; else if (dx < -mapSize / 2) dx += mapSize;
+                if (dy > mapSize / 2) dy -= mapSize; else if (dy < -mapSize / 2) dy += mapSize;
+                gx = src.x + dx * tLerp;
+                gy = src.y + dy * tLerp;
+            }
+            const px = area.x + gx * cell;
+            const py = area.y + gy * cell;
+            const celulaDesenho = cell * escalaAtual();
+            ctx.save();
+            desenharSegmento(px, py, celulaDesenho, i, seg.length, ctx, i > LIMITE_DETALHE);
+            /* Onda no corpo ao comer: um pulso claro viaja da cabeça
+               à cauda em ~650 ms; em combo (3+) o pulso é dourado. */
+            if (nexusEfeitosLigados() && nexusOndaCorpoInicio) {
+                const idadeOnda = agoraDesenho - nexusOndaCorpoInicio;
+                if (idadeOnda < 650) {
+                    const idxOnda = (idadeOnda / 650) * seg.length;
+                    const dOnda = Math.abs(i - idxOnda);
+                    if (dOnda < 3.5) {
+                        ctx.globalAlpha = (1 - dOnda / 3.5) * 0.45;
+                        ctx.fillStyle = nexusCombo.n >= 3 ? '#ffd34d' : '#aef4ff';
+                        ctx.beginPath(); ctx.arc(px + celulaDesenho / 2, py + celulaDesenho / 2, celulaDesenho * 0.45, 0, Math.PI * 2); ctx.fill();
+                        ctx.globalAlpha = 1;
+                    }
+                } else nexusOndaCorpoInicio = 0;
+            }
+            /* Brilho dourado sutil nos 3 primeiros segmentos em combo. */
+            if (nexusEfeitosLigados() && nexusCombo.n >= 3 && i < 3) {
+                ctx.globalAlpha = 0.15 + 0.08 * Math.sin(agoraDesenho / 200 + i);
+                ctx.fillStyle = '#ffd34d';
+                ctx.beginPath(); ctx.arc(px + celulaDesenho / 2, py + celulaDesenho / 2, celulaDesenho * 0.45, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+            if (i < 4) {
+                desenharAuraNexus(px, py, celulaDesenho, i, agoraDesenho);
+                desenharCampoEletricoNexus(px, py, celulaDesenho, i, agoraDesenho);
+            }
+            if (i === 0) desenharPulsoComidaNexus(px, py, celulaDesenho, agoraDesenho);
+            ctx.restore();
+            if (i === 0) {
+                if (!maisClara && skin === 'DragaoLendario') {
+                    desenharCabecaDragao(px, py, celulaDesenho);
+                } else {
+                    desenharCabecaNexus(px, py, celulaDesenho, seg[0]);
+                }
+            }
+        });
+        color = corOriginal;
+    };
+    desenharUmaCobra(s, prevS, false);
+    if (s2) desenharUmaCobra(s2, prevS2, true);
+    if (skin === 'DragaoLendario' && s.length > 2) desenharRastroDragao(area, cell, agoraDesenho);
+    /* HUD diegético na cabeça: seta para a maçã mais próxima
+       (só quando não está à frente), anel dourado perto do
+       recorde e anel vermelho com inimigo perto (História). */
+    if (run && !paused && s.length) {
+        const centros = nexusCentrosCorpo(area, cell, tLerp);
+        const cab = centros[0];
+        if (cab) {
+            if (nexusEfeitosLigados() && foods.length) {
+                let alvoSeta = null, melhorSeta = Infinity;
+                const alvosSeta = (rgbOn && rgb) ? foods.concat([rgb]) : foods;
+                for (const a of alvosSeta) {
+                    const d2 = (a.x - s[0].x) * (a.x - s[0].x) + (a.y - s[0].y) * (a.y - s[0].y);
+                    if (d2 < melhorSeta) { melhorSeta = d2; alvoSeta = a; }
+                }
+                if (alvoSeta && melhorSeta > 6) {
+                    const angAlvo = Math.atan2(alvoSeta.y - s[0].y, alvoSeta.x - s[0].x);
+                    const angDir = { UP: -Math.PI / 2, DOWN: Math.PI / 2, LEFT: Math.PI, RIGHT: 0 }[dir] || 0;
+                    let dif = angAlvo - angDir;
+                    while (dif > Math.PI) dif -= Math.PI * 2;
+                    while (dif < -Math.PI) dif += Math.PI * 2;
+                    if (Math.abs(dif) > 0.45) {
+                        ctx.save();
+                        ctx.translate(cab.x + Math.cos(angAlvo) * cell * 1.05, cab.y + Math.sin(angAlvo) * cell * 1.05);
+                        ctx.rotate(angAlvo);
+                        ctx.globalAlpha = 0.8;
+                        ctx.fillStyle = '#38eaff';
+                        ctx.beginPath();
+                        ctx.moveTo(cell * 0.34, 0);
+                        ctx.lineTo(-cell * 0.2, -cell * 0.22);
+                        ctx.lineTo(-cell * 0.2, cell * 0.22);
+                        ctx.closePath(); ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            }
+            const melhorRecorde = missionState.best || 0;
+            if (!historiaAtiva && melhorRecorde > 0 && score > 0 && score >= melhorRecorde - 10) {
+                ctx.save();
+                ctx.globalAlpha = score >= melhorRecorde ? 0.6 : 0.35 + 0.2 * Math.sin(agoraDesenho / 200);
+                ctx.strokeStyle = '#ffd34d';
+                ctx.lineWidth = Math.max(1, cell * 0.09);
+                ctx.beginPath(); ctx.arc(cab.x, cab.y, cell * 1.3, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+            if (historiaAtiva && historiaInimigos.length) {
+                let menorDist = Infinity;
+                for (const inimigo of historiaInimigos) {
+                    const hI = inimigo.segs[0];
+                    if (!hI) continue;
+                    const dI = Math.hypot(hI.x - s[0].x, hI.y - s[0].y);
+                    if (dI < menorDist) menorDist = dI;
+                }
+                if (menorDist < 8) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.3 + 0.25 * Math.sin(agoraDesenho / 140);
+                    ctx.strokeStyle = '#ff5a4d';
+                    ctx.lineWidth = Math.max(1, cell * 0.1);
+                    ctx.beginPath(); ctx.arc(cab.x, cab.y, cell * 1.45, 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+                }
             }
         }
-    });
-    if (skin === 'DragaoLendario' && s.length > 2) desenharRastroDragao(area, cell, agoraDesenho);
+    }
     desenharEfeitosNexus(area, cell, agoraDesenho);
     if (historiaAtiva) desenharInimigosHistoria(area, cell);
 }
@@ -3736,11 +4239,26 @@ function desenharRastroDragao(area, cell, agora) {
 }
 function hud() {
     $('score').textContent = score;
+    const badgeCombo = $('nexusComboBadge');
+    if (badgeCombo) {
+        if (nexusCombo.n >= 2 && run) { badgeCombo.textContent = 'COMBO ×' + nexusCombo.n; badgeCombo.classList.remove('hide'); }
+        else badgeCombo.classList.add('hide');
+    }
     if (mapMode === 'Tempo') $('time').textContent = Math.max(0, Math.ceil(LIMITE_TEMPO_MODO - gameTime)) + 's';
     else $('time').textContent = Math.floor(gameTime) + 's';
     $('lvl').textContent = 'Nível ' + level;
+    /* Mitose: indicador discreto no HUD — dividida, ou dourada no mapa. */
+    const badgeMitose = $('mitoseBadge');
+    if (badgeMitose) {
+        if (s2) { badgeMitose.textContent = '✂️ MITOSE ×2'; badgeMitose.classList.remove('hide'); }
+        else if (mitoseAtiva() && macaDourada) { badgeMitose.textContent = '🌟 MAÇÃ DOURADA!'; badgeMitose.classList.remove('hide'); }
+        else badgeMitose.classList.add('hide');
+    }
     if (mapMode === 'Caos' && gameTime < mensagemEventoAte) {
         $('toastEvento').textContent = mensagemEvento;
+        $('toastEvento').classList.remove('hide');
+    } else if (mitoseMensagem && gameTime < mitoseMensagemAte) {
+        $('toastEvento').textContent = mitoseMensagem;
         $('toastEvento').classList.remove('hide');
     } else {
         $('toastEvento').classList.add('hide');
@@ -3791,6 +4309,7 @@ function loop(now) {
         if (novoNivel !== level) { level = novoNivel; exibirDicaContextual('nivel'); /* Etapa 2: dica ao subir de nível na partida. */ }
         if (mapMode === 'Tempo' && gameTime >= LIMITE_TEMPO_MODO) { fimPorTempo = true; end(); return; }
         if (mapMode === 'Caos' && gameTime >= proximoEventoCaos) dispararEventoCaos();
+        if (mitoseAtiva()) atualizarMitose();
         const intervaloMovimento = 1000 / velocidadeAtual();
         if (now - lastMove >= intervaloMovimento) {
             lastMove += intervaloMovimento;
@@ -3942,7 +4461,7 @@ function atualizarStatusJogador() {
     const apelido = (nickDaConta || name || localStorage.snakeName || 'JOGADOR').trim() || 'JOGADOR';
     const skinNome = SKIN_INFO[skin] && SKIN_INFO[skin].nome || skin;
     const temaNome = THEME_LABEL[theme] || theme;
-    [['homeNick', apelido], ['profileNickPage', apelido], ['profileLevel', playerLevel()], ['profileLevelPage', playerLevel()], ['profileXP', totalXP], ['profileXPPage', `${totalXP} XP`], ['profileCoins', coins], ['profileCoinsPage', coins], ['profileSkin', skinNome], ['profileSkinPage', skinNome], ['profileTheme', temaNome], ['profileThemePage', temaNome], ['settingThemeLabel', temaNome], ['settingDifficultyLabel', diff], ['settingModeLabel', MAPMODE_LABEL[mapMode]], ['settingsThemeValue', temaNome], ['settingsDifficultyValue', diff], ['settingsModeValue', MAPMODE_LABEL[mapMode]], ['homeConfigSummary', `${temaNome} · ${diff} · ${MAPMODE_LABEL[mapMode]}`]].forEach(([id, value]) => { if ($(id)) $(id).textContent = value; });
+    [['homeNick', apelido], ['profileNickPage', apelido], ['profileLevel', playerLevel()], ['profileLevelPage', playerLevel()], ['profileXP', totalXP], ['profileXPPage', `${totalXP} XP`], ['profileCoins', coins], ['profileCoinsPage', coins], ['profileSkin', skinNome], ['profileSkinPage', skinNome], ['profileTheme', temaNome], ['profileThemePage', temaNome], ['settingThemeLabel', temaNome], ['settingDifficultyLabel', diff], ['settingModeLabel', MAPMODE_LABEL[mapMode]], ['settingsThemeValue', temaNome], ['settingsDifficultyValue', diff], ['settingsModeValue', MAPMODE_LABEL[mapMode]], ['settingsEfeitosValue', nexusEfeitosAtivos ? 'Ligados' : 'Desligados'], ['homeConfigSummary', `${temaNome} · ${diff} · ${MAPMODE_LABEL[mapMode]}`]].forEach(([id, value]) => { if ($(id)) $(id).textContent = value; });
     atualizarResumoMissoes();
     atualizarResumoConquistas();
 }
@@ -3959,6 +4478,10 @@ function startRound() {
     salvarConquistas();
     run = false;
     paused = false;
+    nexusCombo = { n: 0, ultimo: 0 };
+    nexusNovoRecorde = false;
+    nexusFlutuantes.length = 0;
+    nexusOndaCorpoInicio = 0;
     nexusFpsFrames = 0;
     nexusFpsStartedAt = 0;
     const appEl = document.querySelector('.app');
@@ -4027,6 +4550,12 @@ function showGameOverOverlay() {
         : `${name}: ${score} pts · ${formatarTempo(gameTime)} · +${coinsThisRun} 🪙`;
     $('cont').textContent = '🔁 JOGAR DE NOVO';
     $('reset').classList.add('hide');
+    const h2Fim = document.querySelector('#overlay h2');
+    if (nexusNovoRecorde) {
+        h2Fim.textContent = '🏆 NOVO RECORDE!';
+        h2Fim.classList.add('nexus-recorde');
+        ensureOverlayInfo().textContent += ' · 🏆 NOVO RECORDE!';
+    } else h2Fim.classList.remove('nexus-recorde');
     const btnRevisaoFim = $('btnRevisaoOverlay'); /* Etapa 2: revisão só no resultado da História. */
     if (btnRevisaoFim) btnRevisaoFim.classList.add('hide');
     const painelFim = $('overlayAvaliacao');
@@ -4036,7 +4565,9 @@ function showGameOverOverlay() {
 }
 function resetOverlayParaPausa() {
     $('overlay').classList.remove('anim-vitoria', 'anim-falha');
-    document.querySelector('#overlay h2').textContent = 'PAUSADO';
+    const h2Pausa = document.querySelector('#overlay h2');
+    h2Pausa.textContent = 'PAUSADO';
+    h2Pausa.classList.remove('nexus-recorde');
     const info = document.getElementById('overlayInfo');
     if (info) info.remove();
     const painel = $('overlayAvaliacao'); /* Etapa 2: limpa a avaliação ao voltar para pausa. */
@@ -4051,6 +4582,9 @@ function resetOverlayParaPausa() {
 function end() {
     if (!run) return;
     run = false;
+    nexusCombo.n = 0;
+    /* Recorde da partida: calculado antes de atualizar o melhor. */
+    nexusNovoRecorde = !devAtivo() && !historiaAtiva && score > 0 && score > (missionState.best || 0);
     const dicaEl = $('toastDica'); /* Etapa 2: esconde a dica ao fim da partida. */
     if (dicaEl) dicaEl.classList.add('hide');
     vibrar([120, 60, 140]);
@@ -5808,6 +6342,11 @@ ligarBotao('goModes', () => showScreen('modesPage'));
 ligarBotao('settingsGoThemes', () => showScreen('themesPage'));
 ligarBotao('settingsGoDifficulty', () => showScreen('difficultyPage'));
 ligarBotao('settingsGoModes', () => showScreen('modesPage'));
+ligarBotao('settingsToggleEfeitos', () => {
+    nexusEfeitosAtivos = !nexusEfeitosAtivos;
+    localStorage.nexus_efeitos = nexusEfeitosAtivos ? 'on' : 'off';
+    atualizarStatusJogador();
+});
 ligarBotao('profileSkins', () => showScreen('menuSkins'));
 ligarBotao('profileRank', showRank);
 document.querySelectorAll('[data-home]').forEach(btn => btn.addEventListener('click', home));
@@ -5855,6 +6394,7 @@ const MODE_DESCRIPTIONS = {
     Caos: 'Eventos temporários mudam as condições durante a rodada.',
     Espelho: 'Os comandos são invertidos; planeje cada curva com cuidado.',
     Gigante: 'A cobra ocupa o dobro da largura. Espaço e curvas exigem mais atenção.',
+    Mitose: 'A maçã dourada divide a cobra em duas: um comando, duas bocas. Funda no portal ou com outra dourada.',
     Slither: 'Movimento contínuo estilo arena: siga o mouse ou o dedo, coma pelotas de vários tamanhos, use o turbo e desvie dos corpos. Arena gigante, offline, contra 8 bots — com aba própria, skins e temas.',
     Presa: 'Você é a maçã: fuja de 3 cobras caçadoras, pegue energia para ganhar impulso e sobreviva 60 segundos.'
 };
@@ -5881,7 +6421,7 @@ function renderDificuldades() {
 }
 function renderModos() {
     const el = $('listaModos'); if (!el) return;
-    el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : m === 'Slither' ? 'OFFLINE · 8 BOTS' : m === 'Presa' ? 'FUJA · SOBREVIVA 60 S' : 'REGRAS DO MODO'}</small></button>`).join('');
+    el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : m === 'Mitose' ? 'DUAS COBRAS · RANKING PRÓPRIO' : m === 'Slither' ? 'OFFLINE · 8 BOTS' : m === 'Presa' ? 'FUJA · SOBREVIVA 60 S' : 'REGRAS DO MODO'}</small></button>`).join('');
     el.querySelectorAll('[data-modo]').forEach(btn => btn.addEventListener('click', () => { draftMode = btn.dataset.modo; renderModos(); }));
 }
 function confirmarTema() { theme = draftTheme; localStorage.snakeTheme = theme; apply(); atualizarStatusJogador(); renderTemas(); salvarProgresso(); registrarTemaUsado(theme); showScreen('home'); }
@@ -6100,11 +6640,25 @@ if (nexusEnter) nexusEnter.onclick = () => {
     else window.setTimeout(entrarNaCentral, 420);
 };
 
+
+
 resize();
 reset();
 draw();
 recuperarRecompensaMissaoPendente();
 recuperarRecompensaConquistaPendente();
+/* Relógio da intro: horário (HH:MM) dentro do orbe, atualizado a cada minuto.
+   Só mexe na tela de entrada — nada de mecânica, economia, XP ou ranking. */
+function atualizarRelogioIntro() {
+    const el = $('nexusRelogio');
+    if (!el) { if (nexusRelogioTimer) clearInterval(nexusRelogioTimer); return; }
+    const agora = new Date();
+    const texto = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
+    if (el.textContent !== texto) el.textContent = texto;
+}
+let nexusRelogioTimer = null;
+atualizarRelogioIntro();
+nexusRelogioTimer = setInterval(atualizarRelogioIntro, 10000); /* confere a cada 10s; o texto só muda quando o minuto vira */
 registrarAcesso();
 atualizarStatusJogador();
 if (!$('nexusIntro') && !$('home').classList.contains('hide')) nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);

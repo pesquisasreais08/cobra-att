@@ -15,7 +15,7 @@
 <body>
     <section id="nexusIntro" aria-label="Entrada NEXUS">
         <div class="nexus-intro-grid" aria-hidden="true"></div>
-        <div class="nexus-intro-orb" aria-hidden="true"><span>N</span></div>
+        <div class="nexus-intro-orb" aria-hidden="true"><span class="nexus-intro-orb-n">N</span><span id="nexusRelogio" class="nexus-intro-relogio">--:--</span></div>
         <div class="nexus-intro-content">
             <span class="nexus-intro-status"><i></i> SISTEMA ONLINE</span>
             <p class="nexus-intro-overline">PYTHON SNAKE APRESENTA</p>
@@ -145,7 +145,7 @@
 
         <section id="settingsPage" class="screen hide nexus-page">
             <button class="nexus-page-back" data-home>← CENTRAL SNAKE</button><span class="nexus-overline">AJUSTES DE OPERAÇÃO</span><h2>CONFIGURAÇÃO DE <em>PARTIDA</em></h2><p class="nexus-page-intro">Abra uma categoria para conferir as opções, visualizar e confirmar sua escolha.</p>
-            <div class="nexus-settings-page-grid"><button id="settingsGoThemes"><small>AMBIENTE</small><b>TEMA</b><span id="settingsThemeValue">Grama</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsGoDifficulty"><small>RITMO</small><b>DIFICULDADE</b><span id="settingsDifficultyValue">Normal</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsGoModes"><small>REGRAS DA ARENA</small><b>MAPA / MODO</b><span id="settingsModeValue">Clássico</span><i>ABRIR SELEÇÃO →</i></button></div>
+            <div class="nexus-settings-page-grid"><button id="settingsGoThemes"><small>AMBIENTE</small><b>TEMA</b><span id="settingsThemeValue">Grama</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsGoDifficulty"><small>RITMO</small><b>DIFICULDADE</b><span id="settingsDifficultyValue">Normal</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsGoModes"><small>REGRAS DA ARENA</small><b>MAPA / MODO</b><span id="settingsModeValue">Clássico</span><i>ABRIR SELEÇÃO →</i></button><button id="settingsToggleEfeitos"><small>VISUAL</small><b>EFEITOS</b><span id="settingsEfeitosValue">Ligados</span><i>TOCAR PARA ALTERNAR →</i></button></div>
         </section>
 
         <section id="missionPage" class="screen hide nexus-page">
@@ -319,6 +319,11 @@
             <span class="nexus-overline">NEXUS NETWORK · ARQUIVO 03</span>
             <h2>NOTAS DE <em>ATUALIZAÇÃO</em></h2>
             <p class="notasSub">Tudo que mudou no jogo, do mais recente pro mais antigo</p>
+            <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
+                <span class="notaTag">TESTE</span>
+                <b>✂️ Novo modo Mitose (em teste)</b>
+                <p>Uma <b>maçã dourada</b> rara aparece de tempos em tempos e divide a cobra em <b>duas</b>, controladas juntas com o mesmo comando — uma com a cor da skin, a outra mais clara, com o selo “MITOSE ×2” no placar. As duas comem e somam pontos; se uma bater, só ela morre e a outra continua; para fundir de novo, leve uma delas ao <b>portal de fusão</b> ou coma outra maçã dourada. A Mitose tem <b>ranking próprio</b>, separado do Clássico e dos outros modos.</p>
+            </div>
             <div class="notaItem novo"><span class="notaArea notaArea--jogo">JOGO</span>
                 <span class="notaTag">TESTE</span>
                 <b>🍎 Novo modo Presa (em teste)</b>
@@ -553,6 +558,7 @@
                     Pontos:
                     <b id="score">0</b>
                 </span>
+                <span id="nexusComboBadge" class="hide">COMBO ×2</span>
                 <span>
                     Tempo:
                     <b id="time">0s</b>
@@ -563,6 +569,7 @@
                 <span id="dh">
                     Normal
                 </span>
+                <span id="mitoseBadge" class="hide">✂️ MITOSE ×2</span>
                 <span id="nexusFPS" aria-label="Quadros por segundo">FPS <b id="nexusFPSValor">--</b></span>
                 <span id="presaBadge" class="hide">🍎 PRESA</span>
             </div>

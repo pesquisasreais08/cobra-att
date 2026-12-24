@@ -757,6 +757,20 @@ canvas{
     box-shadow: 0 0 12px rgba(64, 224, 255, .65);
 }
 #presaBadge.hide{display: none;}
+/* Mitose: indicador discreto no HUD (sem backdrop-filter — otimização de FPS). */
+#mitoseBadge{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffd700, #ffb300);
+    color: #241a00;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .4px;
+    box-shadow: 0 0 12px rgba(255, 215, 0, .55);
+}
+#mitoseBadge.hide{display: none;}
 #toastEvento{
     position: absolute;
     left: 50%;
@@ -768,7 +782,9 @@ canvas{
     border-radius: 16px;
     font-size: 13px;
     font-weight: 700;
-    white-space: nowrap;
+    white-space: normal;
+    text-align: center;
+    max-width: calc(100% - 24px);
     z-index: 5;
     box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -1798,15 +1814,17 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 }
 #nexusIntro.nexus-intro-out{opacity:0;transform:scale(1.025);pointer-events:none}
 .nexus-intro-grid{position:absolute;inset:-50%;background-image:linear-gradient(#38eaff12 1px,transparent 1px),linear-gradient(90deg,#38eaff12 1px,transparent 1px);background-size:42px 42px;transform:perspective(500px) rotateX(58deg) scale(1.7);mask-image:linear-gradient(transparent,black 35%,black 70%,transparent);animation:nexusGridDrift 18s linear infinite}
-.nexus-intro-orb{position:absolute;width:min(62vw,430px);aspect-ratio:1;border:1px solid #38eaff70;border-radius:50%;background:radial-gradient(circle,rgba(56,234,255,.055),transparent 66%);box-shadow:0 0 25px #38eaff20,0 0 65px #38eaff18,inset 0 0 45px #bc75ff15;animation:nexusOrbBreath 4s ease-in-out infinite,nexusOrbTurn 28s linear infinite}
+.nexus-intro-orb{position:absolute;width:min(62vw,430px);aspect-ratio:1;border:1px solid #38eaff70;border-radius:50%;background:radial-gradient(circle,rgba(56,234,255,.055),transparent 66%);box-shadow:0 0 25px #38eaff20,0 0 65px #38eaff18,inset 0 0 45px #bc75ff15;animation:nexusOrbBreath 4s ease-in-out infinite}
 .nexus-intro-orb::before,.nexus-intro-orb::after{content:"";position:absolute;inset:8%;border:2px dashed #bc75ff80;border-radius:50%;animation:nexusOrbTurn 20s linear infinite}
 .nexus-intro-orb::after{inset:22%;border:2px solid #38eaff90;border-left-color:transparent;border-right-color:#bc75ff;animation-direction:reverse;animation-duration:11s}
-.nexus-intro-orb span{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(100px,18vw,176px);font-weight:600;color:rgba(117,226,255,.06);text-shadow:0 0 32px rgba(56,234,255,.1);user-select:none}
+.nexus-intro-orb .nexus-intro-orb-n{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(100px,18vw,176px);font-weight:600;color:rgba(117,226,255,.06);text-shadow:0 0 32px rgba(56,234,255,.1);user-select:none;animation:nexusOrbTurn 28s linear infinite}
+/* Relógio dentro do orbe: horário atual (HH:MM) abaixo do "N", dentro do círculo */
+.nexus-intro-orb .nexus-intro-relogio{position:absolute;top:auto;left:0;right:0;bottom:35px;display:block;text-align:center;font-family:'Space Grotesk',sans-serif;font-size:clamp(12px,1.8vw,15px);font-weight:600;letter-spacing:3px;line-height:1;color:#8cefff;text-shadow:0 0 12px rgba(56,234,255,.55);font-variant-numeric:tabular-nums;z-index:1}
 .nexus-intro-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:min(90%,560px);text-align:center;animation:nexusIntroRise .8s ease both}
 .nexus-intro-status{display:flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #38eaff38;border-radius:30px;background:#07121eaa;color:#8cefff;font-size:10px;letter-spacing:2px}
 .nexus-intro-status i{width:7px;height:7px;border-radius:50%;background:#38eaff;box-shadow:0 0 12px #38eaff;animation:nexusStatusPulse 1.5s ease-in-out infinite}
 .nexus-intro-overline{margin:38px 0 4px;color:#9baecb;font-size:10px;letter-spacing:4px}
-.nexus-intro-content h1{margin:0;color:transparent;background:linear-gradient(90deg,#00eaff,#fff 46%,#bc75ff 72%,#00eaff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(58px,13vw,108px);font-weight:700;letter-spacing:10px;line-height:1.1;filter:drop-shadow(0 0 9px #38eaff80) drop-shadow(0 0 24px #bc75ff55)}
+.nexus-intro-content h1{margin:0;color:transparent;background:linear-gradient(90deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dd2ff,#b84dff,#ff4d4d);background-size:400% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(58px,13vw,108px);font-weight:700;letter-spacing:10px;line-height:1.1;filter:drop-shadow(0 0 9px #38eaff80) drop-shadow(0 0 24px #bc75ff55);animation:rgbFluxo 6s linear infinite}
 .nexus-intro-subtitle{margin:9px 0 0;color:#72dff3;font-size:11px;letter-spacing:5px}
 .nexus-intro-divider{width:min(260px,65vw);height:1px;margin:24px 0 14px;background:linear-gradient(90deg,transparent,#38eaffaa,#bc75ffaa,transparent)}
 .nexus-intro-description{margin:0 0 20px;color:#a9bacb;font-size:14px}
@@ -1824,7 +1842,7 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 #historiaResetar:hover{border-color:rgba(255,180,110,.65);background:rgba(255,150,70,.13)}
 #nexusFPS{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid rgba(56,234,255,.23);border-radius:5px;color:#6ddff2;font-size:9px;letter-spacing:.6px}
 #nexusFPS b{color:#fff;font-variant-numeric:tabular-nums}
-@media(max-width:600px){.nexus-intro-orb{width:min(78vw,370px)}.nexus-intro-overline{margin-top:30px;font-size:8px;letter-spacing:3px}.nexus-intro-content h1{letter-spacing:7px}.nexus-intro-description{font-size:12px}}
+@media(max-width:600px){.nexus-intro-orb{width:min(78vw,370px)}.nexus-intro-orb .nexus-intro-relogio{bottom:8px}.nexus-intro-overline{margin-top:30px;font-size:8px;letter-spacing:3px}.nexus-intro-content h1{letter-spacing:7px}.nexus-intro-description{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#nexusIntro *,#nexusIntro *::before,#nexusIntro *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* Refinamento NEXUS: páginas dedicadas, progresso e cobra vetorial */
@@ -2754,3 +2772,9 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 #overlayAvaliacao .nexus-avaliacao{
     border-color: rgba(166, 124, 255, .35);
 }
+
+/* ===== GRÁFICOS DAS MECÂNICAS (v56-teste, união total) ===== */
+#nexusComboBadge{color:#ffd34d;border:1px solid #ffd34d66;border-radius:20px;padding:2px 9px;font-size:11px;letter-spacing:1px;background:rgba(255,211,77,.08)}
+#overlay h2.nexus-recorde{color:#ffd34d;animation:nexusRecordePulso 1s ease-in-out infinite}
+@keyframes nexusRecordePulso{50%{text-shadow:0 0 22px #ffd34d,0 0 40px #ffd34d66}}
+@media(prefers-reduced-motion:reduce){#overlay h2.nexus-recorde{animation:none}}
