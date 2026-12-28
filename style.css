@@ -135,7 +135,7 @@ header button{
     from{ opacity: 0; transform: translateY(6px); }
     to{ opacity: 1; transform: translateY(0); }
 }
-#home:not(.hide),#menuSkins:not(.hide),#ranking:not(.hide),#game:not(.hide),#historiaNiveis:not(.hide),#historiaCutscene:not(.hide),#historiaEpilogo:not(.hide){
+#home:not(.hide),#menuSkins:not(.hide),#ranking:not(.hide),#game:not(.hide),#historiaNiveis:not(.hide),#historiaCutscene:not(.hide),#historiaEpilogo:not(.hide),#historiaLivro:not(.hide){
     animation: fadeIn .28s ease;
 }
 .screen{
@@ -573,6 +573,7 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
 .previa-Celestial{ background: radial-gradient(circle at 50% 50%, #ffdf8a 0 8%, transparent 30%), linear-gradient(180deg, #1a1f4e, #283a7a 55%, #0c1030); }
 .previa-Fenix{ background: radial-gradient(circle at 50% 50%, #fff6d0, #ffb020 40%, #ff5500 75%, #a01400); box-shadow: 0 0 14px 3px #ff6a00; }
 .previa-Dragao{ background: radial-gradient(circle at 50% 64%, rgba(255, 150, 40, .8) 0 6%, transparent 14%), linear-gradient(135deg, #062413, #2c8046 45%, #051c0e); box-shadow: 0 0 0 2px rgba(255, 215, 90, .5) inset; }
+.previa-DragaoLendario{ background: radial-gradient(circle at 50% 62%, rgba(255, 190, 60, .9) 0 8%, transparent 24%), linear-gradient(135deg, #4a0608, #7d0c12 55%, #2a0305); box-shadow: 0 0 12px 3px rgba(255, 180, 40, .5), inset 0 0 0 1px rgba(255, 200, 90, .55); }
 .previa-Cavaleiro{ background: linear-gradient(135deg, #61656e, #c9cfda 50%, #43464e); box-shadow: 0 0 0 2px rgba(190, 20, 40, .5) inset; }
 .previa-CircuitoNeon{ background: #050b12; box-shadow: 0 0 12px 3px #00eaff, inset 0 0 0 1px rgba(0, 234, 255, .5); }
 .previa-Samurai{ background: linear-gradient(135deg, #5c0a12, #a8162a 50%, #3c060c); box-shadow: 0 0 0 2px rgba(255, 200, 80, .4) inset; }
@@ -707,6 +708,17 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
     margin-left: 3px;
     text-shadow: 0 0 10px color-mix(in srgb, var(--border) 55%, transparent);
 }
+/* ITEM 1 — som: botão de mudo discreto no HUD (só um ícone, sem destaque). */
+.nexus-btn-som{
+    background: none;
+    border: 0;
+    padding: 2px 4px;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: .6;
+}
+.nexus-btn-som:hover{opacity: 1;}
 #wrap{
     position: relative;
     flex: 1;
@@ -771,6 +783,61 @@ canvas{
     box-shadow: 0 0 12px rgba(255, 215, 0, .55);
 }
 #mitoseBadge.hide{display: none;}
+/* ONDA 4 — selos dos modos novos no HUD (sem backdrop-filter — otimização de FPS). */
+#pomarBadge{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3f9e4d, #7ed957);
+    color: #06210a;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .4px;
+    box-shadow: 0 0 12px rgba(126, 217, 87, .55);
+}
+#pomarBadge.hide{display: none;}
+#metamorfoseBadge{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c77dff, #7a4dff);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .4px;
+    box-shadow: 0 0 12px rgba(199, 125, 255, .55);
+}
+#metamorfoseBadge.hide{display: none;}
+#relogioVivoBadge{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1e6fd9, #5ec8ff);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .4px;
+    box-shadow: 0 0 12px rgba(94, 200, 255, .55);
+}
+#relogioVivoBadge.hide{display: none;}
+/* ONDA 4 — Pomar: botão PLANTAR no HUD (só visível no modo Pomar). */
+#pomarPlantarBtn{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(126, 217, 87, .6);
+    background: linear-gradient(90deg, #2c6b34, #3f9e4d);
+    color: #eaffea;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .4px;
+    cursor: pointer;
+}
+#pomarPlantarBtn.hide{display: none;}
 #toastEvento{
     position: absolute;
     left: 50%;
@@ -1429,6 +1496,16 @@ header > b{
     font-size: 11px;
     opacity: .65;
 }
+.faseRecompensa{
+    font-size: 11px;
+    color: #ffd75a;
+    opacity: .9;
+}
+.faseAvaliacao{
+    font-size: 11px;
+    color: #86e9d7;
+    opacity: .9;
+}
 /* Animações de resultado da História (só transform/opacidade, sem blur) */
 #overlay.anim-vitoria h2{ animation: historiaCelebrar .7s ease; }
 #overlay.anim-falha h2{ animation: historiaTremer .45s ease; }
@@ -1445,15 +1522,15 @@ header > b{
 }
 .epilogoCard{ animation: fadeIn .5s ease; }
 .epilogoDragao{
-    border: 1px solid rgba(255, 190, 90, .55);
-    background: linear-gradient(135deg, rgba(255, 120, 40, .16), rgba(255, 215, 90, .07));
+    border: 1px solid rgba(255, 106, 31, .65);
+    background: linear-gradient(135deg, rgba(20, 16, 14, .92), rgba(255, 90, 20, .16));
     border-radius: 16px;
     padding: 16px 14px;
     margin: 6px 0 18px;
     animation: historiaCelebrar .7s ease;
 }
-.epilogoDragaoEmoji{ font-size: 44px; animation: cutsceneFlutuar 2.6s ease-in-out infinite; }
-.epilogoDragao b{ display: block; font-size: 13px; letter-spacing: 1px; color: #ffd75a; margin: 6px 0; }
+.epilogoDragaoEmoji{ font-size: 44px; animation: cutsceneFlutuar 2.6s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(255, 106, 31, .65)); }
+.epilogoDragao b{ display: block; font-size: 13px; letter-spacing: 1px; color: #ff8a2a; margin: 6px 0; }
 .epilogoDragao p{ font-size: 13px; line-height: 1.55; opacity: .9; margin: 0 0 12px; }
 #historiaEpilogoDragaoUsar{
     background: linear-gradient(135deg, #ff8a2a, #ffd75a);
@@ -1475,6 +1552,62 @@ header > b{
 .linhaSkin.lendaria{
     border-color: rgba(255, 215, 90, .55);
     background: linear-gradient(135deg, rgba(255, 120, 40, .10), rgba(255, 255, 255, .02));
+}
+/* REFORMULAÇÃO DRAGÃO — pulsação dourada no card ao selecionar o Dragão Lendário (1,2 s, uma vez). */
+.linhaSkin.lendaria.ativa.pulso-dourado{ animation: pulsoDouradoDragao 1.2s ease-out; }
+@keyframes pulsoDouradoDragao{
+    0%{ box-shadow: 0 0 0 0 rgba(255, 200, 60, .85); }
+    100%{ box-shadow: 0 0 26px 12px rgba(255, 200, 60, 0); }
+}
+/* ONDA 5 — ITEM 1 · filtro por faixa de raridade da loja + selo da faixa no card. */
+.filtroFaixas{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 4px;
+}
+.filtroFaixas button{
+    padding: 8px 12px;
+    font-size: 12px;
+    border-radius: 20px;
+}
+.filtroFaixas button b{
+    opacity: .7;
+    font-weight: 600;
+    margin-left: 2px;
+}
+.filtroFaixas button.is-ativo{
+    border-color: var(--border);
+    background: rgba(255, 255, 255, .12);
+}
+.tagFaixa{
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 1px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 20px;
+    padding: 2px 7px;
+    margin-left: 6px;
+    vertical-align: 2px;
+    color: #cfd8e3;
+}
+.tagFaixa-raro{ color: #7fb8ff; border-color: rgba(127, 184, 255, .5); }
+.tagFaixa-epico{ color: #d797ff; border-color: rgba(215, 151, 255, .5); }
+.tagFaixa-lendario{ color: #ffd75a; border-color: rgba(255, 215, 90, .5); }
+.tagFaixa-historia{ color: #ffd75a; border-color: rgba(255, 215, 90, .8); background: rgba(255, 120, 40, .12); }
+.lojaVazia{
+    opacity: .7;
+    font-size: 14px;
+    padding: 18px 4px;
+}
+/* ONDA 5 — ITEM 4 · selo de período/era do ranking. */
+.rankingEra{
+    opacity: .85;
+    font-size: 13px;
+    margin: 10px 2px 4px;
+}
+#rankPeriodoSelect{
+    margin-top: 8px;
 }
 
 /* Cutscene — tela de detalhe da fase */
@@ -1662,7 +1795,7 @@ header > b{
     margin: 0;
 }
 
-/* NEXUS NETWORK — Central de Comando */
+/* NEXUS — Central de Comando */
 :root{
     --pointer-x: 0%;
     --pointer-y: 0%;
@@ -1840,6 +1973,234 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 
 #historiaResetar{margin:0 auto 9px;border-color:rgba(255,170,90,.3);color:#ffd3a2;background:rgba(255,150,70,.07);font-size:12px}
 #historiaResetar:hover{border-color:rgba(255,180,110,.65);background:rgba(255,150,70,.13)}
+
+/* =========================================================
+   ONDA 3 — HISTÓRIA COM MEMÓRIA: Livro da Jornada, Trilha da
+   jornada e cutscene de resultado. Só layout estático (nada de
+   backdrop-filter, nada de animação pesada; o único movimento é
+   o fadeIn da tela, que já existe).
+========================================================= */
+/* Alternância Lista / Trilha na seleção de fases */
+.historiaVistaToggle{
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    width: min(560px, 94vw);
+    margin: 0 auto 16px;
+}
+.historiaVistaBtn{
+    flex: 1;
+    max-width: 180px;
+    font-size: 12px;
+    padding: 8px 10px;
+    opacity: .65;
+}
+.historiaVistaBtn.ativo{
+    opacity: 1;
+    border-color: rgba(120, 255, 224, .6);
+    background: rgba(120, 255, 224, .1);
+}
+/* Cartão da fase com o botão "Reler" separado do botão de jogar */
+.cartaoFaseHistoria{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.cartaoFaseHistoria .botaoFaseHistoria{
+    flex: 1;
+    width: 100%;
+}
+.botaoLerFase{
+    font-size: 11px;
+    padding: 6px 8px;
+    border-color: rgba(255, 215, 90, .35);
+    color: #ffd75a;
+    background: rgba(255, 215, 90, .06);
+}
+.botaoLerFase:hover{
+    border-color: rgba(255, 215, 90, .7);
+    background: rgba(255, 215, 90, .12);
+}
+.historiaLivroAbrir{
+    display: block;
+    margin: 0 auto 9px;
+    border-color: rgba(255, 215, 90, .4);
+    color: #ffd75a;
+    background: rgba(255, 215, 90, .07);
+    font-size: 13px;
+}
+/* Trilha da jornada: caminho vertical, um nó por fase */
+#historiaTrilha{
+    width: min(560px, 94vw);
+    margin: 0 auto 22px;
+    text-align: left;
+    position: relative;
+}
+#historiaTrilha::before{
+    content: "";
+    position: absolute;
+    left: 19px;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    background: linear-gradient(180deg, rgba(120,255,224,.35), rgba(166,124,255,.35));
+}
+.trilhaNo{
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    width: 100%;
+    text-align: left;
+    padding: 9px 10px 9px 0;
+    background: none;
+    border: none;
+    color: inherit;
+    position: relative;
+    cursor: pointer;
+}
+div.trilhaNo{ cursor: default; }
+.trilhaNoBloqueado{ opacity: .45; }
+.trilhaPonto{
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0a0f14;
+    border: 2px solid rgba(255, 255, 255, .25);
+    z-index: 1;
+}
+.trilhaNoBloqueado .trilhaPonto{
+    background: rgba(255, 255, 255, .08) !important;
+    box-shadow: none !important;
+    color: rgba(255, 255, 255, .5);
+    border-color: rgba(255, 255, 255, .15);
+}
+.trilhaTexto{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 2px;
+    min-width: 0;
+}
+.trilhaTexto b{ font-size: 13px; }
+.trilhaTexto span{ font-size: 11px; opacity: .65; }
+.trilhaNoCompleto .trilhaTexto b{ color: #ffd75a; }
+.trilhaNoAtual{
+    background: rgba(120, 255, 224, .06);
+    border: 1px solid rgba(120, 255, 224, .35);
+    border-radius: 12px;
+}
+.trilhaVoce{
+    display: block;
+    font-size: 11px !important;
+    opacity: 1 !important;
+    color: #78ffe0 !important;
+    margin-top: 3px;
+}
+.trilhaPortao{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 14px 0;
+    margin: 6px 0;
+    border-top: 1px dashed rgba(255, 215, 90, .4);
+    border-bottom: 1px dashed rgba(255, 215, 90, .4);
+    text-align: center;
+}
+.trilhaPortaoArco{ font-size: 26px; }
+.trilhaPortao b{ font-size: 12px; letter-spacing: 2px; color: #ffd75a; }
+.trilhaPortao span{ font-size: 11px; opacity: .65; }
+/* Livro da Jornada */
+.historiaLivroSub{
+    font-size: 12px;
+    opacity: .65;
+    margin: -10px auto 20px;
+    max-width: 560px;
+    line-height: 1.5;
+}
+.livroCard{
+    width: min(560px, 94vw);
+    margin: 0 auto 18px;
+    text-align: left;
+    border: 1px solid rgba(255, 215, 90, .3);
+    border-radius: 16px;
+    padding: 20px 18px;
+    background: linear-gradient(135deg, rgba(255, 215, 90, .06), rgba(255, 255, 255, .02));
+}
+.livroCapitulo{
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: var(--border);
+    margin: 0 0 6px;
+}
+.livroTitulo{
+    font-size: 17px;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, #37c978, #78ffe0, #a67cff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.livroTexto{
+    font-size: 15px !important;
+    line-height: 1.75 !important;
+    text-align: left !important;
+}
+.livroPagina{
+    font-size: 11px;
+    opacity: .6;
+    text-align: center;
+    margin: 16px 0 10px;
+}
+.livroNav{
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+.livroNav button{ flex: 1; font-size: 12px; }
+.livroNav button:disabled{ opacity: .35; cursor: not-allowed; }
+.livroIndice{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+}
+.livroIndiceBtn{
+    font-size: 10.5px;
+    padding: 5px 8px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.livroIndiceBtn.atual{
+    border-color: rgba(255, 215, 90, .7);
+    background: rgba(255, 215, 90, .14);
+    color: #ffd75a;
+}
+.livroIndiceBtn:disabled{ opacity: .35; cursor: not-allowed; }
+#historiaEpilogoLivro{
+    display: block;
+    margin: 0 auto 9px;
+    border-color: rgba(255, 215, 90, .4);
+    color: #ffd75a;
+    background: rgba(255, 215, 90, .07);
+}
+/* Cutscene curta de resultado (canvas no topo do overlay) */
+#historiaResultadoCutscene{
+    display: block;
+    margin: 0 auto 12px;
+    max-width: 100%;
+    border-radius: 12px;
+}
 #nexusFPS{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid rgba(56,234,255,.23);border-radius:5px;color:#6ddff2;font-size:9px;letter-spacing:.6px}
 #nexusFPS b{color:#fff;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.nexus-intro-orb{width:min(78vw,370px)}.nexus-intro-orb .nexus-intro-relogio{bottom:8px}.nexus-intro-overline{margin-top:30px;font-size:8px;letter-spacing:3px}.nexus-intro-content h1{letter-spacing:7px}.nexus-intro-description{font-size:12px}}
@@ -1894,6 +2255,19 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 #nexusAchievementToast:not(.hide){animation:toastPop .25s ease}
 #nexusAchievementToast b{color:#ffe9a8;font-size:12px;letter-spacing:.6px}
 #nexusAchievementToast span{color:#d8ecff;font-size:11px}
+/* ITEM 3 — Toast de level-up: mesmo visual neon do toast de conquista,
+   um pouco abaixo dele para nunca sobrepor; pointer-events:none para
+   nunca bloquear botões; some sozinho após 4,5 s. */
+#nexusLevelToast{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;gap:2px;max-width:min(92vw,420px);padding:11px 16px;border:1px solid rgba(0,255,136,.55);border-radius:14px;background:linear-gradient(135deg,rgba(6,26,16,.95),rgba(6,12,25,.96));box-shadow:0 12px 30px -10px rgba(0,255,136,.45);pointer-events:none;text-align:center}
+#nexusLevelToast:not(.hide){animation:toastPop .25s ease}
+#nexusLevelToast b{color:#b8ffd9;font-size:13px;letter-spacing:.6px}
+#nexusLevelToast span{color:#d8ecff;font-size:11px}
+/* ITEM 4 — Assinatura do modo: ícone colorido no nome + filete da cor
+   do modo na borda esquerda do cartão (lista de Mapa). */
+.nexus-mode-card{border-left:3px solid var(--cor-assinatura,transparent)}
+.nexus-mode-assinatura{color:var(--cor-assinatura,#00ff88);text-shadow:0 0 8px var(--cor-assinatura,#00ff88)}
+/* ITEM 4 — Mesmo chip nos botões de entrada da Arena Snake e da História. */
+.nexus-assinatura-chip{color:var(--cor-assinatura,#39d0ff);text-shadow:0 0 8px var(--cor-assinatura,#39d0ff)}
 .nexus-nota{margin:18px 0 0;color:#829ab4;font-size:11px;line-height:1.6}
 .nexus-selection-preview{display:flex;align-items:center;gap:20px;min-height:120px;margin:16px 0;padding:17px}
 .nexus-theme-board{display:grid;grid-template-columns:repeat(3,19px);grid-template-rows:repeat(3,19px);gap:2px;padding:9px;border:1px solid color-mix(in srgb,var(--preview-accent),transparent 45%);border-radius:9px;background:var(--preview-bg);box-shadow:0 0 25px color-mix(in srgb,var(--preview-accent),transparent 85%)}
@@ -2005,6 +2379,12 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 .nexus-avaliacao-confirmacao{
     margin: 0 0 10px;
     color: #86e9d7;
+    font-size: 12px;
+    font-weight: 700;
+}
+.nexus-avaliacao-status{
+    margin: 8px 0 0;
+    color: #ffd75a;
     font-size: 12px;
     font-weight: 700;
 }
@@ -2400,16 +2780,10 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
    ========================================================= */
 /* botão ARENA SNAKE na navegação da Central: fica no meio, entre JOGO e
    ÁREA GERAL, na mesma linha (3 colunas); no celular a navegação empilha
-   em 1 coluna, como o resto. Mantém o gradiente verde. */
-#openSlitherPage{
-    border: 0;
-    background: linear-gradient(100deg, #7cffb2, #37cfff 60%, #5aa8ff);
-    color: #04121a;
-    box-shadow: 0 8px 22px rgba(55, 207, 255, .28);
-}
-#openSlitherPage span{
-    color: rgba(4, 18, 26, .72);
-}
+   em 1 coluna, como o resto. O gradiente NÃO é permanente: só o botão da
+   área aberta leva .is-ativo (atualizado por atualizarNavAreas em
+   showScreen) — antes o gradiente fixo aqui fazia JOGO e ARENA SNAKE
+   parecerem ativos ao mesmo tempo na Central. */
 .slither-page-stats{
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2713,6 +3087,34 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 }
 #overlay.anim-vitoria > div::before{ background: linear-gradient(90deg, #ffd75a, #ffb020, #ffe9a8); }
 #overlay.anim-falha > div::before{ background: linear-gradient(90deg, #ff4d4d, #a67cff, #37cfff); }
+/* ITEM 4 — fim de jogo tecnológico: scanlines sutis no painel de
+   resultado + uma varredura única de 0,6 s (só CSS, sem animação
+   por quadro). A classe nexus-fim-scan só é posta com EFEITOS
+   ligado e sai ao voltar para a pausa ou para uma nova rodada. */
+#overlay.nexus-fim-scan > div::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 4px);
+}
+#overlay .nexus-fim-scan-linha{ display: none; }
+#overlay.nexus-fim-scan .nexus-fim-scan-linha{
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(124, 255, 178, .85), rgba(55, 207, 255, .85), transparent);
+    box-shadow: 0 0 12px rgba(55, 207, 255, .6);
+    pointer-events: none;
+    animation: nexusFimScanPassar .6s ease-out 1 forwards;
+}
+@keyframes nexusFimScanPassar{
+    from{ top: 0; opacity: 1; }
+    to{ top: 100%; opacity: 0; }
+}
 #overlay h2{
     background: linear-gradient(90deg, #7cffb2, #37cfff 55%, #a67cff);
     -webkit-background-clip: text;
@@ -2775,6 +3177,11 @@ body[data-nexus-theme="NeonPulse"] .nexus-console{box-shadow:0 32px 90px rgba(0,
 
 /* ===== GRÁFICOS DAS MECÂNICAS (v56-teste, união total) ===== */
 #nexusComboBadge{color:#ffd34d;border:1px solid #ffd34d66;border-radius:20px;padding:2px 9px;font-size:11px;letter-spacing:1px;background:rgba(255,211,77,.08)}
+/* ITEM 5 — selo de combo tech: cantos retos (corte de circuito) e uma
+   barra fina embaixo que enche até o combo 5. Só com EFEITOS ligado;
+   sem a classe, o selo volta ao visual normal de antes. */
+#nexusComboBadge.nexus-combo-tech{display:inline-block;border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));padding-bottom:4px}
+#nexusComboBadge.nexus-combo-tech::after{content:"";display:block;height:2px;width:var(--combo-fill,0%);background:#ffd34d;margin-top:2px}
 #overlay h2.nexus-recorde{color:#ffd34d;animation:nexusRecordePulso 1s ease-in-out infinite}
 @keyframes nexusRecordePulso{50%{text-shadow:0 0 22px #ffd34d,0 0 40px #ffd34d66}}
 @media(prefers-reduced-motion:reduce){#overlay h2.nexus-recorde{animation:none}}

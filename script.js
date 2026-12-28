@@ -1,4 +1,38 @@
 /* =========================================================
+   ONDA 0 — PARA-RAIOS GLOBAL DE ERROS
+   window.onerror + unhandledrejection: registra o erro sem
+   travar o jogo e sem mostrar nada poluente ao jogador
+   (nada de alert, nenhum banner). Guarda só o último erro
+   + contador em window.__nexusErros e registra um log
+   discreto no console. Não muda nenhum comportamento
+   existente de erro: exceções locais continuam caindo nos
+   try/catch do jogo, e o jogo continua rodando.
+========================================================= */
+window.__nexusErros = { total: 0, ultimo: null };
+function __nexusRegistrarErro(origem, mensagem, arquivo, linha, coluna) {
+    try {
+        window.__nexusErros.total++;
+        window.__nexusErros.ultimo = {
+            origem: origem,
+            mensagem: String(mensagem == null ? '' : mensagem).slice(0, 300),
+            arquivo: String(arquivo || '').slice(-120),
+            linha: linha || 0,
+            coluna: coluna || 0,
+            quando: Date.now()
+        };
+        if (window.console && console.warn) console.warn('[NEXUS] erro capturado (' + origem + '):', window.__nexusErros.ultimo.mensagem);
+    } catch (e) { /* o para-raios nunca pode travar o jogo */ }
+}
+window.addEventListener('error', function (ev) {
+    __nexusRegistrarErro('onerror', ev.message, ev.filename, ev.lineno, ev.colno);
+});
+window.addEventListener('unhandledrejection', function (ev) {
+    const motivo = ev.reason;
+    const msg = motivo && motivo.message ? motivo.message : String(motivo);
+    __nexusRegistrarErro('unhandledrejection', msg, '', 0, 0);
+});
+
+/* =========================================================
    SUPABASE
 ========================================================= */
 const SUPABASE_URL = 'https://yfijtchpwohulhzamlre.supabase.co';
@@ -142,7 +176,7 @@ function estadoProgresso() {
     return {
         nick: (nickDaConta || localStorage.snakeName || 'Jogador').slice(0, 12),
         moedas: coins, xp: totalXP, skins: JSON.stringify([...ownedSkins]),
-        skin_ativa: skin, tema: theme, dificuldade: diff, modo: mapMode,
+        skin_ativa: skin, tema: theme, dificuldade: diff, modo: MAPMODES_2D.includes(mapMode) ? mapMode : 'Classico',
         atualizado_em: new Date().toISOString()
     };
 }
@@ -174,7 +208,7 @@ function aplicarProgresso(p) {
     if (preferenciasLocais.tema && T[preferenciasLocais.tema]) { theme = preferenciasLocais.tema; localStorage.snakeTheme = theme; }
     if (preferenciasLocais.skin && SKIN_INFO[preferenciasLocais.skin] && skinDesbloqueada(preferenciasLocais.skin)) { skin = preferenciasLocais.skin; localStorage.snakeSkin = skin; }
     if (p.dificuldade && D[p.dificuldade]) { diff = p.dificuldade; localStorage.snakeDiff = diff; }
-    if (p.modo && MAPMODES.includes(p.modo)) { mapMode = p.modo; localStorage.snakeMapMode = mapMode; }
+    if (p.modo && MAPMODES_2D.includes(p.modo)) { mapMode = p.modo; localStorage.snakeMapMode = mapMode; }
     apply();
     atualizarStatusJogador();
     renderTemas();
@@ -348,7 +382,88 @@ const T = {
     Ambar:     [[35, 20, 5], [85, 50, 12], [140, 85, 20], [255, 195, 90]],
     Crepusculo:[[25, 8, 30], [60, 20, 55], [100, 35, 80], [255, 170, 130]]
 };
-const THEME_LABEL = { NeonPulse: 'Neon Pulse', CyberVoid: 'Cyber Void', AuroraBorealis: 'Aurora Borealis' };
+const THEME_LABEL = {
+    Dark: 'Escuro', Grama: 'Grama', Oceano: 'Oceano', Lava: 'Lava', Galaxia: 'Galáxia',
+    Neon: 'Neon', Gelo: 'Gelo', Floresta: 'Floresta', Deserto: 'Deserto', Cyberpunk: 'Cyberpunk',
+    Monocromo: 'Monocromo', PorDoSol: 'Pôr do Sol', Menta: 'Menta', Vinho: 'Vinho',
+    Esmeralda: 'Esmeralda', Ametista: 'Ametista', Cobre: 'Cobre', Cosmos: 'Cosmos',
+    NeonPulse: 'Neon Pulse', CyberVoid: 'Cyber Void', AuroraBorealis: 'Aurora Borealis',
+    Rosa: 'Rosa', Ouro: 'Ouro', Lua: 'Lua', Pantano: 'Pântano', Coral: 'Coral',
+    Tempestade: 'Tempestade', Violeta: 'Violeta', Ambar: 'Âmbar', Crepusculo: 'Crepúsculo'
+};
+
+/* =========================================================
+   ONDA 5 — ITEM 1 · FAIXAS DE RARIDADE DA LOJA
+   Poucas faixas, validadas pelo nível da skin (o nível já é a
+   escada de progressão do jogo — a faixa só a nomeia, sem mudar
+   preço, nível, id ou nome de nenhuma skin). O nome "Lendário"
+   (skin comprável, nv 50, 5.000 🪙) NÃO foi mudado: ele é só uma
+   skin da faixa Lendário, e o Dragão fica numa faixa própria e
+   claramente separada ("Lendária · História"), porque só se
+   desbloqueia zerando as 30 fases da História. Faixas:
+   Comum nv 1–10 · Raro nv 11–25 · Épico nv 32–49 · Lendário
+   nv 50–56 (o vão 26–31 não tem skins — nenhuma skin cai fora
+   de faixa por causa dele). Derivada, não duplicada: se o nível
+   de uma skin mudar, a faixa acompanha sozinha.
+========================================================= */
+const RARIDADE_FAIXAS = [
+    { id: 'comum', rotulo: 'Comum', de: 1, ate: 10 },
+    { id: 'raro', rotulo: 'Raro', de: 11, ate: 25 },
+    { id: 'epico', rotulo: 'Épico', de: 32, ate: 49 },
+    { id: 'lendario', rotulo: 'Lendário', de: 50, ate: 56 }
+];
+const RARIDADE_HISTORIA = { id: 'historia', rotulo: 'Lendária · História' };
+function faixaRaridadeSkin(idSkin) {
+    const info = SKIN_INFO[idSkin];
+    if (!info) return null;
+    if (info.exclusivaHistoria) return RARIDADE_HISTORIA;
+    const faixa = RARIDADE_FAIXAS.find(f => info.nivel >= f.de && info.nivel <= f.ate);
+    return faixa || RARIDADE_FAIXAS[0];
+}
+let filtroRaridadeLoja = 'todas'; /* sessão: 'todas' ou id de faixa */
+
+/* =========================================================
+   ONDA 5 — ITEM 2 · CONTRASTE MAÇÃ × TEMA
+   Tabela WCAG da maçã vermelha (#e8262f, o preenchimento
+   principal da maçã) contra as DUAS células do tabuleiro de
+   cada tema (T[tema][1] e T[tema][2]) — vale o pior dos dois,
+   porque a maçã pode nascer em qualquer célula. Limite 3:1
+   (componente gráfico, WCAG não-texto). As cores dos temas NÃO
+   mudam: onde o contraste fica abaixo de 3:1, a maçã ganha um
+   anel externo extra (reforço do anel neon que já existe) em
+   desenharMaca(). Tabela calculada uma vez, na carga.
+========================================================= */
+const MACA_COR_CONTRASTE = [232, 38, 47];
+function nexusContrasteRelativo(rgb1, rgb2) {
+    const lum = (rgb) => {
+        const f = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+    };
+    const l1 = lum(rgb1), l2 = lum(rgb2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+const CONTRASTE_MACA_TEMA = {};
+Object.keys(T).forEach((chaveTema) => {
+    const t = T[chaveTema];
+    CONTRASTE_MACA_TEMA[chaveTema] = Math.min(
+        nexusContrasteRelativo(MACA_COR_CONTRASTE, t[1]),
+        nexusContrasteRelativo(MACA_COR_CONTRASTE, t[2])
+    );
+});
+function macaAnelDuploTema(chaveTema) {
+    const c = CONTRASTE_MACA_TEMA[chaveTema];
+    return typeof c === 'number' && c < 3;
+}
+/* Gancho de inspeção/teste da Onda 5 (ampliado nos itens 3–5). */
+if (typeof window !== 'undefined') {
+    window.__onda5 = {
+        faixaRaridadeSkin,
+        contrasteMacaTema: (t) => CONTRASTE_MACA_TEMA[t],
+        tabelaContrasteMaca: () => ({ ...CONTRASTE_MACA_TEMA }),
+        macaAnelDuploTema,
+        temasComNome: () => Object.keys(T).map(t => ({ chave: t, nome: THEME_LABEL[t] || t }))
+    };
+}
 
 /* =========================================================
    DIFICULDADE
@@ -360,12 +475,41 @@ const C = ['#00ff00', '#0096ff', '#ff00ff', '#ffff00', '#ff7800', '#ff0000', '#0
 /* =========================================================
    MODOS DE MAPA
 ========================================================= */
-const MAPMODES = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante', 'Mitose', 'Slither', 'Presa'];
+const MAPMODES = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante', 'Mitose', 'Slither', 'Presa', 'Pomar', 'Metamorfose', 'RelogioVivo'];
+/* Jogo principal 2D: a Arena Snake tem aba própria e NÃO entra na lista de
+   Mapa em Configuração — a lista só tem os modos 2D (9 clássicos + Mitose
+   + Presa + Pomar + Metamorfose + Relógio Vivo). MAPMODES continua completo
+   para ranking/conquistas. */
+const MAPMODES_2D = MAPMODES.filter(m => m !== 'Slither');
 const MAPMODE_LABEL = {
     Classico: 'Clássico', SemParede: 'Sem Parede', Infinito: 'Infinito', Velocidade: 'Velocidade',
     Tempo: 'Tempo', Obstaculos: 'Obstáculos', Caos: 'Caos', Espelho: 'Espelho', Gigante: 'Gigante 2x', Mitose: 'Mitose',
-    Slither: 'Arena Snake', Presa: 'Presa'
+    Slither: 'Arena Snake', Presa: 'Presa', Pomar: 'Pomar NEXUS', Metamorfose: 'Metamorfose', RelogioVivo: 'Relógio Vivo'
 };
+/* =========================================================
+   ASSINATURAS DOS MODOS (item 4) — uma cor + um ícone por modo,
+   usados no cartão/botão de entrada de cada modo (lista de Mapa,
+   aba Arena Snake e botão História). Não muda nomes nem regras.
+========================================================= */
+const MODO_ASSINATURA = {
+    Classico:  { cor: '#00ff88', icone: '🐍' },
+    SemParede: { cor: '#4dc3ff', icone: '🔁' },
+    Infinito:  { cor: '#8b7bff', icone: '♾️' },
+    Velocidade:{ cor: '#ffc15e', icone: '⚡' },
+    Tempo:     { cor: '#ff9f43', icone: '⏱️' },
+    Obstaculos:{ cor: '#d797ff', icone: '🧱' },
+    Caos:      { cor: '#dc7fff', icone: '🎲' },
+    Espelho:   { cor: '#7fe7ff', icone: '🪞' },
+    Gigante:   { cor: '#8dff5e', icone: '🦕' },
+    Mitose:    { cor: '#ff7ad9', icone: '🔀' },
+    Presa:     { cor: '#ff5e5e', icone: '🍎' },
+    Pomar:     { cor: '#7ed957', icone: '🌳' },
+    Metamorfose: { cor: '#c77dff', icone: '🐛' },
+    RelogioVivo: { cor: '#5ec8ff', icone: '🕐' },
+    Slither:   { cor: '#39d0ff', icone: '🌊' },
+    Historia:  { cor: '#ffd700', icone: '📖' }
+};
+function assinaturaModo(modo) { return MODO_ASSINATURA[modo] || MODO_ASSINATURA.Classico; }
 const LIMITE_TEMPO_MODO = 60;
 function modoEncolheMapa() {
     if (devAtivo() && devConfig.semEncolher) return false;
@@ -472,6 +616,11 @@ let rank = lerDadoLocal('snakeRank', [], Array.isArray).filter(item => item && t
 let name = localStorage.snakeName || '';
 let mapMode = localStorage.snakeMapMode || 'Classico';
 if (!MAPMODES.includes(mapMode)) mapMode = 'Classico';
+/* Jogo principal 2D: a Arena Snake tem aba própria e não é mais um modo de
+   Mapa — se o modo salvo for 'Slither' (ex.: o jogador jogou na Arena e o
+   INICIAR passou a abrir o offline), volta para o Clássico sem apagar o
+   resto do progresso (ranking, conquistas, skins, temas, moedas e XP). */
+if (mapMode === 'Slither') { mapMode = 'Classico'; localStorage.snakeMapMode = 'Classico'; }
 let skin = localStorage.snakeSkin || 'Solida';
 if (!SKIN_INFO[skin]) { skin = 'Solida'; localStorage.snakeSkin = skin; }
 
@@ -482,6 +631,41 @@ let ownedSkins = new Set(lerDadoLocal('snakeOwnedSkins', ['Solida', 'Listrada'],
 let coinsThisRun = 0;
 
 function playerLevel() { return 1 + Math.floor(totalXP / 100); }
+/* =========================================================
+   ITEM 3 — TOAST REAL DE LEVEL-UP
+   Todo ganho de XP passa por somarXP(): ele detecta a subida de
+   nível no momento exato e mostra o toast uma vez por subida.
+   Não muda nenhuma regra de XP, nível, recompensa ou desbloqueio.
+   (Ganhos restaurados de outra fonte — sincronização de conta e
+   recuperação de recompensa pendente — NÃO passam por aqui, para
+   o toast nunca disparar ao carregar o jogo.)
+========================================================= */
+let nexusLevelToastToken = 0;
+function somarXP(qtd) {
+    qtd = Math.max(0, Math.floor(Number(qtd) || 0));
+    if (!qtd) return;
+    const nivelAntes = playerLevel();
+    totalXP += qtd;
+    localStorage.snakeXP = totalXP;
+    const nivelDepois = playerLevel();
+    if (nivelDepois > nivelAntes) mostrarToastNivel(nivelDepois);
+    if (nivelDepois > nivelAntes) somNivel(); /* ITEM 1 — som: subiu de nível */
+}
+function mostrarToastNivel(novoNivel) {
+    const el = $('nexusLevelToast');
+    if (!el) return;
+    const desbloqueadas = Object.entries(SKIN_INFO)
+        .filter(([, info]) => info && info.nivel === novoNivel && !info.exclusivaHistoria)
+        .map(([, info]) => info.nome);
+    el.innerHTML = `<b>🎉 NÍVEL ${novoNivel}!</b><span>${desbloqueadas.length ? 'Nova skin disponível: ' + desbloqueadas.join(', ') + ' — veja na Loja de Skins!' : 'Você subiu de nível! Continue jogando.'}</span>`;
+    el.classList.remove('hide');
+    /* DRAGÃO ORIENTAL — baforada de fogo ao subir de nível (só
+       vale com a partida rodando e a cobra visível; no fim de partida
+       run já é false e nada dispara). */
+    if (run && s.length) nexusBaforadaFogo(s[0].x, s[0].y);
+    const token = ++nexusLevelToastToken;
+    setTimeout(() => { if (token === nexusLevelToastToken) el.classList.add('hide'); }, 4500);
+}
 function historiaZerada() {
     return typeof HISTORIA_NIVEIS !== 'undefined' && Array.isArray(historiaProgresso.completos) &&
         historiaProgresso.completos.length >= HISTORIA_NIVEIS.length;
@@ -547,7 +731,7 @@ function renderMissoes() {
         const desbloqueada = missaoDesbloqueada(m), completa = missaoCompleta(m), resgatada = missionState.claimed.includes(m.id);
         const estado = !desbloqueada ? 'BLOQUEADA' : resgatada ? 'RECOMPENSA RESGATADA' : completa ? 'CONCLUÍDA · RESGATE DISPONÍVEL' : 'EM ANDAMENTO';
         const progresso = progressoMissao(m), pct = Math.round(progresso / m.goal * 100);
-        return `<article class="nexus-mission-card ${!desbloqueada ? 'is-locked' : completa ? 'is-complete' : ''}"><span class="nexus-mission-group">${m.group}</span><span class="nexus-mission-state">${estado}</span><h3>${m.title}</h3><p>${desbloqueada ? m.text : 'Conclua e resgate as missões anteriores para desbloquear este objetivo.'}</p><div class="nexus-mission-track"><i style="width:${pct}%"></i></div><div class="nexus-mission-foot"><span>${progresso} / ${m.goal}</span><b>+${m.reward} ◈</b></div><button data-claim-mission="${m.id}" ${!desbloqueada || !completa || resgatada ? 'disabled' : ''}>${resgatada ? 'RESGATADA' : completa ? 'RESGATAR RECOMPENSA' : desbloqueada ? 'EM ANDAMENTO' : 'BLOQUEADA'}</button>${resgatada && !avaliacaoRegistrada('missao', m.id) ? `<button class="nexus-mission-avaliar" data-avaliar-missao="${m.id}">✎ AVALIAR MISSÃO</button>` : ''}</article>`;
+        return `<article class="nexus-mission-card ${!desbloqueada ? 'is-locked' : completa ? 'is-complete' : ''}"><span class="nexus-mission-group">${m.group}</span><span class="nexus-mission-state">${estado}</span><h3>${m.title}</h3><p>${desbloqueada ? m.text : 'Conclua e resgate as missões anteriores para desbloquear este objetivo.'}</p><div class="nexus-mission-track"><i style="width:${pct}%"></i></div><div class="nexus-mission-foot"><span>${progresso} / ${m.goal}</span><b>+${m.reward} ◈</b></div><button data-claim-mission="${m.id}" ${!desbloqueada || !completa || resgatada ? 'disabled' : ''}>${resgatada ? 'RESGATADA' : completa ? 'RESGATAR RECOMPENSA' : desbloqueada ? 'EM ANDAMENTO' : 'BLOQUEADA'}</button>${resgatada ? `<button class="nexus-mission-avaliar" data-avaliar-missao="${m.id}">${avaliacaoRegistrada('missao', m.id) ? '✎ EDITAR AVALIAÇÃO' : '✎ AVALIAR MISSÃO'}</button>` : ''}</article>`;
     }).join('');
     list.querySelectorAll('[data-claim-mission]').forEach(button => button.addEventListener('click', () => resgatarMissao(button.dataset.claimMission)));
     list.querySelectorAll('[data-avaliar-missao]').forEach(button => button.addEventListener('click', () => {
@@ -598,20 +782,57 @@ function recuperarRecompensaMissaoPendente() {
      componente recebe itens {texto, correto, detalhe} e
      depois poderá receber perguntas de quiz sem mudar a
      interface.
-   Armazenamento no mesmo padrão das missões/conquistas:
-   localStorage (snakeNexusAjuda) + user_metadata.nexus_ajuda,
-   sem tabela nova no Supabase e sem duplicar dados: uma
-   avaliação e um feedback por conteúdo (tipo + ref).
+   Armazenamento em duas camadas: o jogo guarda a avaliação e o
+   feedback no aparelho (localStorage snakeNexusAjuda +
+   user_metadata.nexus_ajuda, como antes) e ENVIA DE VERDADE para
+   o Supabase, tabela pública `feedback` (projeto DiegoAlvesDs's
+   Project, ref yfijtchpwohulhzamlre): POST /rest/v1/feedback com
+   a chave publicável, no mesmo padrão REST do ranking. Cada envio
+   é uma linha nova; editar marca eh_edicao=true e guarda a
+   primeira avaliação (primeira_avaliacao / primeira_data). A tela
+   só diz "enviado" quando o insert confirma (HTTP 201): sem
+   conexão ou com falha, o envio fica na fila local
+   (snakeNexusFeedbackPendente) e é reenviado na próxima abertura
+   do jogo ou quando a conexão voltar — e a tela diz a verdade
+   ("Salvo no aparelho — será enviado quando houver conexão.").
+   Avaliação editável: os botões Fácil/Médio/Difícil nunca ficam
+   desabilitados por já ter avaliado, e o texto pode ser reenviado.
+   Só avalia quem esteve lá: o painel só abre a partir de uma
+   partida jogada (vitória ou derrota, no overlay de resultado da
+   História) ou de missão já resgatada. Anti-spam: intervalo
+   mínimo de 60 s entre envios do mesmo conteúdo e tipo
+   (avaliação ou texto), e texto de até 140 caracteres, no
+   padrão da comunidade. Sem XP, moedas ou recompensa por enviar.
    Nenhum conteúdo de ensino é criado nesta etapa.
 ========================================================= */
 const AJUDA_AVALIACAO_NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
 const AJUDA_DEFAULT = { avaliacoes: [], feedbacks: [], dicasVistas: {} };
 let ajudaState = lerDadoLocal('snakeNexusAjuda', AJUDA_DEFAULT, v => v && typeof v === 'object') || { ...AJUDA_DEFAULT };
+/* Avaliação editável: guarda a primeira e a atual, com data.
+   Entradas antigas (só nivel + data) ganham primeira/atual iguais
+   à avaliação que já existia. */
+function normalizarAvaliacao(a) {
+    const primeira = (a.primeira && AJUDA_AVALIACAO_NIVEIS[a.primeira.nivel])
+        ? { nivel: a.primeira.nivel, data: a.primeira.data || a.data }
+        : { nivel: a.nivel, data: a.data };
+    const atual = (a.atual && AJUDA_AVALIACAO_NIVEIS[a.atual.nivel])
+        ? { nivel: a.atual.nivel, data: a.atual.data || a.data }
+        : { nivel: a.nivel, data: a.data };
+    return { ...a, primeira, atual, envio: a.envio === 'enviado' ? 'enviado' : (a.envio === 'pendente' ? 'pendente' : null) };
+}
+function normalizarFeedback(f) {
+    return {
+        ...f,
+        primeiraTexto: f.primeiraTexto || f.texto,
+        primeiraData: f.primeiraData || f.data,
+        envio: f.envio === 'enviado' ? 'enviado' : (f.envio === 'pendente' ? 'pendente' : null)
+    };
+}
 ajudaState = {
     ...AJUDA_DEFAULT,
     ...ajudaState,
-    avaliacoes: Array.isArray(ajudaState.avaliacoes) ? ajudaState.avaliacoes.filter(a => a && typeof a === 'object' && AJUDA_AVALIACAO_NIVEIS[a.nivel] && typeof a.tipo === 'string' && typeof a.ref === 'string') : [],
-    feedbacks: Array.isArray(ajudaState.feedbacks) ? ajudaState.feedbacks.filter(f => f && typeof f === 'object' && typeof f.tipo === 'string' && typeof f.ref === 'string' && typeof f.texto === 'string') : [],
+    avaliacoes: Array.isArray(ajudaState.avaliacoes) ? ajudaState.avaliacoes.filter(a => a && typeof a === 'object' && AJUDA_AVALIACAO_NIVEIS[a.nivel] && typeof a.tipo === 'string' && typeof a.ref === 'string').map(normalizarAvaliacao) : [],
+    feedbacks: Array.isArray(ajudaState.feedbacks) ? ajudaState.feedbacks.filter(f => f && typeof f === 'object' && typeof f.tipo === 'string' && typeof f.ref === 'string' && typeof f.texto === 'string').map(normalizarFeedback) : [],
     dicasVistas: (ajudaState.dicasVistas && typeof ajudaState.dicasVistas === 'object' && !Array.isArray(ajudaState.dicasVistas)) ? ajudaState.dicasVistas : {}
 };
 let ajudaSaveTimer = 0;
@@ -636,13 +857,13 @@ function mesclarAjuda(remoto) {
     const avaliacoesVistas = new Set(ajudaState.avaliacoes.map(chaveAv));
     (Array.isArray(remoto.avaliacoes) ? remoto.avaliacoes : []).forEach(a => {
         if (a && typeof a === 'object' && AJUDA_AVALIACAO_NIVEIS[a.nivel] && typeof a.tipo === 'string' && typeof a.ref === 'string' && !avaliacoesVistas.has(chaveAv(a))) {
-            ajudaState.avaliacoes.push(a); avaliacoesVistas.add(chaveAv(a));
+            ajudaState.avaliacoes.push(normalizarAvaliacao(a)); avaliacoesVistas.add(chaveAv(a));
         }
     });
     const feedbacksVistos = new Set(ajudaState.feedbacks.map(f => `${f.tipo}:${f.ref}`));
     (Array.isArray(remoto.feedbacks) ? remoto.feedbacks : []).forEach(f => {
         if (f && typeof f === 'object' && typeof f.tipo === 'string' && typeof f.ref === 'string' && typeof f.texto === 'string' && !feedbacksVistos.has(`${f.tipo}:${f.ref}`)) {
-            ajudaState.feedbacks.push(f); feedbacksVistos.add(`${f.tipo}:${f.ref}`);
+            ajudaState.feedbacks.push(normalizarFeedback(f)); feedbacksVistos.add(`${f.tipo}:${f.ref}`);
         }
     });
     if (remoto.dicasVistas && typeof remoto.dicasVistas === 'object') {
@@ -654,20 +875,186 @@ function mesclarAjuda(remoto) {
 }
 function avaliacaoRegistrada(tipo, ref) { return ajudaState.avaliacoes.find(a => a.tipo === tipo && a.ref === ref) || null; }
 function feedbackRegistrado(tipo, ref) { return ajudaState.feedbacks.find(f => f.tipo === tipo && f.ref === ref) || null; }
+
+/* =========================================================
+   ENVIO DO FEEDBACK PARA O SUPABASE (tabela `feedback`)
+   Mesmo padrão REST do ranking: POST /rest/v1/feedback com a
+   chave publicável. Só retorna true quando o insert confirma
+   (HTTP 201). Sem conexão ou com falha, o envio vai para a fila
+   local (snakeNexusFeedbackPendente) e é reenviado na próxima
+   abertura do jogo ou quando a conexão voltar. Anti-spam:
+   intervalo mínimo de 60 s entre envios (padrão da comunidade).
+========================================================= */
+const FEEDBACK_FILA_CHAVE = 'snakeNexusFeedbackPendente';
+const FEEDBACK_INTERVALO_MS = 60 * 1000;
+const FEEDBACK_MAX_TEXTO = 140;
+let feedbackUltimoEnvio = {}; /* 'tipo:ref:avaliacao' | 'tipo:ref:feedback' -> ms do último envio confirmado */
+let feedbackEnvioEmAndamento = {}; /* 'tipo:ref:avaliacao' | 'tipo:ref:feedback' */
+let feedbackFlushTimer = 0;
+function montarPayloadFeedback(tipo, ref, dados) {
+    const mFase = tipo === 'fase' ? /^fase-(\d+)$/.exec(ref) : null;
+    return {
+        apelido: (typeof nickDaConta === 'string' && nickDaConta) ? nickDaConta : nomeDaConta(usuarioLogado),
+        jogador_id: usuarioLogado ? usuarioLogado.id : null,
+        origem_tipo: tipo,
+        origem_ref: ref,
+        fase: mFase ? parseInt(mFase[1], 10) : null,
+        avaliacao: dados.avaliacao || null,
+        texto: dados.texto || null,
+        eh_edicao: !!dados.ehEdicao,
+        primeira_avaliacao: dados.primeiraAvaliacao || null,
+        primeira_data: dados.primeiraData || null
+    };
+}
+async function enviarFeedbackSupabase(corpo) {
+    try {
+        const resposta = await fetch(`${SUPABASE_URL}/rest/v1/feedback`, {
+            method: 'POST',
+            headers: {
+                'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
+                'Content-Type': 'application/json', 'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify(corpo)
+        });
+        return resposta.status === 201;
+    } catch (erro) { console.warn('Feedback sem conexão — fica na fila do aparelho.', erro); return false; }
+}
+function carregarFilaFeedback() {
+    try { const v = JSON.parse(localStorage.getItem(FEEDBACK_FILA_CHAVE) || '[]'); return Array.isArray(v) ? v : []; }
+    catch { return []; }
+}
+function salvarFilaFeedback(fila) {
+    try { localStorage.setItem(FEEDBACK_FILA_CHAVE, JSON.stringify(fila.slice(-50))); }
+    catch (erro) { console.warn('Não foi possível guardar o feedback na fila.', erro); }
+}
+function enfileirarFeedbackPendente(corpo) {
+    const fila = carregarFilaFeedback();
+    fila.push({ ...corpo, _filaEm: new Date().toISOString() });
+    salvarFilaFeedback(fila);
+}
+function chaveKindFeedback(corpo) {
+    return `${corpo.origem_tipo}:${corpo.origem_ref}:${corpo.texto ? 'feedback' : 'avaliacao'}`;
+}
+function agendarFlushFeedback() {
+    if (feedbackFlushTimer) return;
+    /* Reagenda para quando o item mais próximo da fila puder sair:
+       o intervalo é por conteúdo e por tipo (avaliação ou texto) —
+       avaliar e logo depois enviar o texto não espera 60 s. */
+    const fila = carregarFilaFeedback();
+    let falta = FEEDBACK_INTERVALO_MS;
+    fila.forEach(item => {
+        const restoMs = FEEDBACK_INTERVALO_MS - (Date.now() - (feedbackUltimoEnvio[chaveKindFeedback(item)] || 0));
+        if (restoMs < falta) falta = restoMs;
+    });
+    feedbackFlushTimer = setTimeout(() => { feedbackFlushTimer = 0; tentarEnviarFeedbacksPendentes(); }, Math.max(1000, falta));
+}
+async function tentarEnviarFeedbacksPendentes() {
+    const fila = carregarFilaFeedback();
+    if (!fila.length) return 0;
+    let enviados = 0;
+    const enviadosItens = [];
+    const resto = [];
+    for (const item of fila) {
+        const chaveKind = chaveKindFeedback(item);
+        if (Date.now() - (feedbackUltimoEnvio[chaveKind] || 0) < FEEDBACK_INTERVALO_MS) { resto.push(item); continue; }
+        const { _filaEm, ...corpo } = item;
+        if (await enviarFeedbackSupabase(corpo)) { enviados++; enviadosItens.push(corpo); feedbackUltimoEnvio[chaveKind] = Date.now(); }
+        else { resto.push(item); break; /* sem conexão: não adianta insistir nos demais agora */ }
+    }
+    salvarFilaFeedback(resto);
+    if (resto.length) agendarFlushFeedback();
+    if (enviadosItens.length) {
+        /* Marca como enviado só o registro local cujo envio saiu e que
+           não tem outro envio pendente na fila para o mesmo conteúdo. */
+        let mudou = false;
+        enviadosItens.forEach(corpo => {
+            const aindaPendente = resto.some(r => r.origem_tipo === corpo.origem_tipo && r.origem_ref === corpo.origem_ref && !!r.texto === !!corpo.texto);
+            if (aindaPendente) return;
+            if (corpo.texto) { const f = feedbackRegistrado(corpo.origem_tipo, corpo.origem_ref); if (f && f.envio === 'pendente') { f.envio = 'enviado'; mudou = true; } }
+            else if (corpo.avaliacao) { const a = avaliacaoRegistrada(corpo.origem_tipo, corpo.origem_ref); if (a && a.envio === 'pendente') { a.envio = 'enviado'; mudou = true; } }
+        });
+        if (mudou) { salvarAjuda(); reRenderPainelAvaliacaoAberto(); }
+    }
+    return enviados;
+}
+/* 'enviado' só com HTTP 201 confirmado; qualquer outro caso vira fila. */
+async function enviarOuEnfileirarFeedback(corpo) {
+    const chaveKind = chaveKindFeedback(corpo);
+    if (Date.now() - (feedbackUltimoEnvio[chaveKind] || 0) < FEEDBACK_INTERVALO_MS) { enfileirarFeedbackPendente(corpo); agendarFlushFeedback(); return 'pendente'; }
+    if (await enviarFeedbackSupabase(corpo)) { feedbackUltimoEnvio[chaveKind] = Date.now(); return 'enviado'; }
+    enfileirarFeedbackPendente(corpo);
+    return 'pendente';
+}
+function formatarDataCurta(iso) {
+    try {
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    } catch { return ''; }
+}
+function escaparTextoFeedback(texto) {
+    return String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+/* Avaliação editável: nunca recusa a 2ª (nem a 3ª) avaliação.
+   Guarda a primeira e a atual, com data, e envia cada mudança
+   como linha nova no Supabase (eh_edicao=true quando for edição). */
 function registrarAvaliacao(tipo, ref, titulo, nivel) {
-    if (!AJUDA_AVALIACAO_NIVEIS[nivel] || avaliacaoRegistrada(tipo, ref)) return false;
-    ajudaState.avaliacoes.push({ tipo, ref, titulo, nivel, data: new Date().toISOString() });
+    if (!AJUDA_AVALIACAO_NIVEIS[nivel]) return null;
+    const agora = new Date().toISOString();
+    const anterior = avaliacaoRegistrada(tipo, ref);
+    const ehEdicao = !!anterior;
+    const primeira = anterior ? (anterior.primeira || { nivel: anterior.nivel, data: anterior.data }) : { nivel, data: agora };
+    const av = anterior || { tipo, ref, titulo };
+    av.nivel = nivel; av.data = agora; av.titulo = titulo;
+    av.primeira = primeira; av.atual = { nivel, data: agora };
+    av.envio = 'enviando';
+    if (!anterior) ajudaState.avaliacoes.push(av);
     if (ajudaState.avaliacoes.length > 100) ajudaState.avaliacoes = ajudaState.avaliacoes.slice(-100);
     salvarAjuda();
-    return true;
+    const chave = `${tipo}:${ref}:avaliacao`;
+    feedbackEnvioEmAndamento[chave] = true;
+    enviarOuEnfileirarFeedback(montarPayloadFeedback(tipo, ref, {
+        avaliacao: nivel, ehEdicao,
+        primeiraAvaliacao: primeira.nivel, primeiraData: primeira.data
+    })).then(status => {
+        av.envio = status;
+        delete feedbackEnvioEmAndamento[chave];
+        salvarAjuda();
+        reRenderPainelAvaliacaoAberto(tipo, ref);
+    });
+    return av;
 }
+/* Texto de feedback editável: reenviar guarda a primeira versão e
+   envia uma linha nova (eh_edicao=true) com o texto atual. */
 function registrarFeedback(tipo, ref, titulo, texto) {
-    const limpo = String(texto || '').trim().slice(0, 140);
-    if (!limpo || feedbackRegistrado(tipo, ref)) return false;
-    ajudaState.feedbacks.push({ tipo, ref, titulo, texto: limpo, data: new Date().toISOString() });
+    const limpo = String(texto || '').trim().slice(0, FEEDBACK_MAX_TEXTO);
+    if (!limpo) return null;
+    const agora = new Date().toISOString();
+    const anterior = feedbackRegistrado(tipo, ref);
+    const ehEdicao = !!anterior;
+    const primeiraTexto = anterior ? (anterior.primeiraTexto || anterior.texto) : limpo;
+    const primeiraData = anterior ? (anterior.primeiraData || anterior.data) : agora;
+    const fb = anterior || { tipo, ref, titulo };
+    fb.texto = limpo; fb.data = agora; fb.titulo = titulo;
+    fb.primeiraTexto = primeiraTexto; fb.primeiraData = primeiraData;
+    fb.envio = 'enviando';
+    if (!anterior) ajudaState.feedbacks.push(fb);
     if (ajudaState.feedbacks.length > 50) ajudaState.feedbacks = ajudaState.feedbacks.slice(-50);
     salvarAjuda();
-    return true;
+    const av = avaliacaoRegistrada(tipo, ref);
+    const chave = `${tipo}:${ref}:feedback`;
+    feedbackEnvioEmAndamento[chave] = true;
+    enviarOuEnfileirarFeedback(montarPayloadFeedback(tipo, ref, {
+        avaliacao: av ? av.nivel : null, texto: limpo, ehEdicao,
+        primeiraAvaliacao: av && av.primeira ? av.primeira.nivel : (av ? av.nivel : null),
+        primeiraData: av && av.primeira ? av.primeira.data : (av ? av.data : null)
+    })).then(status => {
+        fb.envio = status;
+        delete feedbackEnvioEmAndamento[chave];
+        salvarAjuda();
+        reRenderPainelAvaliacaoAberto(tipo, ref);
+    });
+    return fb;
 }
 
 /* Painel reutilizável de avaliação + feedback. O mesmo
@@ -677,27 +1064,69 @@ function registrarFeedback(tipo, ref, titulo, texto) {
 function htmlPainelAvaliacao(ctx) {
     const av = avaliacaoRegistrada(ctx.tipo, ctx.ref);
     const fb = feedbackRegistrado(ctx.tipo, ctx.ref);
+    const chave = `${ctx.tipo}:${ctx.ref}`;
+    const enviandoAv = !!feedbackEnvioEmAndamento[chave + ':avaliacao'] || (av && av.envio === 'enviando');
+    /* Botões NUNCA desabilitados por já ter avaliado: a avaliação é
+       editável — clicar de novo muda a avaliação (e envia a mudança). */
     const botoes = Object.entries(AJUDA_AVALIACAO_NIVEIS).map(([valor, rotulo]) =>
-        `<button type="button" class="nexus-avaliacao-opcao${av && av.nivel === valor ? ' is-selecionada' : ''}" data-avaliar-nivel="${valor}" ${av ? 'disabled' : ''}>${rotulo}</button>`).join('');
-    const areaFeedback = fb
-        ? `<p class="nexus-avaliacao-confirmacao">✓ Feedback enviado — obrigado por ajudar a melhorar o jogo!</p>`
-        : `<span class="nexus-avaliacao-rotulo">O que você precisa melhorar aqui?</span>
-           <textarea class="nexus-feedback-texto" maxlength="140" rows="2" placeholder="Ex.: preciso treinar curvas fechadas..."></textarea>
-           <button type="button" class="nexus-avaliacao-enviar" data-enviar-feedback>ENVIAR FEEDBACK</button>
-           <p class="nexus-avaliacao-obs">Curto e direto: até 140 caracteres.</p>`;
+        `<button type="button" class="nexus-avaliacao-opcao${av && av.nivel === valor ? ' is-selecionada' : ''}" data-avaliar-nivel="${valor}">${rotulo}</button>`).join('');
+    let linhaAvaliacao = '';
+    if (av) {
+        const dataAv = formatarDataCurta(av.atual ? av.atual.data : av.data);
+        const primeira = av.primeira && av.primeira.nivel !== av.nivel
+            ? ` (antes: ${AJUDA_AVALIACAO_NIVEIS[av.primeira.nivel]})` : '';
+        const statusAv = enviandoAv ? ' Enviando…'
+            : av.envio === 'pendente' ? ' Salvo no aparelho — será enviado quando houver conexão.'
+            : '';
+        linhaAvaliacao = `<p class="nexus-avaliacao-confirmacao">✓ Você avaliou como “${AJUDA_AVALIACAO_NIVEIS[av.nivel]}”${dataAv ? ` · ${dataAv}` : ''}${primeira}.${statusAv}</p>`;
+    }
+    const enviandoFb = !!feedbackEnvioEmAndamento[chave + ':feedback'] || (fb && fb.envio === 'enviando');
+    /* "✓ Feedback enviado" SÓ aparece quando o Supabase confirma o
+       insert (HTTP 201). Antes disso: "Enviando…" ou a verdade sobre
+       a fila local. O texto fica no campo para poder ser editado e
+       reenviado — a opinião nunca some do painel. */
+    let statusFb = '';
+    if (fb) {
+        if (enviandoFb) statusFb = `<p class="nexus-avaliacao-status">Enviando…</p>`;
+        else if (fb.envio === 'enviado') statusFb = `<p class="nexus-avaliacao-confirmacao">✓ Feedback enviado — obrigado por ajudar a melhorar o jogo!</p>`;
+        else if (fb.envio === 'pendente') statusFb = `<p class="nexus-avaliacao-status">Salvo no aparelho — será enviado quando houver conexão.</p>`;
+    }
+    const areaFeedback = `<span class="nexus-avaliacao-rotulo">O que você precisa melhorar aqui?</span>
+           <textarea class="nexus-feedback-texto" maxlength="140" rows="2" placeholder="Ex.: preciso treinar curvas fechadas...">${fb ? escaparTextoFeedback(fb.texto) : ''}</textarea>
+           <button type="button" class="nexus-avaliacao-enviar" data-enviar-feedback>${fb ? 'REENVIAR FEEDBACK' : 'ENVIAR FEEDBACK'}</button>
+           <p class="nexus-avaliacao-obs">Curto e direto: até 140 caracteres.${fb ? ' Você pode editar e reenviar quando quiser.' : ''}</p>
+           ${statusFb}`;
     return `<div class="nexus-avaliacao">
         <span class="nexus-avaliacao-overline">AVALIAÇÃO E AJUDA</span>
         <h3>Como foi ${ctx.titulo}?</h3>
         <p class="nexus-avaliacao-pergunta">O conteúdo estava fácil, médio ou difícil para você?</p>
         <div class="nexus-avaliacao-opcoes">${botoes}</div>
-        ${av ? `<p class="nexus-avaliacao-confirmacao">✓ Você avaliou como “${AJUDA_AVALIACAO_NIVEIS[av.nivel]}”.</p>` : ''}
+        ${linhaAvaliacao}
         ${areaFeedback}
         ${ctx.revisao ? `<button type="button" class="nexus-avaliacao-revisao" data-ver-revisao>📋 VER REVISÃO</button>` : ''}
     </div>`;
 }
+/* Último painel aberto (overlay da História ou quadro de missões):
+   a confirmação assíncrona do envio re-renderiza só ele, sem
+   tocar no resto da tela. */
+let painelAvaliacaoAberto = null;
+function reRenderPainelAvaliacaoAberto(tipo, ref) {
+    if (!painelAvaliacaoAberto) return;
+    const { container, ctx } = painelAvaliacaoAberto;
+    if (!container || !document.contains(container)) { painelAvaliacaoAberto = null; return; }
+    if (tipo && ref && (ctx.tipo !== tipo || ctx.ref !== ref)) return;
+    ligarPainelAvaliacao(container, ctx);
+}
 function ligarPainelAvaliacao(container, ctx) {
     if (!container) return;
+    /* Preserva o rascunho digitado se o painel for re-renderizado por
+       uma confirmação assíncrona enquanto o jogador escreve. */
+    const campoAntigo = container.querySelector('.nexus-feedback-texto');
+    const rascunho = campoAntigo && !feedbackRegistrado(ctx.tipo, ctx.ref) ? campoAntigo.value : null;
     container.innerHTML = htmlPainelAvaliacao(ctx);
+    painelAvaliacaoAberto = { container, ctx };
+    const campoNovo = container.querySelector('.nexus-feedback-texto');
+    if (campoNovo && rascunho) campoNovo.value = rascunho;
     container.querySelectorAll('[data-avaliar-nivel]').forEach(btn => btn.addEventListener('click', () => {
         if (registrarAvaliacao(ctx.tipo, ctx.ref, ctx.titulo, btn.dataset.avaliarNivel)) ligarPainelAvaliacao(container, ctx);
     }));
@@ -734,6 +1163,11 @@ function abrirAvaliacaoMissao(m) {
     });
     painel.scrollIntoView({ block: 'start' });
 }
+
+/* Feedback pendente: tenta enviar ao abrir o jogo e quando a
+   conexão voltar (online). O insert só é confirmado pelo 201. */
+tentarEnviarFeedbacksPendentes();
+window.addEventListener('online', tentarEnviarFeedbacksPendentes);
 
 /* =========================================================
    DICAS CONTEXTUAIS (Etapa 2)
@@ -779,6 +1213,15 @@ const DICAS_JOGO = {
     Gigante: [
         'No modo Gigante, o mapa é enorme: a cobra demora para cruzar — planeje rotas longas.'
     ],
+    Pomar: [
+        'No Pomar, plantar custa 2 segmentos: só plante quando a cobra tiver ao menos 5 segmentos — a árvore devolve 3 maçãs em 20 s.'
+    ],
+    Metamorfose: [
+        'Na Metamorfose, cada estágio muda a cobra: Filhote é rápida, Ancestral é lenta e cresce mais por maçã. A troca de pele custa 3 segmentos.'
+    ],
+    RelogioVivo: [
+        'No Relógio Vivo, a arena segue a hora real: à noite as maçãs valem o dobro. A lendária das 03:33 também nasce a cada 33 maçãs.'
+    ],
     historia_macas: [
         'Objetivo da fase: coma as maçãs pedidas antes de bater em algo.'
     ],
@@ -787,6 +1230,9 @@ const DICAS_JOGO = {
     ],
     historia_tempo: [
         'Objetivo da fase: sobreviva até o tempo acabar — evite riscos desnecessários.'
+    ],
+    historia_sobreviver: [
+        'Objetivo da fase: sobreviva até o tempo acabar fugindo da sombra — ela é mais lenta que você, mas não pare de se mexer.'
     ],
     historia_macasEmTempo: [
         'Objetivo da fase: coma as maçãs rápido — o tempo é curto, priorize as mais próximas.'
@@ -1203,9 +1649,11 @@ const ACHIEVEMENT_DEFS = [
     /* --- Expansão: Secretas (descrição escondida até desbloquear) --- */
     { id: 'score-500', icon: '🌌', title: 'Além do esperado', group: 'SECRETAS', text: 'Alcance 500 pontos em uma partida.', metric: 'best', goal: 500, rewardXP: 150, rewardCoins: 150, secret: true },
     { id: 'caos-run', icon: '🎲', title: 'Loucura total', group: 'SECRETAS', text: 'Finalize uma partida oficial no modo Caos.', metric: 'runsCaos', goal: 1, rewardXP: 40, rewardCoins: 40, secret: true },
-    { id: 'caos-180', icon: '🌪️', title: 'Sobrevivente do caos', group: 'SECRETAS', text: 'Sobreviva por 3 minutos em uma partida oficial no modo Caos.', metric: 'maxTimeCaos', goal: 180, rewardXP: 80, rewardCoins: 80, secret: true }
+    { id: 'caos-180', icon: '🌪️', title: 'Sobrevivente do caos', group: 'SECRETAS', text: 'Sobreviva por 3 minutos em uma partida oficial no modo Caos.', metric: 'maxTimeCaos', goal: 180, rewardXP: 80, rewardCoins: 80, secret: true },
+    { id: 'misterio-dourado', icon: '❓', title: '???', group: 'SECRETAS', text: 'Você encontrou algo que não deveria estar ali...', metric: 'easterEgg', goal: 1, rewardXP: 100, rewardCoins: 100, secret: true },
+    { id: 'easter-egg', icon: '🥚', title: 'Easter Egg', group: 'SECRETAS', text: 'Você achou a maçã dourada secreta!', metric: 'easterEgg', goal: 1, rewardXP: 150, rewardCoins: 150, secret: true }
 ];
-const ACHIEVEMENT_STATS_DEFAULT = { starts: 0, consecRuns: 0, maxTime: 0, maxTimeCaos: 0, runsCaos: 0, runsInsano: 0, bestInsano: 0, runsTempoSemColisao: 0, modesPlayed: [], diffsPlayed: [], themesUsed: [], days: [], lastDay: '', streak: 0, runsToday: { date: '', count: 0 } };
+const ACHIEVEMENT_STATS_DEFAULT = { starts: 0, consecRuns: 0, maxTime: 0, maxTimeCaos: 0, runsCaos: 0, runsInsano: 0, bestInsano: 0, runsTempoSemColisao: 0, easterEgg: 0, modesPlayed: [], diffsPlayed: [], themesUsed: [], days: [], lastDay: '', streak: 0, runsToday: { date: '', count: 0 } };
 function diaLocalISO(data) {
     const d = data instanceof Date ? data : new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1226,7 +1674,7 @@ function recomputarStreak(dias) {
 function normalizarEstatisticasConquista(v) {
     const base = { ...ACHIEVEMENT_STATS_DEFAULT, runsToday: { ...ACHIEVEMENT_STATS_DEFAULT.runsToday } };
     if (!v || typeof v !== 'object') return base;
-    ['starts', 'consecRuns', 'maxTime', 'maxTimeCaos', 'runsCaos', 'runsInsano', 'bestInsano', 'runsTempoSemColisao', 'streak'].forEach(k => { base[k] = Math.max(0, Math.floor(Number(v[k]) || 0)); });
+    ['starts', 'consecRuns', 'maxTime', 'maxTimeCaos', 'runsCaos', 'runsInsano', 'bestInsano', 'runsTempoSemColisao', 'easterEgg', 'streak'].forEach(k => { base[k] = Math.max(0, Math.floor(Number(v[k]) || 0)); });
     ['modesPlayed', 'diffsPlayed', 'themesUsed', 'days'].forEach(k => { base[k] = Array.isArray(v[k]) ? [...new Set(v[k].filter(x => typeof x === 'string'))] : []; });
     base.lastDay = typeof v.lastDay === 'string' ? v.lastDay : '';
     if (v.runsToday && typeof v.runsToday === 'object') base.runsToday = { date: typeof v.runsToday.date === 'string' ? v.runsToday.date : '', count: Math.max(0, Math.floor(Number(v.runsToday.count) || 0)) };
@@ -1262,6 +1710,7 @@ function progressoConquista(a) {
     if (a.metric === 'runsInsano') return Math.min(a.goal, st.runsInsano || 0);
     if (a.metric === 'bestInsano') return Math.min(a.goal, st.bestInsano || 0);
     if (a.metric === 'tempoSemColisao') return Math.min(a.goal, st.runsTempoSemColisao || 0);
+    if (a.metric === 'easterEgg') return Math.min(a.goal, st.easterEgg || 0);
     if (a.metric === 'consecRuns') return Math.min(a.goal, st.consecRuns || 0);
     if (a.metric === 'runsToday') return (st.runsToday && st.runsToday.date === hoje) ? Math.min(a.goal, st.runsToday.count || 0) : 0;
     if (a.metric === 'streak') return Math.min(a.goal, st.streak || 0);
@@ -1283,7 +1732,7 @@ function mesclarConquistas(remoto) {
 function mesclarEstatisticasConquista(remoto) {
     const st = conquistaStats();
     const r = normalizarEstatisticasConquista(remoto);
-    ['starts', 'consecRuns', 'maxTime', 'maxTimeCaos', 'runsCaos', 'runsInsano', 'bestInsano', 'runsTempoSemColisao'].forEach(k => { st[k] = Math.max(Number(st[k]) || 0, Number(r[k]) || 0); });
+    ['starts', 'consecRuns', 'maxTime', 'maxTimeCaos', 'runsCaos', 'runsInsano', 'bestInsano', 'runsTempoSemColisao', 'easterEgg'].forEach(k => { st[k] = Math.max(Number(st[k]) || 0, Number(r[k]) || 0); });
     ['modesPlayed', 'diffsPlayed', 'themesUsed'].forEach(k => { st[k] = [...new Set([...(st[k] || []), ...(r[k] || [])])]; });
     st.days = [...new Set([...(st.days || []), ...(r.days || [])])].sort();
     st.streak = recomputarStreak(st.days);
@@ -1345,7 +1794,7 @@ function resgatarConquista(id) {
     try { localStorage.setItem('snakeNexusConquistas', JSON.stringify(conquistaState)); }
     catch (erro) { conquistaState.claimed = conquistaState.claimed.filter(value => value !== id); conquistaState.pendingReward = null; console.error('Não foi possível registrar a recompensa.', erro); return; }
     coins = conquistaState.pendingReward.coinsAfter;
-    totalXP = conquistaState.pendingReward.xpAfter;
+    somarXP(a.rewardXP);
     localStorage.snakeCoins = coins;
     localStorage.snakeXP = totalXP;
     conquistaState.pendingReward = null;
@@ -1433,7 +1882,7 @@ let conquistaToastToken = 0;
 let ultimaVerificacaoConquistas = 0;
 function verificarNovasConquistas(forcar = false) {
     if (!conquistaState.notifiedSeeded) return;
-    /* Defesa contra lag: a verificação varre as 44 conquistas e é chamada
+    /* Defesa contra lag: a verificação varre as 46 conquistas e é chamada
        a cada maçã comida (registrarMetricaMissao). Sem limite, isso vira
        trabalho repetido no caminho quente do jogo e, quando há desbloqueio,
        dispara gravação + sincronização com a conta. No máximo 1 vez por
@@ -1502,13 +1951,80 @@ let grow2 = 0;
 let macaDourada = null;     /* {x, y} ou null */
 let proximaDouradaEm = 0;   /* gameTime (s) da próxima dourada */
 let douradaExpiraEm = 0;
+/* EASTER EGG — maçã dourada secreta (ideia 1 de EASTER_EGG_IDEIAS.md).
+   Só no jogo clássico 2D: nunca na História, Mitose, Arena Snake ou
+   Presa. Não substitui a maçã normal nem mexe em pontos/missões.
+   Nada na interface anuncia o segredo: ele só existe no instante em
+   que a maçã aparece na partida e no toast de conquista ao comê-la. */
+let macaSecreta = null;          /* {x, y} da maçã secreta, ou null */
+let macaSecretaSorteada = false; /* esta partida foi sorteada */
+let macaSecretaApareceEm = 0;    /* gameTime (s) em que ela surge */
+let macaSecretaExpiraEm = 0;     /* gameTime (s) em que ela some */
+const MACA_SECRETA_CHANCE = 0.05;       /* ~1 em 20 partidas */
+const MACA_SECRETA_DURACAO = 8;         /* segundos visível no mapa */
+const MACA_SECRETA_BONUS_PONTOS = 50;
+const MACA_SECRETA_BONUS_MOEDAS = 25;
 let portalFusao = null;     /* {x, y} ou null */
 let proximoPortalEm = 0;
 let portalExpiraEm = 0;
+let portalAvisoDado = false; /* ONDA 1 — o aviso dos últimos 3 s já foi dado neste portal? */
 let mitoseDivisoes = 0;
 let mitoseFusoes = 0;
 let mitoseMensagem = '';
 let mitoseMensagemAte = 0;
+/* =========================================================
+   ONDA 4 — MODOS NOVOS (Pomar, Metamorfose, Relógio Vivo)
+   ---------------------------------------------------------
+   Os três são modos do motor clássico 2D (como a Mitose):
+   usam reset()/loop()/move()/draw() e o ranking por modo que
+   já existe (end() salva `modo: mapMode`; o seletor do ranking
+   é montado a partir de MAPMODES) — cada um só entra no ranking
+   do próprio modo. Nenhum deles toca a História, a Arena ou a
+   Presa, e nenhum deles mexe em preços, recompensas de fase ou
+   no farm de reprise (a reprise continua sem pagar de novo).
+   Regras declaradas nos cartões (MODE_DESCRIPTIONS):
+   - Pomar: plantar custa 2 segmentos; árvore com 3 maçãs em 20 s.
+   - Metamorfose: estágio a cada 15 maçãs; trocar de pele custa 3.
+   - Relógio Vivo: arena pela hora real; noite = maçã ×2; lendária
+     às 03:33 E a cada 33 maçãs (mesmo bônus — sem FOMO).
+========================================================= */
+/* Pomar NEXUS: sementes enterradas viram árvores com 3 maçãs. */
+const POMAR_CUSTO_SEGMENTOS = 2;   /* segmentos que plantar custa */
+const POMAR_MIN_SEGMENTOS = 5;     /* precisa de ao menos 5 para plantar (sobram 3) */
+const POMAR_TEMPO_BROTO_S = 20;    /* semente -> árvore em 20 s de partida */
+const POMAR_MACAS_POR_ARVORE = 3;
+const POMAR_MAX_PLANTAS = 6;       /* sementes + árvores vivas (teto de desenho e de maçãs) */
+let pomarSementes = [];   /* {x, y, plantadaEm} — plantadaEm em gameTime */
+let pomarArvores = [];    /* {x, y, macas: [{x, y, nasceuEm}], nasceuEm} */
+let pomarPlantas = 0;     /* sementes plantadas na partida */
+let pomarColheitas = 0;   /* maçãs de árvore comidas na partida */
+let pomarMensagem = '';
+let pomarMensagemAte = 0;
+/* Metamorfose: Filhote -> Adulta -> Ancestral a cada 15 maçãs. */
+const METAMORFOSE_MACAS_POR_ESTAGIO = 15;
+const METAMORFOSE_CUSTO_PELE = 3;  /* segmentos perdidos a cada troca de pele */
+const METAMORFOSE_ESTAGIOS = [
+    { nome: 'Filhote', multVelocidade: 1.15, crescimentoExtra: 0, cor: '#a8e063' },
+    { nome: 'Adulta', multVelocidade: 1.0, crescimentoExtra: 0, cor: '#ffd34d' },
+    { nome: 'Ancestral', multVelocidade: 0.85, crescimentoExtra: 1, cor: '#c77dff' }
+];
+let metamorfoseMacas = 0;      /* maçãs normais comidas na partida */
+let metamorfoseEstagio = 0;    /* 0 Filhote, 1 Adulta, 2 Ancestral */
+let metamorfoseAvisadoEm = -1; /* em quantas maçãs o aviso já foi dado */
+let metamorfoseMensagem = '';
+let metamorfoseMensagemAte = 0;
+/* Relógio Vivo: a arena segue a hora real do jogador. */
+const RELOGIO_LENDARIA_BONUS_PONTOS = 33;
+const RELOGIO_LENDARIA_BONUS_MOEDAS = 33;
+const RELOGIO_LENDARIA_DURACAO_S = 20;   /* segundos visível no mapa */
+const RELOGIO_LENDARIA_CADA_MACAS = 33;  /* a cada 33 maçãs nasce uma lendária (anti-FOMO) */
+let relogioLendaria = null;              /* {x, y} ou null */
+let relogioLendariaExpiraEm = 0;         /* gameTime (s) */
+let relogioMacas = 0;                    /* maçãs normais comidas na partida */
+let relogioLendaria0333Dada = false;     /* a lendária das 03:33 já nasceu nesta partida? */
+let relogioHoraForcada = null;           /* testes: {h, m} ou null (sem ele, hora real) */
+let relogioMensagem = '';
+let relogioMensagemAte = 0;
 let score = 0;
 let color = '';
 let run = false;
@@ -1549,18 +2065,74 @@ function misturarComPreto(hex, fator) {
 }
 
 /* =========================================================
+   ONDA 1 — CACHE DE GRADIENTES POR SKIN
+
+   Cada gradiente é criado UMA vez em coordenadas LOCAIS do
+   segmento (0..cell) e reutilizado em todos os quadros e
+   segmentos; a chave inclui a skin, a célula e os parâmetros
+   animados QUANTIZADOS (passo 0.1 nos pulsos, 0.05 nas fases,
+   4° nos matizes — passos invisíveis a olho nu, mas que fazem
+   o mesmo gradiente ser reutilizado por vários quadros seguidos).
+   O preenchimento usa save/translate/restore só no retângulo
+   ou caminho do gradiente — o resto do desenho não muda, então
+   o visual é idêntico. Gradientes não são presos ao contexto
+   que os criou, por isso o mesmo cache serve o jogo e as
+   prévias da loja. Teto de 1024 entradas; ao encher, limpa.
+   Dois gradientes ficam FORA do cache de propósito (Dourada
+   brilhoL e Obsidiana esp): eles usam coordenada X absoluta
+   sem o px do segmento — posicionamento pré-existente (o brilho
+   só aparece perto da borda esquerda); cachear com coordenada
+   local MUDARIA o visual, então ficam como estão.
+   O mesmo cache serve a maçã (desenharMaca) e a aura
+   (desenharAuraNexus), os outros dois criadores de gradiente
+   por quadro — a maçã era o maior deles (28/quadro).
+========================================================= */
+const nexusCacheGradientes = new Map();
+function nexusGradiente(chave, criar) {
+    let gr = nexusCacheGradientes.get(chave);
+    if (!gr) {
+        if (nexusCacheGradientes.size >= 1024) nexusCacheGradientes.clear();
+        gr = criar();
+        nexusCacheGradientes.set(chave, gr);
+    }
+    return gr;
+}
+
+/* =========================================================
    DESENHAR SEGMENTO DA COBRA (por skin)
 
    [OTIMIZAÇÃO] Segmentos "simples=true" (cauda longe da
    cabeça) usam um preenchimento liso e barato — sem
    gradientes/shadowBlur recalculados a cada frame.
 ========================================================= */
+/* DRAGÃO ORIENTAL (28/12/2026, do zero) — o corpo contínuo é desenhado
+   de uma só vez em desenharCorpoDragaoOriental(), antes do loop de
+   segmentos de desenharUmaCobra. Enquanto ele está ativo, desenharSegmento
+   NÃO desenha o corpo de novo (nada de forma por segmento no jogo);
+   nas prévias da loja o corpo é desenhado peça a peça pelo ramo
+   DragaoLendario abaixo (os círculos se sobrepõem e formam o tubo). */
+let nexusDragaoCorpoAtivo = false;
+
 function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     g = g || ctx;
     const m = cell * 0.05;
     const tam = cell * 0.90;
+    /* ONDA 0 — EFEITOS: com o botão desligado a skin fica estática.
+       tSkin congela o relógio da animação em 0 em vez de Date.now(),
+       então todos os pulsos, giros e brilhos param no mesmo quadro,
+       sem mudar cor nem forma. Com EFEITOS ligado, tSkin é Date.now()
+       e a aparência é exatamente a de antes. Vale também para as
+       prévias da loja, que desenham por esta mesma função. */
+    const tSkin = nexusEfeitosLigados() ? Date.now() : 0;
 
     if (simples) {
+        if (skin === 'DragaoLendario') {
+            /* DRAGÃO ORIENTAL — a traseira de cobras longas já está no
+               corpo contínuo desenhado por desenharCorpoDragaoOriental
+               (vale para todos os segmentos, não só os 20 primeiros):
+               nada a desenhar por segmento. */
+            return;
+        }
         g.fillStyle = (i % 2 === 0) ? color : corEscura(color);
         g.fillRect(px + m, py + m, tam, tam);
         return;
@@ -1569,17 +2141,55 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     if (skin === 'Listrada') {
         g.fillStyle = (i % 2 === 0) ? color : corEscura(color);
         g.fillRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: faixa diagonal clara cruzando o segmento
+           + filete escuro na borda, mantendo a alternância de cores. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        g.beginPath();
+        g.moveTo(px + m, py + tam + m);
+        g.lineTo(px + m + tam * 0.38, py + m);
+        g.lineTo(px + m + tam * 0.6, py + m);
+        g.lineTo(px + m + tam * 0.22, py + tam + m);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.beginPath();
+        g.moveTo(px + m, py + tam + m);
+        g.lineTo(px + m + tam * 0.38, py + m);
+        g.stroke();
+        g.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Gradiente') {
         const t2 = tamanho > 1 ? i / (tamanho - 1) : 0;
         g.fillStyle = misturarComPreto(color, t2 * 0.65);
         g.fillRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: brilho superior e sombra inferior fixos,
+           dando volume ao degradê do corpo sem animação nova. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.16));
+        g.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.16), tam, Math.max(1, cell * 0.16));
+        g.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Neon') {
-        g.shadowBlur = cell * 0.6;
+        g.shadowBlur = (i === 0 ? cell * 0.6 : 0);
         g.shadowColor = color;
         g.fillStyle = color;
         g.fillRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: contorno duplo — núcleo claro por dentro
+           e moldura da própria cor por fora. (Não mexe no brilho:
+           o glow da cabeça continua vazando como antes.) */
+        g.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+        g.lineWidth = Math.max(1, cell * 0.05);
+        g.strokeRect(px + m + cell * 0.09, py + m + cell * 0.09, tam - cell * 0.18, tam - cell * 0.18);
+        g.globalAlpha = 0.5;
+        g.strokeStyle = color;
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.strokeRect(px + m, py + m, tam, tam);
+        g.globalAlpha = 1;
 
     } else if (skin === 'Retro') {
         /* Retrô: pixel de fliperama com brilho de tela CRT,
@@ -1590,7 +2200,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillRect(px + cell * 0.14, py + cell * 0.14, cell * 0.22, cell * 0.22);
         g.fillStyle = 'rgba(0, 0, 0, 0.25)';
         g.fillRect(px + cell * 0.60, py + cell * 0.60, cell * 0.26, cell * 0.26);
-        const linhaCrt = (Date.now() / 6 + i * 13) % cell;
+        const linhaCrt = (tSkin / 6 + i * 13) % cell;
         g.fillStyle = 'rgba(0, 0, 0, 0.14)';
         g.fillRect(px + m, py + m + linhaCrt, tam, Math.max(1, cell * 0.06));
         g.strokeStyle = '#000';
@@ -1601,15 +2211,20 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Gelo: cristal translúcido congelado, com rachaduras
            internas, aura fria pulsando e uma faísca de sol
            na neve de vez em quando. */
-        const frio = Math.sin(Date.now() / 350 + i * 0.55) * 0.5 + 0.5;
-        const gelo = g.createLinearGradient(px, py, px + cell, py + cell);
-        gelo.addColorStop(0, `rgba(190, 235, 255, ${0.72 + frio * 0.18})`);
-        gelo.addColorStop(0.5, `rgba(120, 195, 240, ${0.6 + frio * 0.2})`);
-        gelo.addColorStop(1, `rgba(70, 140, 200, ${0.7 + frio * 0.15})`);
-        g.shadowBlur = cell * (0.1 + frio * 0.3);
+        const frio = Math.sin(tSkin / 350 + i * 0.55) * 0.5 + 0.5;
+        const gelo = nexusGradiente('Gelo|' + cell + '|' + i + '|' + Math.round(frio * 10), () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, `rgba(190, 235, 255, ${0.72 + frio * 0.18})`);
+            gr.addColorStop(0.5, `rgba(120, 195, 240, ${0.6 + frio * 0.2})`);
+            gr.addColorStop(1, `rgba(70, 140, 200, ${0.7 + frio * 0.15})`);
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.1 + frio * 0.3) : 0);
         g.shadowColor = '#9fdcff';
+        g.save(); g.translate(px, py);
         g.fillStyle = gelo;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.shadowBlur = 0;
         g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
         g.lineWidth = Math.max(1, cell * 0.035);
@@ -1631,12 +2246,17 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     /* ESPINHADA — redesenhada: pele escamada escura com um
        espinho ósseo saindo do topo, alternando de tamanho. */
     } else if (skin === 'Espinhada') {
-        const escamas = g.createLinearGradient(px, py, px + cell, py + cell);
-        escamas.addColorStop(0, '#3a1f1f');
-        escamas.addColorStop(0.5, '#5c2b28');
-        escamas.addColorStop(1, '#2a1414');
+        const escamas = nexusGradiente('Espinhada|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#3a1f1f');
+            gr.addColorStop(0.5, '#5c2b28');
+            gr.addColorStop(1, '#2a1414');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = escamas;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = 'rgba(0, 0, 0, 0.4)';
         g.lineWidth = Math.max(1, cell * 0.03);
         g.strokeRect(px + m, py + m, tam, tam);
@@ -1682,20 +2302,45 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.strokeStyle = color;
         g.lineWidth = Math.max(1, cell * 0.06);
         g.strokeRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: brilho de aparição no canto superior e
+           dois olhinhos brancos nos segmentos pares, sem mudar a
+           transparência fantasma. (O globalAlpha continua em 0.9 no
+           fim, como antes — não há reset aqui de propósito.) */
+        g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        g.beginPath();
+        g.ellipse(px + cell * 0.32, py + cell * 0.3, cell * 0.16, cell * 0.1, -0.5, 0, Math.PI * 2);
+        g.fill();
+        if (i % 2 === 0) {
+            g.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            g.fillRect(px + cell * 0.3, py + cell * 0.42, Math.max(1, cell * 0.07), Math.max(1, cell * 0.07));
+            g.fillRect(px + cell * 0.62, py + cell * 0.42, Math.max(1, cell * 0.07), Math.max(1, cell * 0.07));
+        }
 
     } else if (skin === 'ArcoIris') {
-        const matiz = (i * 18 + Date.now() / 15) % 360;
+        const matiz = (i * 18 + tSkin / 15) % 360;
         g.fillStyle = `hsl(${matiz}, 80%, 55%)`;
         g.fillRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: brilho superior e contorno escuro fino,
+           dando volume ao arco-íris sem tocar no giro de matiz. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.18));
+        g.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Metalica') {
-        const grad = g.createLinearGradient(px, py, px + cell, py + cell);
-        grad.addColorStop(0, '#e8e8ee');
-        grad.addColorStop(0.35, misturarComPreto('#e8e8ee', 0.35));
-        grad.addColorStop(0.6, '#ffffff');
-        grad.addColorStop(1, misturarComPreto('#e8e8ee', 0.55));
+        const grad = nexusGradiente('Metalica|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#e8e8ee');
+            gr.addColorStop(0.35, misturarComPreto('#e8e8ee', 0.35));
+            gr.addColorStop(0.6, '#ffffff');
+            gr.addColorStop(1, misturarComPreto('#e8e8ee', 0.55));
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = 'rgba(0,0,0,0.35)';
         g.lineWidth = 1;
         g.strokeRect(px + m, py + m, tam, tam);
@@ -1703,12 +2348,17 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     /* FOGO — redesenhada: núcleo em brasa com UMA língua de
        chama simples subindo, sem shadowBlur nem fagulhas. */
     } else if (skin === 'Fogo') {
-        const corpoF = g.createLinearGradient(px, py + cell, px, py);
-        corpoF.addColorStop(0, '#7a1400');
-        corpoF.addColorStop(0.45, '#e8480a');
-        corpoF.addColorStop(1, '#ffb020');
+        const corpoF = nexusGradiente('Fogo|' + cell, () => {
+            const gr = g.createLinearGradient(0, cell, 0, 0);
+            gr.addColorStop(0, '#7a1400');
+            gr.addColorStop(0.45, '#e8480a');
+            gr.addColorStop(1, '#ffb020');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = corpoF;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         const faseCh = (i * 37 % 5) / 5;
         const lx = px + cell * (0.32 + faseCh * 0.36);
         g.fillStyle = 'rgba(255, 210, 110, 0.85)';
@@ -1722,19 +2372,24 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Dourada Real: lingote de ouro polido com reflexo
            especular varrendo o corpo e diamante de brilho
            no centro de cada peça. */
-        const fase = Math.sin(Date.now() / 450 + i * 0.5) * 0.5 + 0.5;
-        const ouro = g.createLinearGradient(px, py, px + cell, py + cell);
-        ouro.addColorStop(0, '#8a6410');
-        ouro.addColorStop(0.35, '#ffd75a');
-        ouro.addColorStop(0.5, '#fff3c4');
-        ouro.addColorStop(0.65, '#e8b23a');
-        ouro.addColorStop(1, '#6e4e0a');
-        g.shadowBlur = cell * (0.12 + fase * 0.28);
+        const fase = Math.sin(tSkin / 450 + i * 0.5) * 0.5 + 0.5;
+        const ouro = nexusGradiente('Dourada|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#8a6410');
+            gr.addColorStop(0.35, '#ffd75a');
+            gr.addColorStop(0.5, '#fff3c4');
+            gr.addColorStop(0.65, '#e8b23a');
+            gr.addColorStop(1, '#6e4e0a');
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.12 + fase * 0.28) : 0);
         g.shadowColor = '#ffcf40';
+        g.save(); g.translate(px, py);
         g.fillStyle = ouro;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.shadowBlur = 0;
-        const xL = (((Date.now() / 800 + i * 0.3) % 1.5) - 0.25) * cell;
+        const xL = (((tSkin / 800 + i * 0.3) % 1.5) - 0.25) * cell;
         const brilhoL = g.createLinearGradient(xL - cell * 0.2, py, xL + cell * 0.2, py + cell);
         brilhoL.addColorStop(0, 'rgba(255, 255, 255, 0)');
         brilhoL.addColorStop(0.5, 'rgba(255, 250, 220, 0.5)');
@@ -1756,18 +2411,23 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Tóxica: gosma radioativa borbulhando com bolhas que
            sobem, aura venenosa pulsante e placa de perigo
            aparecendo a cada 4 pedaços. */
-        const pulso = Math.sin(Date.now() / 150 + i * 0.8) * 0.5 + 0.5;
-        const gosma = g.createLinearGradient(px, py, px, py + cell);
-        gosma.addColorStop(0, `rgba(150, 255, 50, ${0.85 + pulso * 0.15})`);
-        gosma.addColorStop(0.5, '#5ec414');
-        gosma.addColorStop(1, '#2e6e08');
-        g.shadowBlur = cell * (0.3 + pulso * 0.4);
+        const pulso = Math.sin(tSkin / 150 + i * 0.8) * 0.5 + 0.5;
+        const gosma = nexusGradiente('Toxica|' + cell + '|' + i + '|' + Math.round(pulso * 10), () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, `rgba(150, 255, 50, ${0.85 + pulso * 0.15})`);
+            gr.addColorStop(0.5, '#5ec414');
+            gr.addColorStop(1, '#2e6e08');
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.3 + pulso * 0.4) : 0);
         g.shadowColor = '#7cff2b';
+        g.save(); g.translate(px, py);
         g.fillStyle = gosma;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.shadowBlur = 0;
         for (let b = 0; b < 2; b++) {
-            const fase = (Date.now() / 900 + i * 0.5 + b * 0.5) % 1;
+            const fase = (tSkin / 900 + i * 0.5 + b * 0.5) % 1;
             const bx = px + cell * (0.3 + ((i * 13 + b * 29) % 40) / 100);
             const by = py + cell * (0.85 - fase * 0.65);
             g.fillStyle = `rgba(225, 255, 160, ${0.7 * (1 - fase)})`;
@@ -1800,12 +2460,12 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             const s2 = (semente * (e + 3) * 49297) % 233280;
             const ex = px + m + (s1 / 233280) * tam;
             const ey = py + m + (s2 / 233280) * tam;
-            const titilaE = Math.sin(Date.now() / 300 + semente + e * 2.1) * 0.5 + 0.5;
+            const titilaE = Math.sin(tSkin / 300 + semente + e * 2.1) * 0.5 + 0.5;
             g.fillStyle = `rgba(255, 255, 255, ${0.35 + titilaE * 0.65})`;
             const tE = Math.max(1, cell * (e === 0 ? 0.11 : 0.07));
             g.fillRect(ex, ey, tE, tE);
         }
-        const cad = (Date.now() / 1400 + i * 0.53) % 3;
+        const cad = (tSkin / 1400 + i * 0.53) % 3;
         if (cad < 0.3) {
             const prog = cad / 0.3;
             const cxS = px + m + prog * tam;
@@ -1824,25 +2484,30 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Cristal: gema lapidada translúcida com facetas,
            luz interna pulsando e um lapso de luz cruzando
            a pedra de vez em quando. */
-        const luzC = Math.sin(Date.now() / 280 + i * 0.5) * 0.5 + 0.5;
-        const gem = g.createLinearGradient(px, py, px + cell, py + cell);
-        gem.addColorStop(0, `rgba(196, 170, 255, ${0.55 + luzC * 0.2})`);
-        gem.addColorStop(0.5, `rgba(242, 236, 255, ${0.5 + luzC * 0.25})`);
-        gem.addColorStop(1, `rgba(130, 100, 220, ${0.6 + luzC * 0.2})`);
-        g.shadowBlur = cell * (0.15 + luzC * 0.35);
+        const luzC = Math.sin(tSkin / 280 + i * 0.5) * 0.5 + 0.5;
+        const gem = nexusGradiente('Cristal|' + cell + '|' + i + '|' + Math.round(luzC * 10), () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, `rgba(196, 170, 255, ${0.55 + luzC * 0.2})`);
+            gr.addColorStop(0.5, `rgba(242, 236, 255, ${0.5 + luzC * 0.25})`);
+            gr.addColorStop(1, `rgba(130, 100, 220, ${0.6 + luzC * 0.2})`);
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.15 + luzC * 0.35) : 0);
         g.shadowColor = '#c9b2ff';
+        g.save(); g.translate(px, py);
         g.fillStyle = gem;
         g.beginPath();
-        g.moveTo(px + cell * 0.5, py + m);
-        g.lineTo(px + tam + m, py + cell * 0.5);
-        g.lineTo(px + cell * 0.5, py + tam + m);
-        g.lineTo(px + m, py + cell * 0.5);
+        g.moveTo(cell * 0.5, m);
+        g.lineTo(tam + m, cell * 0.5);
+        g.lineTo(cell * 0.5, tam + m);
+        g.lineTo(m, cell * 0.5);
         g.closePath();
         g.fill();
         g.shadowBlur = 0;
         g.strokeStyle = `rgba(255, 255, 255, ${0.5 + luzC * 0.45})`;
         g.lineWidth = Math.max(1, cell * 0.045);
         g.stroke();
+        g.restore();
         g.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         g.lineWidth = Math.max(1, cell * 0.03);
         g.beginPath();
@@ -1863,13 +2528,18 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     } else if (skin === 'Sombria') {
         /* Sombria: escuridão viva com fumaça roxa sussurrando
            e olhos espectrais que se abrem de vez em quando. */
-        const respirarS = Math.sin(Date.now() / 700 + i * 0.5) * 0.5 + 0.5;
-        const nevoa = g.createRadialGradient(px + cell / 2, py + cell / 2, cell * 0.05, px + cell / 2, py + cell / 2, cell * 0.55);
-        nevoa.addColorStop(0, `rgba(70, 50, 120, ${0.5 + respirarS * 0.3})`);
-        nevoa.addColorStop(0.6, 'rgba(25, 20, 45, 0.85)');
-        nevoa.addColorStop(1, '#07050c');
+        const respirarS = Math.sin(tSkin / 700 + i * 0.5) * 0.5 + 0.5;
+        const nevoa = nexusGradiente('Sombria|' + cell + '|' + i + '|' + Math.round(respirarS * 10), () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.05, cell / 2, cell / 2, cell * 0.55);
+            gr.addColorStop(0, `rgba(70, 50, 120, ${0.5 + respirarS * 0.3})`);
+            gr.addColorStop(0.6, 'rgba(25, 20, 45, 0.85)');
+            gr.addColorStop(1, '#07050c');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = nevoa;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = `rgba(140, 110, 220, ${0.2 + respirarS * 0.25})`;
         g.lineWidth = Math.max(1, cell * 0.04);
         g.lineCap = 'round';
@@ -1877,8 +2547,8 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             const yF = py + cell * (0.3 + fs * 0.35);
             g.beginPath();
             g.moveTo(px + m, yF);
-            g.quadraticCurveTo(px + cell * 0.35, yF + Math.sin(Date.now() / 500 + i + fs * 2) * cell * 0.08, px + cell * 0.55, yF);
-            g.quadraticCurveTo(px + cell * 0.75, yF - Math.cos(Date.now() / 500 + i + fs * 2) * cell * 0.08, px + tam + m, yF);
+            g.quadraticCurveTo(px + cell * 0.35, yF + Math.sin(tSkin / 500 + i + fs * 2) * cell * 0.08, px + cell * 0.55, yF);
+            g.quadraticCurveTo(px + cell * 0.75, yF - Math.cos(tSkin / 500 + i + fs * 2) * cell * 0.08, px + tam + m, yF);
             g.stroke();
         }
         g.lineCap = 'butt';
@@ -1894,19 +2564,24 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillStyle = '#050816';
         g.fillRect(px + m, py + m, tam, tam);
         for (let cort = 0; cort < 3; cort++) {
-            const faseA = Date.now() / 1100 + cort * 2 + i * 0.12;
+            const faseA = tSkin / 1100 + cort * 2 + i * 0.12;
             const matizA = 130 + cort * 55 + Math.sin(faseA) * 30;
-            const xA = px + cell * (0.16 + cort * 0.26) + Math.sin(faseA * 1.4) * cell * 0.1;
-            const cortina = g.createLinearGradient(xA, py + tam + m, xA + cell * 0.2, py);
-            cortina.addColorStop(0, `hsla(${matizA}, 95%, 60%, 0)`);
-            cortina.addColorStop(0.5, `hsla(${matizA}, 95%, 62%, 0.55)`);
-            cortina.addColorStop(1, `hsla(${matizA + 60}, 95%, 70%, 0)`);
+            const xAL = cell * (0.16 + cort * 0.26) + Math.sin(faseA * 1.4) * cell * 0.1;
+            const cortina = nexusGradiente('Aurora|' + cell + '|' + i + '|' + cort + '|' + Math.round(faseA * 20), () => {
+                const gr = g.createLinearGradient(xAL, tam + m, xAL + cell * 0.2, 0);
+                gr.addColorStop(0, `hsla(${matizA}, 95%, 60%, 0)`);
+                gr.addColorStop(0.5, `hsla(${matizA}, 95%, 62%, 0.55)`);
+                gr.addColorStop(1, `hsla(${matizA + 60}, 95%, 70%, 0)`);
+                return gr;
+            });
+            g.save(); g.translate(px, py);
             g.fillStyle = cortina;
-            g.fillRect(xA - cell * 0.13, py + m, cell * 0.26, tam);
+            g.fillRect(xAL - cell * 0.13, m, cell * 0.26, tam);
+            g.restore();
         }
         const sementeA = (i * 4787 + 911) % 65535;
         for (let e = 0; e < 2; e++) {
-            const titilaA = Math.sin(Date.now() / 400 + sementeA + e * 2.4) * 0.5 + 0.5;
+            const titilaA = Math.sin(tSkin / 400 + sementeA + e * 2.4) * 0.5 + 0.5;
             g.fillStyle = `rgba(255, 255, 255, ${0.2 + titilaA * 0.6})`;
             g.fillRect(px + m + (((sementeA * (e + 3)) % 97) / 97) * (tam - 2),
                 py + m + (((sementeA * (e + 7)) % 89) / 89) * (tam - 2),
@@ -1916,14 +2591,19 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     } else if (skin === 'Vulcanica') {
         /* Vulcão: rocha vulcânica escura com rachaduras de
            lava incandescente pulsando e brasas subindo. */
-        const calor = Math.sin(Date.now() / 320 + i * 0.6) * 0.5 + 0.5;
-        const rocha = g.createLinearGradient(px, py, px, py + cell);
-        rocha.addColorStop(0, '#2a1210');
-        rocha.addColorStop(1, '#140808');
+        const calor = Math.sin(tSkin / 320 + i * 0.6) * 0.5 + 0.5;
+        const rocha = nexusGradiente('Vulcanica|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#2a1210');
+            gr.addColorStop(1, '#140808');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = rocha;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = `rgba(255, ${(90 + calor * 110) | 0}, 10, ${0.55 + calor * 0.45})`;
-        g.shadowBlur = cell * (0.2 + calor * 0.35);
+        g.shadowBlur = (i === 0 ? cell * (0.2 + calor * 0.35) : 0);
         g.shadowColor = '#ff5a00';
         g.lineWidth = Math.max(1, cell * 0.055);
         g.lineCap = 'round';
@@ -1938,7 +2618,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.lineCap = 'butt';
         g.shadowBlur = 0;
         for (let br = 0; br < 2; br++) {
-            const faseB = (Date.now() / 800 + i * 0.4 + br * 0.5) % 1;
+            const faseB = (tSkin / 800 + i * 0.4 + br * 0.5) % 1;
             const bxV = px + cell * (0.25 + ((i * 17 + br * 43) % 50) / 100);
             const byV = py + cell * (0.85 - faseB * 0.75);
             g.fillStyle = `rgba(255, ${120 + br * 60}, 20, ${(1 - faseB) * 0.85})`;
@@ -1953,21 +2633,26 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     } else if (skin === 'Eletrica') {
         /* Elétrica: tempestade presa numa gaiola — relâmpagos
            rachando em zigue-zague e faísca estática girando. */
-        const pulsoE = Math.sin(Date.now() / 80 + i * 1.1) * 0.5 + 0.5;
-        const tempest = g.createLinearGradient(px, py, px, py + cell);
-        tempest.addColorStop(0, '#0c2a52');
-        tempest.addColorStop(0.5, `rgb(${30 + (pulsoE * 30 | 0)}, ${110 + (pulsoE * 50 | 0)}, 200)`);
-        tempest.addColorStop(1, '#081c3a');
-        g.shadowBlur = cell * (0.3 + pulsoE * 0.45);
+        const pulsoE = Math.sin(tSkin / 80 + i * 1.1) * 0.5 + 0.5;
+        const tempest = nexusGradiente('Eletrica|' + cell + '|' + i + '|' + Math.round(pulsoE * 10), () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#0c2a52');
+            gr.addColorStop(0.5, `rgb(${30 + (pulsoE * 30 | 0)}, ${110 + (pulsoE * 50 | 0)}, 200)`);
+            gr.addColorStop(1, '#081c3a');
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.3 + pulsoE * 0.45) : 0);
         g.shadowColor = '#7ad0ff';
+        g.save(); g.translate(px, py);
         g.fillStyle = tempest;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.shadowBlur = 0;
-        const faixaR = (Date.now() / 400 + i * 0.29) % 2;
+        const faixaR = (tSkin / 400 + i * 0.29) % 2;
         if (faixaR < 0.25) {
             const forca = 1 - faixaR / 0.25;
             g.strokeStyle = `rgba(235, 250, 255, ${forca})`;
-            g.shadowBlur = cell * 0.5 * forca;
+            g.shadowBlur = (i === 0 ? cell * 0.5 * forca : 0);
             g.shadowColor = '#bfe9ff';
             g.lineWidth = Math.max(1, cell * 0.05);
             g.beginPath();
@@ -1978,19 +2663,24 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.stroke();
             g.shadowBlur = 0;
         }
-        const angF = (Date.now() / 150 + i * 2.4) % (Math.PI * 2);
+        const angF = (tSkin / 150 + i * 2.4) % (Math.PI * 2);
         g.fillStyle = `rgba(200, 240, 255, ${0.4 + pulsoE * 0.6})`;
         g.fillRect(px + cell / 2 + Math.cos(angF) * cell * 0.32 - cell * 0.03,
             py + cell / 2 + Math.sin(angF) * cell * 0.32 - cell * 0.03,
             Math.max(1.5, cell * 0.06), Math.max(1.5, cell * 0.06));
 
     } else if (skin === 'Prateada') {
-        const grad = g.createLinearGradient(px, py, px + cell, py + cell);
-        grad.addColorStop(0, '#b8b8c0');
-        grad.addColorStop(0.5, '#f4f4f8');
-        grad.addColorStop(1, '#8c8c94');
+        const grad = nexusGradiente('Prateada|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#b8b8c0');
+            gr.addColorStop(0.5, '#f4f4f8');
+            gr.addColorStop(1, '#8c8c94');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = 'rgba(255, 255, 255, 0.6)';
         g.lineWidth = 1;
         g.strokeRect(px + m, py + m, tam, tam);
@@ -1999,15 +2689,20 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Sanguínea: sangue vivo com veias escuras
            serpenteando, pulso cardíaco inflando o brilho
            e um coração quente batendo no centro. */
-        const batida = Math.pow(Math.sin(Date.now() / 300 + i * 0.6), 4);
-        const sangue = g.createRadialGradient(px + cell / 2, py + cell / 2, cell * 0.08, px + cell / 2, py + cell / 2, cell * 0.55);
-        sangue.addColorStop(0, `rgba(220, 30, 50, ${0.55 + batida * 0.4})`);
-        sangue.addColorStop(0.6, '#7a0413');
-        sangue.addColorStop(1, '#3c0208');
-        g.shadowBlur = cell * (0.2 + batida * 0.45);
+        const batida = Math.pow(Math.sin(tSkin / 300 + i * 0.6), 4);
+        const sangue = nexusGradiente('Sanguinea|' + cell + '|' + i + '|' + Math.round(batida * 10), () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.08, cell / 2, cell / 2, cell * 0.55);
+            gr.addColorStop(0, `rgba(220, 30, 50, ${0.55 + batida * 0.4})`);
+            gr.addColorStop(0.6, '#7a0413');
+            gr.addColorStop(1, '#3c0208');
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.2 + batida * 0.45) : 0);
         g.shadowColor = '#c00018';
+        g.save(); g.translate(px, py);
         g.fillStyle = sangue;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.shadowBlur = 0;
         g.strokeStyle = `rgba(90, 0, 12, ${0.6 + batida * 0.25})`;
         g.lineWidth = Math.max(1, cell * 0.05);
@@ -2025,25 +2720,35 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Realeza: veludo púrpura real com reflexo de seda
            deslizando, moldura dourada cintilante e uma joia
            central que brilha como pedra de coroa. */
-        const brilho = Math.sin(Date.now() / 300 - i * 0.6) * 0.5 + 0.5;
-        const veludo = g.createLinearGradient(px, py, px + cell, py + cell);
-        veludo.addColorStop(0, '#2a0845');
-        veludo.addColorStop(0.5, '#8a3ff0');
-        veludo.addColorStop(1, '#1c0530');
+        const brilho = Math.sin(tSkin / 300 - i * 0.6) * 0.5 + 0.5;
+        const veludo = nexusGradiente('Realeza|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#2a0845');
+            gr.addColorStop(0.5, '#8a3ff0');
+            gr.addColorStop(1, '#1c0530');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = veludo;
-        g.fillRect(px + m, py + m, tam, tam);
-        const xS = px + (((Date.now() / 900 + i * 0.21) % 1.4) - 0.2) * cell;
-        const seda = g.createLinearGradient(xS - cell * 0.22, py, xS + cell * 0.22, py + cell);
-        seda.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        seda.addColorStop(0.5, `rgba(230, 200, 255, ${0.10 + brilho * 0.22})`);
-        seda.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        const xS = (((tSkin / 900 + i * 0.21) % 1.4) - 0.2) * cell;
+        const seda = nexusGradiente('RealezaSeda|' + cell + '|' + i + '|' + Math.round(((tSkin / 900 + i * 0.21) % 1.4) * 20) + '|' + Math.round(brilho * 10), () => {
+            const gr = g.createLinearGradient(xS - cell * 0.22, 0, xS + cell * 0.22, cell);
+            gr.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            gr.addColorStop(0.5, `rgba(230, 200, 255, ${0.10 + brilho * 0.22})`);
+            gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = seda;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = `rgba(255, 214, 90, ${0.5 + brilho * 0.5})`;
         g.lineWidth = Math.max(1, cell * 0.055);
         g.strokeRect(px + m, py + m, tam, tam);
         const cxR = px + cell / 2, cyR = py + cell / 2;
-        g.shadowBlur = cell * (0.12 + brilho * 0.45);
+        g.shadowBlur = (i === 0 ? cell * (0.12 + brilho * 0.45) : 0);
         g.shadowColor = '#ffd75a';
         g.fillStyle = brilho > 0.5 ? '#ffe89a' : '#e0a83a';
         g.beginPath();
@@ -2057,25 +2762,48 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         }
 
     } else if (skin === 'Marinha') {
-        const onda = Math.sin(Date.now() / 150 + i * 0.6) * 0.5 + 0.5;
+        const onda = Math.sin(tSkin / 150 + i * 0.6) * 0.5 + 0.5;
         const a1 = [0, 40, 90], a2 = [0, 130, 180];
         const r = (a1[0] + (a2[0] - a1[0]) * onda) | 0;
         const gg = (a1[1] + (a2[1] - a1[1]) * onda) | 0;
         const b = (a1[2] + (a2[2] - a1[2]) * onda) | 0;
         g.fillStyle = `rgb(${r}, ${gg}, ${b})`;
         g.fillRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: duas ondas brancas e uma bolha que
+           desliza no ritmo da própria onda da pele. */
+        g.strokeStyle = `rgba(255, 255, 255, ${0.18 + onda * 0.2})`;
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.lineCap = 'round';
+        for (let o = 0; o < 2; o++) {
+            const yO = py + cell * (0.32 + o * 0.34);
+            g.beginPath();
+            g.moveTo(px + m, yO);
+            g.quadraticCurveTo(px + cell * 0.3, yO - cell * 0.1, px + cell * 0.5, yO);
+            g.quadraticCurveTo(px + cell * 0.7, yO + cell * 0.1, px + tam + m, yO);
+            g.stroke();
+        }
+        g.lineCap = 'butt';
+        g.fillStyle = `rgba(255, 255, 255, ${0.25 + onda * 0.3})`;
+        g.beginPath();
+        g.arc(px + cell * (0.24 + onda * 0.5), py + cell * 0.24, Math.max(1, cell * 0.06), 0, Math.PI * 2);
+        g.fill();
 
     } else if (skin === 'Celestial') {
         /* Celestial: céu divino dourado com raios de sol
            girando, lua crescente prateada e planeta com anel
            orbitando. */
-        const rotC = Date.now() / 900 + i * 0.5;
-        const ceu = g.createLinearGradient(px, py, px, py + cell);
-        ceu.addColorStop(0, '#1a1f4e');
-        ceu.addColorStop(0.55, '#283a7a');
-        ceu.addColorStop(1, '#0c1030');
+        const rotC = tSkin / 900 + i * 0.5;
+        const ceu = nexusGradiente('Celestial|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#1a1f4e');
+            gr.addColorStop(0.55, '#283a7a');
+            gr.addColorStop(1, '#0c1030');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = ceu;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         const cxC = px + cell / 2, cyC = py + cell / 2;
         g.save();
         g.translate(cxC, cyC);
@@ -2091,7 +2819,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.fill();
         }
         g.restore();
-        g.shadowBlur = cell * 0.45;
+        g.shadowBlur = (i === 0 ? cell * 0.45 : 0);
         g.shadowColor = '#ffe08a';
         g.fillStyle = '#ffdf8a';
         g.beginPath();
@@ -2120,74 +2848,66 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.stroke();
 
     } else if (skin === 'DragaoLendario') {
-        /* Dragão (lendário, só da História): escamas carmesim com brilho
-           dourado, espinho dorsal e brasa no peito. Barato: gradiente +
-           arcos por segmento, sem shadowBlur por segmento (só a cabeça
-           usa glow, em draw()). As asinhas saem do segmento 2 e o rastro
-           de brasas é desenhado em desenharRastroDragao(). */
-        const brasa = Math.sin(Date.now() / 420 + i * 0.45) * 0.5 + 0.5;
-        const esc = g.createLinearGradient(px, py, px + cell, py + cell);
-        esc.addColorStop(0, '#4a0608');
-        esc.addColorStop(0.45, `rgb(${150 + (brasa * 40 | 0)}, ${18 + (brasa * 14 | 0)}, 22)`);
-        esc.addColorStop(1, '#2a0305');
-        g.fillStyle = esc;
-        g.fillRect(px + m, py + m, tam, tam);
-        g.strokeStyle = `rgba(255, 200, 90, ${0.35 + brasa * 0.35})`;
-        g.lineWidth = Math.max(1, cell * 0.035);
+        /* DRAGÃO ORIENTAL (28/12/2026, do zero) — peça da PRÉVIA DA LOJA.
+           No jogo o corpo contínuo já foi desenhado por
+           desenharCorpoDragaoOriental() (flag nexusDragaoCorpoAtivo) e
+           aqui não se desenha nada; nas prévias (mini e grande) cada
+           chamada desenha um elo do tubo: círculo vermelho-profundo
+           (raio 0,55 — os elos se sobrepõem e o tubo não tem fresta),
+           arcos de escamas douradas e um filete dourado na borda de
+           cima (a juba). Sem quadrados, sem asas, sem placas, sem
+           espinhos de osso. Barato: 1 gradiente em cache por elo. */
+        if (nexusDragaoCorpoAtivo) return;
+        const brilhoOr = Math.sin(tSkin / 420 + i * 0.45) * 0.5 + 0.5;
+        const escOr = nexusGradiente('DragaoOriental|' + cell + '|' + i + '|' + Math.round(brilhoOr * 10), () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#8f0f16');
+            gr.addColorStop(0.5, '#7d0c12');
+            gr.addColorStop(1, '#4a0608');
+            return gr;
+        });
+        const cxOr = px + cell * 0.5, cyOr = py + cell * 0.5;
+        g.fillStyle = escOr;
+        g.beginPath();
+        g.arc(cxOr, cyOr, cell * 0.55, 0, Math.PI * 2);
+        g.fill();
+        /* Escamas: 2 fileiras de arcos dourados sobre o elo. */
+        g.strokeStyle = `rgba(255, 190, 90, ${0.30 + brilhoOr * 0.18})`;
+        g.lineWidth = Math.max(1, cell * 0.04);
         for (let ln = 0; ln < 2; ln++) {
-            const yy = py + cell * (0.3 + ln * 0.32);
+            const yy = py + cell * (0.32 + ln * 0.30);
             g.beginPath();
-            g.moveTo(px + m, yy);
-            for (let k = 0; k < 3; k++) g.arc(px + cell * (0.24 + k * 0.28), yy, cell * 0.13, Math.PI, 0, false);
+            g.moveTo(px + cell * 0.06, yy);
+            for (let k = 0; k < 3; k++) g.arc(px + cell * (0.26 + k * 0.26), yy, cell * 0.12, Math.PI, 0, false);
             g.stroke();
         }
-        if (i % 2 === 0) {
-            g.fillStyle = '#ffd75a';
-            g.beginPath();
-            g.moveTo(px + cell * 0.38, py + m);
-            g.lineTo(px + cell * 0.5, py + m - cell * (0.12 + brasa * 0.14));
-            g.lineTo(px + cell * 0.62, py + m);
-            g.closePath();
-            g.fill();
-        }
-        if (i === 2) {
-            /* Asinhas do dragão, batendo devagar (só no segmento 2). */
-            const bater = Math.sin(Date.now() / 300) * cell * 0.16;
-            g.fillStyle = 'rgba(255, 170, 60, 0.9)';
-            g.beginPath();
-            g.moveTo(px + cell * 0.5, py + cell * 0.3);
-            g.lineTo(px + cell * 0.02, py - cell * 0.18 - bater);
-            g.lineTo(px + cell * 0.3, py + cell * 0.55);
-            g.closePath();
-            g.fill();
-            g.beginPath();
-            g.moveTo(px + cell * 0.5, py + cell * 0.7);
-            g.lineTo(px + cell * 0.02, py + cell * 1.18 + bater);
-            g.lineTo(px + cell * 0.3, py + cell * 0.45);
-            g.closePath();
-            g.fill();
-        }
-        g.fillStyle = `rgba(255, ${140 + (brasa * 80 | 0)}, 40, ${0.45 + brasa * 0.45})`;
+        /* Borda dourada na parte de cima do elo (a juba na prévia). */
+        g.strokeStyle = 'rgba(255, 200, 80, 0.85)';
+        g.lineWidth = Math.max(1, cell * 0.06);
         g.beginPath();
-        g.arc(px + cell * 0.5, py + cell * 0.64, cell * (0.06 + brasa * 0.05), 0, Math.PI * 2);
-        g.fill();
-
+        g.arc(cxOr, cyOr, cell * 0.50, Math.PI * 1.15, Math.PI * 1.85);
+        g.stroke();
     } else if (skin === 'Fenix') {
-        const pulso = Math.sin(Date.now() / 100 + i * 0.5) * 0.5 + 0.5;
+        const pulso = Math.sin(tSkin / 100 + i * 0.5) * 0.5 + 0.5;
         const cx = px + cell / 2, cy = py + cell / 2;
-        const grad = g.createRadialGradient(cx, cy, cell * 0.05, cx, cy, cell * 0.55);
-        grad.addColorStop(0, '#fff6d0');
-        grad.addColorStop(0.35, '#ffb020');
-        grad.addColorStop(0.7, '#ff5500');
-        grad.addColorStop(1, `rgba(160, 20, 0, ${0.35 + pulso * 0.3})`);
-        g.shadowBlur = cell * (0.5 + pulso * 0.4);
+        const grad = nexusGradiente('Fenix|' + cell + '|' + i + '|' + Math.round(pulso * 10), () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.05, cell / 2, cell / 2, cell * 0.55);
+            gr.addColorStop(0, '#fff6d0');
+            gr.addColorStop(0.35, '#ffb020');
+            gr.addColorStop(0.7, '#ff5500');
+            gr.addColorStop(1, `rgba(160, 20, 0, ${0.35 + pulso * 0.3})`);
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * (0.5 + pulso * 0.4) : 0);
         g.shadowColor = '#ff6a00';
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
         g.beginPath();
-        g.arc(cx, cy, cell * 0.44, 0, Math.PI * 2);
+        g.arc(cell / 2, cell / 2, cell * 0.44, 0, Math.PI * 2);
         g.fill();
+        g.restore();
         for (let k = 0; k < 2; k++) {
-            const ang = ((i * 47 + k * 180 + Date.now() / 18) % 360) * Math.PI / 180;
+            const ang = ((i * 47 + k * 180 + tSkin / 18) % 360) * Math.PI / 180;
             const dist = cell * 0.4;
             const fx = cx + Math.cos(ang) * dist;
             const fy = cy + Math.sin(ang) * dist;
@@ -2199,13 +2919,18 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Dragão Ancestral: escamas de guerreiro milenar com
            brilho esmeralda, espinho dorsal dourado respirando
            e uma brasa ancestral acesa no peito. */
-        const resp = Math.sin(Date.now() / 500 + i * 0.4) * 0.5 + 0.5;
-        const escamas = g.createLinearGradient(px, py, px + cell, py + cell);
-        escamas.addColorStop(0, '#062413');
-        escamas.addColorStop(0.45, `rgb(${28 + (resp * 14 | 0)}, ${110 + (resp * 30 | 0)}, 58)`);
-        escamas.addColorStop(1, '#051c0e');
+        const resp = Math.sin(tSkin / 500 + i * 0.4) * 0.5 + 0.5;
+        const escamas = nexusGradiente('Dragao|' + cell + '|' + i + '|' + Math.round(resp * 10), () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#062413');
+            gr.addColorStop(0.45, `rgb(${28 + (resp * 14 | 0)}, ${110 + (resp * 30 | 0)}, 58)`);
+            gr.addColorStop(1, '#051c0e');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = escamas;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = `rgba(8, 40, 22, ${0.55 + resp * 0.2})`;
         g.lineWidth = Math.max(1, cell * 0.035);
         for (let ln = 0; ln < 3; ln++) {
@@ -2225,7 +2950,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.lineTo(px + cell * 0.62, py + m);
         g.closePath();
         g.fill();
-        g.shadowBlur = cell * (0.15 + resp * 0.4);
+        g.shadowBlur = (i === 0 ? cell * (0.15 + resp * 0.4) : 0);
         g.shadowColor = '#ffb020';
         g.fillStyle = `rgba(255, ${150 + (resp * 70 | 0)}, 40, ${0.5 + resp * 0.5})`;
         g.beginPath();
@@ -2240,20 +2965,30 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Cavaleiro Medieval: armadura de aço polido com
            reflexo varrendo, rebites nos cantos e um penacho
            vermelho pulsando no peito. */
-        const luz = (Date.now() / 700 + i * 0.13) % 1;
-        const aco = g.createLinearGradient(px, py, px + cell, py + cell);
-        aco.addColorStop(0, '#61656e');
-        aco.addColorStop(0.5, '#c9cfda');
-        aco.addColorStop(1, '#43464e');
+        const luz = (tSkin / 700 + i * 0.13) % 1;
+        const aco = nexusGradiente('Cavaleiro|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#61656e');
+            gr.addColorStop(0.5, '#c9cfda');
+            gr.addColorStop(1, '#43464e');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = aco;
-        g.fillRect(px + m, py + m, tam, tam);
-        const xLuz = px + luz * cell * 1.6 - cell * 0.3;
-        const fasco = g.createLinearGradient(xLuz - cell * 0.25, py, xLuz + cell * 0.25, py + cell);
-        fasco.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        fasco.addColorStop(0.5, 'rgba(255, 255, 255, 0.4)');
-        fasco.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        const xLuz = luz * cell * 1.6 - cell * 0.3;
+        const fasco = nexusGradiente('CavaleiroFasco|' + cell + '|' + i + '|' + Math.round(luz * 20), () => {
+            const gr = g.createLinearGradient(xLuz - cell * 0.25, 0, xLuz + cell * 0.25, cell);
+            gr.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            gr.addColorStop(0.5, 'rgba(255, 255, 255, 0.4)');
+            gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = fasco;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.fillStyle = 'rgba(18, 20, 24, 0.85)';
         const rb = Math.max(1, cell * 0.05);
         [[0.18, 0.18], [0.82, 0.18], [0.18, 0.82], [0.82, 0.82]].forEach(pt => {
@@ -2262,8 +2997,8 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.fill();
         });
         if (i % 2 === 0) {
-            const pulso = Math.sin(Date.now() / 200 + i * 0.8) * 0.5 + 0.5;
-            g.shadowBlur = cell * (0.12 + pulso * 0.35);
+            const pulso = Math.sin(tSkin / 200 + i * 0.8) * 0.5 + 0.5;
+            g.shadowBlur = (i === 0 ? cell * (0.12 + pulso * 0.35) : 0);
             g.shadowColor = '#d4142a';
             g.fillStyle = `rgb(${190 + pulso * 45 | 0}, 20, 40)`;
             g.beginPath();
@@ -2283,7 +3018,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
            LED central piscando a cada passagem. */
         g.fillStyle = '#050b12';
         g.fillRect(px + m, py + m, tam, tam);
-        const pulsoP = (Date.now() / 500 + i * 0.35) % 1;
+        const pulsoP = (tSkin / 500 + i * 0.35) % 1;
         g.strokeStyle = 'rgba(0, 234, 255, 0.75)';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.beginPath();
@@ -2295,7 +3030,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.lineTo(px + tam + m, py + cell * 0.5);
         g.stroke();
         g.strokeStyle = '#aefcff';
-        g.shadowBlur = cell * 0.45;
+        g.shadowBlur = (i === 0 ? cell * 0.45 : 0);
         g.shadowColor = '#00eaff';
         g.lineWidth = Math.max(1.5, cell * 0.06);
         if (pulsoP < 0.5) {
@@ -2316,7 +3051,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.shadowBlur = 0;
         const led = pulsoP < 0.1 || (pulsoP > 0.5 && pulsoP < 0.6);
         g.fillStyle = led ? '#dffbff' : '#00eaff';
-        if (led) { g.shadowBlur = cell * 0.5; g.shadowColor = '#00eaff'; }
+        if (led) { g.shadowBlur = (i === 0 ? cell * 0.5 : 0); g.shadowColor = '#00eaff'; }
         g.beginPath();
         g.arc(px + cell * 0.5, py + cell * 0.5, cell * (led ? 0.09 : 0.06), 0, Math.PI * 2);
         g.fill();
@@ -2329,13 +3064,18 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Samurai Carmesim: laca vermelho-sangue com onda
            dourada de estampa oriental, faixa de obi creme
            e um corte de katana reluzindo de vez em quando. */
-        const onda = Math.sin(Date.now() / 260 + i * 0.9) * 0.5 + 0.5;
-        const laca = g.createLinearGradient(px, py, px + cell, py + cell);
-        laca.addColorStop(0, '#5c0a12');
-        laca.addColorStop(0.5, '#a8162a');
-        laca.addColorStop(1, '#3c060c');
+        const onda = Math.sin(tSkin / 260 + i * 0.9) * 0.5 + 0.5;
+        const laca = nexusGradiente('Samurai|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#5c0a12');
+            gr.addColorStop(0.5, '#a8162a');
+            gr.addColorStop(1, '#3c060c');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = laca;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = `rgba(255, 200, 80, ${0.35 + onda * 0.5})`;
         g.lineWidth = Math.max(1, cell * 0.05);
         g.lineCap = 'round';
@@ -2351,7 +3091,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.fillStyle = '#c81e2e';
             g.fillRect(px + cell * 0.40, py + cell * 0.44, cell * 0.20, cell * 0.12);
         }
-        const corte = (Date.now() / 900 + i * 0.37) % 4;
+        const corte = (tSkin / 900 + i * 0.37) % 4;
         if (corte < 0.22) {
             const a = 1 - corte / 0.22;
             g.strokeStyle = `rgba(255, 255, 255, ${0.85 * a})`;
@@ -2369,7 +3109,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Rúnico Ancestral: pedra arcana com círculo de
            magia girando e glifo que se acende em sequência
            pelo corpo, transbordando energia roxa. */
-        const carga = (Date.now() / 600 + i * 0.8) % 1;
+        const carga = (tSkin / 600 + i * 0.8) % 1;
         g.fillStyle = '#26262e';
         g.fillRect(px + m, py + m, tam, tam);
         g.strokeStyle = 'rgba(0, 0, 0, 0.4)';
@@ -2382,7 +3122,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.arc(cxr, cyr, cell * 0.3, carga * Math.PI * 2, carga * Math.PI * 2 + Math.PI * 1.2);
         g.stroke();
         const aceso = Math.sin(carga * Math.PI);
-        g.shadowBlur = cell * 0.45 * aceso;
+        g.shadowBlur = (i === 0 ? cell * 0.45 * aceso : 0);
         g.shadowColor = '#c878ff';
         g.strokeStyle = `rgba(${210 + (aceso * 45 | 0)}, ${130 + (aceso * 90 | 0)}, 255, ${0.5 + aceso * 0.5})`;
         g.lineWidth = Math.max(1, cell * 0.05);
@@ -2399,12 +3139,17 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.shadowBlur = 0;
 
     } else if (skin === 'Titanio') {
-        const grad = g.createLinearGradient(px, py, px + cell, py + cell);
-        grad.addColorStop(0, '#3a4048');
-        grad.addColorStop(0.5, '#8a95a3');
-        grad.addColorStop(1, '#20242a');
+        const grad = nexusGradiente('Titanio|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#3a4048');
+            gr.addColorStop(0.5, '#8a95a3');
+            gr.addColorStop(1, '#20242a');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = 'rgba(160, 190, 210, 0.6)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
@@ -2413,19 +3158,24 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Plasma: energia contida girando em vórtice, com
            braços de luz e arco elétrico saltando de vez em
            quando. */
-        const giro = Date.now() / 160 + i * 0.8;
+        const giro = tSkin / 160 + i * 0.8;
         const cxa = px + cell / 2, cya = py + cell / 2;
-        const vor = g.createRadialGradient(cxa, cya, cell * 0.04, cxa, cya, cell * 0.5);
-        vor.addColorStop(0, '#f8e8ff');
-        vor.addColorStop(0.35, '#c060ff');
-        vor.addColorStop(0.7, '#7020c0');
-        vor.addColorStop(1, 'rgba(30, 0, 70, 0.9)');
-        g.shadowBlur = cell * 0.5;
+        const vor = nexusGradiente('Plasma|' + cell, () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.04, cell / 2, cell / 2, cell * 0.5);
+            gr.addColorStop(0, '#f8e8ff');
+            gr.addColorStop(0.35, '#c060ff');
+            gr.addColorStop(0.7, '#7020c0');
+            gr.addColorStop(1, 'rgba(30, 0, 70, 0.9)');
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * 0.5 : 0);
         g.shadowColor = '#b040ff';
+        g.save(); g.translate(px, py);
         g.fillStyle = vor;
         g.beginPath();
-        g.arc(cxa, cya, cell * 0.44, 0, Math.PI * 2);
+        g.arc(cell / 2, cell / 2, cell * 0.44, 0, Math.PI * 2);
         g.fill();
+        g.restore();
         g.shadowBlur = 0;
         g.strokeStyle = `rgba(240, 200, 255, ${0.5 + Math.sin(giro) * 0.3})`;
         g.lineWidth = Math.max(1, cell * 0.05);
@@ -2437,7 +3187,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.stroke();
         }
         g.lineCap = 'butt';
-        const faixaP = (Date.now() / 700 + i * 0.31) % 3;
+        const faixaP = (tSkin / 700 + i * 0.31) % 3;
         if (faixaP < 0.25) {
             g.strokeStyle = `rgba(255, 255, 255, ${(1 - faixaP / 0.25) * 0.9})`;
             g.lineWidth = Math.max(1, cell * 0.03);
@@ -2453,14 +3203,19 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Obsidiana: vidro vulcânico preto com facetas de
            vidro afiadas, brilho espelhado deslizando e
            reflexos verde-violeta nas arestas. */
-        const brilhoO = Math.sin(Date.now() / 500 + i * 0.45) * 0.5 + 0.5;
-        const vidro = g.createLinearGradient(px, py, px + cell, py + cell);
-        vidro.addColorStop(0, '#16121f');
-        vidro.addColorStop(0.45, '#060509');
-        vidro.addColorStop(0.55, '#0d0a14');
-        vidro.addColorStop(1, '#1d1830');
+        const brilhoO = Math.sin(tSkin / 500 + i * 0.45) * 0.5 + 0.5;
+        const vidro = nexusGradiente('Obsidiana|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#16121f');
+            gr.addColorStop(0.45, '#060509');
+            gr.addColorStop(0.55, '#0d0a14');
+            gr.addColorStop(1, '#1d1830');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = vidro;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.fillStyle = `rgba(120, 200, 170, ${0.14 + brilhoO * 0.2})`;
         g.beginPath();
         g.moveTo(px + m, py + m);
@@ -2475,7 +3230,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.lineTo(px + tam + m, py + cell * 0.5);
         g.closePath();
         g.fill();
-        const xO = (((Date.now() / 750 + i * 0.26) % 1.5) - 0.25) * cell;
+        const xO = (((tSkin / 750 + i * 0.26) % 1.5) - 0.25) * cell;
         const esp = g.createLinearGradient(xO - cell * 0.15, py, xO + cell * 0.15, py + cell);
         esp.addColorStop(0, 'rgba(255, 255, 255, 0)');
         esp.addColorStop(0.5, `rgba(230, 220, 255, ${0.2 + brilhoO * 0.35})`);
@@ -2499,54 +3254,84 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.strokeStyle = 'rgba(0,0,0,0.35)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: losango central na próxima cor do ciclo
+           + filete claro no topo, marcando a mistura da quimera. */
+        const proxCorQ = cores[(i + Math.floor(px + py) + 1) % cores.length];
+        const cxQ = px + cell / 2, cyQ = py + cell / 2, dQ = cell * 0.16;
+        g.fillStyle = proxCorQ;
+        g.beginPath();
+        g.moveTo(cxQ, cyQ - dQ); g.lineTo(cxQ + dQ, cyQ);
+        g.lineTo(cxQ, cyQ + dQ); g.lineTo(cxQ - dQ, cyQ);
+        g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.1));
 
     } else if (skin === 'Vazio') {
         g.fillStyle = '#000';
         g.fillRect(px + m, py + m, tam, tam);
-        const pulso = Math.sin(Date.now() / 130 + i) * 0.5 + 0.5;
+        const pulso = Math.sin(tSkin / 130 + i) * 0.5 + 0.5;
         g.strokeStyle = `rgba(120, 60, 200, ${0.4 + pulso * 0.4})`;
         g.lineWidth = Math.max(1, cell * 0.06);
         g.beginPath();
         g.arc(px + cell / 2, py + cell / 2, cell * (0.15 + pulso * 0.15), 0, Math.PI * 2);
+        g.stroke();
+        /* ONDA 1 — redesenho: estrela branca no centro (a luz que o
+           vazio ainda não engoliu) + segundo anel fraco por fora. */
+        g.fillStyle = `rgba(255, 255, 255, ${0.5 + pulso * 0.5})`;
+        g.fillRect(px + cell * 0.46, py + cell * 0.46, Math.max(1.5, cell * 0.08), Math.max(1.5, cell * 0.08));
+        g.strokeStyle = `rgba(120, 60, 200, ${0.15 + pulso * 0.2})`;
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.beginPath();
+        g.arc(px + cell / 2, py + cell / 2, cell * (0.3 + pulso * 0.1), 0, Math.PI * 2);
         g.stroke();
 
     } else if (skin === 'Aco') {
         /* Aço polido: gradiente frio de cinza-azulado com
            reflexo diagonal que se move levemente ao longo
            do corpo da cobra. */
-        const grad = g.createLinearGradient(px, py, px + cell, py + cell);
-        grad.addColorStop(0, '#5b6470');
-        grad.addColorStop(0.45, '#dfe6ee');
-        grad.addColorStop(0.55, '#aab4c0');
-        grad.addColorStop(1, '#2e3440');
+        const grad = nexusGradiente('Aco|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#5b6470');
+            gr.addColorStop(0.45, '#dfe6ee');
+            gr.addColorStop(0.55, '#aab4c0');
+            gr.addColorStop(1, '#2e3440');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = 'rgba(220, 235, 250, 0.55)';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
-        const brilhoX = ((i * 6 + Date.now() / 25) % (cell * 1.4)) - cell * 0.2;
+        const brilhoX = ((i * 6 + tSkin / 25) % (cell * 1.4)) - cell * 0.2;
         g.fillStyle = 'rgba(255, 255, 255, 0.35)';
         g.fillRect(px + brilhoX, py + m, cell * 0.10, tam);
 
     } else if (skin === 'Nebulosa') {
         /* Nebulosa: nuvem cósmica roxa/azulada com brilho
            pulsante e estrelinhas que titilam pelo corpo. */
-        const pulso = Math.sin(Date.now() / 700 + i * 0.35) * 0.5 + 0.5;
+        const pulso = Math.sin(tSkin / 700 + i * 0.35) * 0.5 + 0.5;
         const cxN = px + cell / 2, cyN = py + cell / 2;
-        const grad = g.createRadialGradient(
-            cxN - cell * 0.14, cyN - cell * 0.14, cell * 0.04,
-            cxN, cyN, cell * 0.66
-        );
-        grad.addColorStop(0, '#e6c2ff');
-        grad.addColorStop(0.32, '#9a5ae0');
-        grad.addColorStop(0.62, `rgba(64, 28, 140, ${0.8 + pulso * 0.2})`);
-        grad.addColorStop(0.85, 'rgba(30, 60, 160, 0.55)');
-        grad.addColorStop(1, '#0d0620');
+        const grad = nexusGradiente('Nebulosa|' + cell + '|' + i + '|' + Math.round(pulso * 10), () => {
+            const gr = g.createRadialGradient(
+                cell / 2 - cell * 0.14, cell / 2 - cell * 0.14, cell * 0.04,
+                cell / 2, cell / 2, cell * 0.66
+            );
+            gr.addColorStop(0, '#e6c2ff');
+            gr.addColorStop(0.32, '#9a5ae0');
+            gr.addColorStop(0.62, `rgba(64, 28, 140, ${0.8 + pulso * 0.2})`);
+            gr.addColorStop(0.85, 'rgba(30, 60, 160, 0.55)');
+            gr.addColorStop(1, '#0d0620');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         const semente = (i * 4787 + 911) % 65535;
         for (let e = 0; e < 3; e++) {
-            const titila = Math.sin(Date.now() / 260 + semente + e * 2.4) * 0.5 + 0.5;
+            const titila = Math.sin(tSkin / 260 + semente + e * 2.4) * 0.5 + 0.5;
             const ex = px + m + (((semente * (e + 3)) % 97) / 97) * (tam - 2);
             const ey = py + m + (((semente * (e + 7)) % 89) / 89) * (tam - 2);
             g.fillStyle = `rgba(255, 255, 255, ${0.25 + titila * 0.75})`;
@@ -2559,14 +3344,19 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     } else if (skin === 'Cromada') {
         /* Cromo: contraste extremo entre branco quase puro e
            cinza-escuro, trocando de posição a cada frame. */
-        const fase = Math.sin(Date.now() / 200 + i * 0.5) * 0.5 + 0.5;
-        const grad = g.createLinearGradient(px, py, px + cell, py + cell);
-        grad.addColorStop(0, '#1c1f24');
-        grad.addColorStop(Math.max(0.02, fase * 0.5), '#ffffff');
-        grad.addColorStop(Math.min(0.98, 0.5 + fase * 0.4), '#6b7280');
-        grad.addColorStop(1, '#0e1013');
+        const fase = Math.sin(tSkin / 200 + i * 0.5) * 0.5 + 0.5;
+        const grad = nexusGradiente('Cromada|' + cell + '|' + i + '|' + Math.round(fase * 10), () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#1c1f24');
+            gr.addColorStop(Math.max(0.02, fase * 0.5), '#ffffff');
+            gr.addColorStop(Math.min(0.98, 0.5 + fase * 0.4), '#6b7280');
+            gr.addColorStop(1, '#0e1013');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.strokeStyle = 'rgba(255, 255, 255, 0.7)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
@@ -2581,7 +3371,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         const cxV = px + cell / 2, cyV = py + cell / 2;
         const desloc = [0, 120, 240, 300];
         for (let k = 0; k < 4; k++) {
-            const brilhoPainel = 50 + Math.sin(Date.now() / 500 + i + k * 1.3) * 10;
+            const brilhoPainel = 50 + Math.sin(tSkin / 500 + i + k * 1.3) * 10;
             g.fillStyle = `hsl(${(matizBase + desloc[k]) % 360}, 80%, ${brilhoPainel}%)`;
             g.beginPath();
             if (k === 0) { g.moveTo(px + m, py + m); g.lineTo(px + tam + m, py + m); g.lineTo(cxV, cyV); }
@@ -2591,7 +3381,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.closePath();
             g.fill();
         }
-        const brilhoV = Math.sin(Date.now() / 900 + i * 0.7) * 0.5 + 0.5;
+        const brilhoV = Math.sin(tSkin / 900 + i * 0.7) * 0.5 + 0.5;
         g.fillStyle = `rgba(255, 255, 255, ${0.06 + brilhoV * 0.16})`;
         g.beginPath();
         g.moveTo(px + m, py + m);
@@ -2609,23 +3399,42 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.stroke();
 
     } else if (skin === 'Lendario') {
-        const matiz = (i * 20 + Date.now() / 10) % 360;
-        g.shadowBlur = cell * 0.7;
+        const matiz = (i * 20 + tSkin / 10) % 360;
+        g.shadowBlur = (i === 0 ? cell * 0.7 : 0);
         g.shadowColor = `hsl(${matiz}, 100%, 60%)`;
         g.fillStyle = `hsl(${matiz}, 100%, 60%)`;
         g.fillRect(px + m, py + m, tam, tam);
         g.strokeStyle = '#fff8d0';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho: estrela de quatro pontas no centro e
+           moldura dourada por dentro do contorno claro. */
+        const cxL = px + cell / 2, cyL = py + cell / 2;
+        g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        g.beginPath();
+        g.moveTo(cxL, cyL - cell * 0.16);
+        g.quadraticCurveTo(cxL, cyL, cxL + cell * 0.16, cyL);
+        g.quadraticCurveTo(cxL, cyL, cxL, cyL + cell * 0.16);
+        g.quadraticCurveTo(cxL, cyL, cxL - cell * 0.16, cyL);
+        g.quadraticCurveTo(cxL, cyL, cxL, cyL - cell * 0.16);
+        g.fill();
+        g.strokeStyle = 'rgba(255, 215, 90, 0.85)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.strokeRect(px + m + cell * 0.03, py + m + cell * 0.03, tam - cell * 0.06, tam - cell * 0.06);
 
     } else if (skin === 'Holografica') {
-        const fase = (Date.now() / 8 + i * 14 + px * 0.7) % 360;
-        const grad = g.createLinearGradient(px, py, px + cell, py + cell);
-        grad.addColorStop(0, `hsla(${fase % 360}, 100%, 70%, 0.85)`);
-        grad.addColorStop(0.5, `hsla(${(fase + 60) % 360}, 100%, 80%, 0.6)`);
-        grad.addColorStop(1, `hsla(${(fase + 120) % 360}, 100%, 65%, 0.85)`);
+        const fase = (tSkin / 8 + i * 14 + px * 0.7) % 360;
+        const grad = nexusGradiente('Holografica|' + cell + '|' + i + '|' + Math.round(fase / 4), () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, `hsla(${fase % 360}, 100%, 70%, 0.85)`);
+            gr.addColorStop(0.5, `hsla(${(fase + 60) % 360}, 100%, 80%, 0.6)`);
+            gr.addColorStop(1, `hsla(${(fase + 120) % 360}, 100%, 65%, 0.85)`);
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = grad;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.fillStyle = 'rgba(255, 255, 255, 0.35)';
         g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.12));
 
@@ -2647,7 +3456,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Buraco Negro: núcleo de escuridão absoluta com anel
            de fótons dourado e disco de acreção girando ao
            redor, com faíscas laranja e azuis em órbita. */
-        const rot = Date.now() / 220 + i * 0.6;
+        const rot = tSkin / 220 + i * 0.6;
         const cxB = px + cell / 2, cyB = py + cell / 2;
         for (let a = 0; a < 3; a++) {
             const ang = rot + a * (Math.PI * 2 / 3);
@@ -2656,17 +3465,22 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             const ay = cyB + Math.sin(ang) * raioOrb * 0.5;
             const tamP = Math.max(1.5, cell * 0.09);
             g.fillStyle = a % 2 === 0 ? '#ffb347' : '#5cc8ff';
-            g.shadowBlur = cell * 0.3;
+            g.shadowBlur = (i === 0 ? cell * 0.3 : 0);
             g.shadowColor = g.fillStyle;
             g.fillRect(ax - tamP / 2, ay - tamP / 2, tamP, tamP);
         }
         g.shadowBlur = 0;
-        const halo = g.createRadialGradient(cxB, cyB, cell * 0.1, cxB, cyB, cell * 0.44);
-        halo.addColorStop(0, 'rgba(255, 180, 80, 0.7)');
-        halo.addColorStop(0.5, 'rgba(170, 60, 255, 0.32)');
-        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        const halo = nexusGradiente('BuracoNegro|' + cell, () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.1, cell / 2, cell / 2, cell * 0.44);
+            gr.addColorStop(0, 'rgba(255, 180, 80, 0.7)');
+            gr.addColorStop(0.5, 'rgba(170, 60, 255, 0.32)');
+            gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = halo;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.fillStyle = '#000';
         g.beginPath();
         g.arc(cxB, cyB, cell * 0.19, 0, Math.PI * 2);
@@ -2681,7 +3495,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Tribal Flamejante: espinhos tribais em brasa sobre
            preto profundo, alternando de ponta pra cima e pra
            baixo, com brilho de brasa pulsando. */
-        const pulso = Math.sin(Date.now() / 380 + i * 0.5) * 0.5 + 0.5;
+        const pulso = Math.sin(tSkin / 380 + i * 0.5) * 0.5 + 0.5;
         g.fillStyle = '#120b08';
         g.fillRect(px + m, py + m, tam, tam);
         g.strokeStyle = `hsl(${14 + pulso * 16}, 95%, ${44 + pulso * 14}%)`;
@@ -2700,7 +3514,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.lineCap = 'butt';
         const cxC = px + cell / 2, cyC = py + cell / 2;
         g.fillStyle = `rgba(255, ${150 + pulso * 80}, 40, ${0.45 + pulso * 0.55})`;
-        g.shadowBlur = cell * 0.25 * pulso;
+        g.shadowBlur = (i === 0 ? cell * 0.25 * pulso : 0);
         g.shadowColor = '#ff7a1f';
         g.beginPath();
         g.arc(cxC, cyC, cell * 0.09, 0, Math.PI * 2);
@@ -2709,22 +3523,32 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
 
     } else if (skin === 'Cometa') {
         const cx = px + cell / 2, cy = py + cell / 2;
-        const gradCauda = g.createLinearGradient(px, py, px + cell, py + cell);
-        gradCauda.addColorStop(0, 'rgba(120, 200, 255, 0)');
-        gradCauda.addColorStop(1, 'rgba(160, 220, 255, 0.55)');
+        const gradCauda = nexusGradiente('CometaCauda|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, 'rgba(120, 200, 255, 0)');
+            gr.addColorStop(1, 'rgba(160, 220, 255, 0.55)');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = gradCauda;
-        g.fillRect(px + m, py + m, tam, tam);
-        const gradNucleo = g.createRadialGradient(cx, cy, cell * 0.04, cx, cy, cell * 0.45);
-        gradNucleo.addColorStop(0, '#ffffff');
-        gradNucleo.addColorStop(0.4, '#9fd8ff');
-        gradNucleo.addColorStop(1, 'rgba(40, 120, 220, 0.15)');
-        g.shadowBlur = cell * 0.55;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        const gradNucleo = nexusGradiente('CometaNucleo|' + cell, () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.04, cell / 2, cell / 2, cell * 0.45);
+            gr.addColorStop(0, '#ffffff');
+            gr.addColorStop(0.4, '#9fd8ff');
+            gr.addColorStop(1, 'rgba(40, 120, 220, 0.15)');
+            return gr;
+        });
+        g.shadowBlur = (i === 0 ? cell * 0.55 : 0);
         g.shadowColor = '#8ecbff';
+        g.save(); g.translate(px, py);
         g.fillStyle = gradNucleo;
         g.beginPath();
-        g.arc(cx, cy, cell * 0.4, 0, Math.PI * 2);
+        g.arc(cell / 2, cell / 2, cell * 0.4, 0, Math.PI * 2);
         g.fill();
-        const angC = (Date.now() / 300 + i) % (Math.PI * 2);
+        g.restore();
+        const angC = (tSkin / 300 + i) % (Math.PI * 2);
         g.fillStyle = 'rgba(255, 255, 255, 0.8)';
         g.fillRect(cx + Math.cos(angC) * cell * 0.3 - cell * 0.04, cy + Math.sin(angC) * cell * 0.3 - cell * 0.04, cell * 0.08, cell * 0.08);
 
@@ -2734,7 +3558,7 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillStyle = color;
         g.fillRect(px + m, py + m, tam, tam);
         const q = cell / 4;
-        const quadro = Math.floor(Date.now() / 450 + i * 0.9) % 4;
+        const quadro = Math.floor(tSkin / 450 + i * 0.9) % 4;
         const padroesP = [
             [[1, 2], [2, 1], [3, 3]],
             [[0, 1], [2, 2], [3, 0]],
@@ -2777,18 +3601,23 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Abóbora Maldita: rosto entalhado com fogo roxo
            dentro, gomos de abóbora, caule torto e aura
            maldita pulsando. */
-        const maldita = Math.sin(Date.now() / 350 + i * 0.6) * 0.5 + 0.5;
-        const casca = g.createLinearGradient(px, py, px, py + cell);
-        casca.addColorStop(0, `rgb(${255 - (maldita * 30 | 0)}, ${117 + (maldita * 20 | 0)}, 24)`);
-        casca.addColorStop(1, '#b34a00');
+        const maldita = Math.sin(tSkin / 350 + i * 0.6) * 0.5 + 0.5;
+        const casca = nexusGradiente('Abobora|' + cell + '|' + i + '|' + Math.round(maldita * 10), () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, `rgb(${255 - (maldita * 30 | 0)}, ${117 + (maldita * 20 | 0)}, 24)`);
+            gr.addColorStop(1, '#b34a00');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = casca;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         g.fillStyle = 'rgba(160, 60, 0, 0.45)';
         g.fillRect(px + cell * 0.3 + m, py + m, Math.max(1, cell * 0.06), tam);
         g.fillRect(px + cell * 0.64 + m, py + m, Math.max(1, cell * 0.06), tam);
         g.fillStyle = '#2c7a1e';
         g.fillRect(px + cell * 0.42, py + cell * 0.04, cell * 0.14, cell * 0.16);
-        g.shadowBlur = cell * (0.2 + maldita * 0.45);
+        g.shadowBlur = (i === 0 ? cell * (0.2 + maldita * 0.45) : 0);
         g.shadowColor = '#a040ff';
         g.fillStyle = `rgb(${120 + (maldita * 40 | 0)}, 30, ${180 + (maldita * 60 | 0)})`;
         g.beginPath();
@@ -2823,13 +3652,18 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         /* Natalina: noite de Natal viva — neve caindo,
            pisca-pisca colorido alternando e estrela dourada
            brilhando no topo a cada 6 peças. */
-        const noiteN = g.createLinearGradient(px, py, px, py + cell);
-        noiteN.addColorStop(0, '#0c6e34');
-        noiteN.addColorStop(1, '#084421');
+        const noiteN = nexusGradiente('Natalina|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#0c6e34');
+            gr.addColorStop(1, '#084421');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
         g.fillStyle = noiteN;
-        g.fillRect(px + m, py + m, tam, tam);
+        g.fillRect(m, m, tam, tam);
+        g.restore();
         for (let f = 0; f < 2; f++) {
-            const faseN = (Date.now() / 1100 + i * 0.4 + f * 0.5) % 1;
+            const faseN = (tSkin / 1100 + i * 0.4 + f * 0.5) % 1;
             const nx = px + cell * (0.2 + ((i * 13 + f * 37) % 60) / 100);
             const ny = py + cell * (0.1 + faseN * 0.85);
             g.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - faseN * 0.4)})`;
@@ -2838,8 +3672,8 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.fill();
         }
         if (i % 6 === 0) {
-            const brilhoN = Math.sin(Date.now() / 250) * 0.5 + 0.5;
-            g.shadowBlur = cell * (0.2 + brilhoN * 0.4);
+            const brilhoN = Math.sin(tSkin / 250) * 0.5 + 0.5;
+            g.shadowBlur = (i === 0 ? cell * (0.2 + brilhoN * 0.4) : 0);
             g.shadowColor = '#ffd75a';
             g.fillStyle = brilhoN > 0.5 ? '#ffe89a' : '#e8b23a';
             const cxN = px + cell * 0.5, cyN = py + cell * 0.42, rN = cell * 0.17;
@@ -2857,12 +3691,12 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.shadowBlur = 0;
         } else {
             const coresLuz = ['#ff3b3b', '#ffe14d', '#4da6ff', '#5aff7a'];
-            const acesaN = (Math.floor(Date.now() / 350) + i) % 2;
+            const acesaN = (Math.floor(tSkin / 350) + i) % 2;
             for (let l = 0; l < 2; l++) {
                 const corL = coresLuz[(i + l * 2) % 4];
                 const ligada = acesaN === l;
                 g.fillStyle = ligada ? corL : 'rgba(255, 255, 255, 0.18)';
-                if (ligada) { g.shadowBlur = cell * 0.4; g.shadowColor = corL; }
+                if (ligada) { g.shadowBlur = (i === 0 ? cell * 0.4 : 0); g.shadowColor = corL; }
                 g.fillRect(px + cell * (0.22 + l * 0.4), py + cell * (l % 2 ? 0.3 : 0.62), cell * 0.16, cell * 0.16);
                 g.shadowBlur = 0;
             }
@@ -2874,6 +3708,15 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     } else {
         g.fillStyle = color;
         g.fillRect(px + m, py + m, tam, tam);
+        /* ONDA 1 — redesenho da Sólida (ramo `else`): continua lisa,
+           mas ganha brilho discreto no topo e borda escura para não
+           parecer chapada. Vale só para a Sólida — todas as outras
+           skins têm ramo próprio acima. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.14));
+        g.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.strokeRect(px + m, py + m, tam, tam);
     }
 }
 
@@ -2887,19 +3730,46 @@ let nexusParticulas = Array.from({ length: 18 }, () => ({
     speed: 0.000025 + Math.random() * 0.00005, phase: Math.random() * Math.PI * 2
 }));
 
-function desenharAuraNexus(px, py, cell, i, agora) {
-    if (!nexusMotionEnabled || i > 3) return;
-    const raio = cell * (i === 0 ? 1.25 : 0.92) * (1 + Math.sin(agora / 210 + i) * 0.08);
-    const cx = px + cell / 2, cy = py + cell / 2;
+/* DRAGÃO ORIENTAL — aura de energia dourada (radial em cache,
+   'lighter') nos 3 primeiros segmentos, no lugar da aura ciano
+   genérica. Só com EFEITOS ligado; com o botão desligado some
+   (regra da onda 0). */
+function desenharAuraDragao(px, py, cell, i, agora) {
+    if (!nexusEfeitosLigados() || i > 2) return;
+    const raio = cell * (i === 0 ? 1.3 : 0.95) * (1 + Math.sin(agora / 210 + i) * 0.08);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = i === 0 ? 0.5 : 0.22;
-    const gradiente = ctx.createRadialGradient(cx, cy, cell * 0.08, cx, cy, raio);
-    gradiente.addColorStop(0, 'rgba(56,234,255,.48)');
-    gradiente.addColorStop(0.55, 'rgba(56,234,255,.2)');
-    gradiente.addColorStop(1, 'rgba(56,234,255,0)');
+    const gradiente = nexusGradiente('AuraDragao|' + cell + '|' + i + '|' + Math.round(Math.sin(agora / 210 + i) * 10), () => {
+        const gr = ctx.createRadialGradient(cell / 2, cell / 2, cell * 0.08, cell / 2, cell / 2, raio);
+        gr.addColorStop(0, 'rgba(255, 110, 30, .5)');
+        gr.addColorStop(0.55, 'rgba(255, 60, 10, .22)');
+        gr.addColorStop(1, 'rgba(255, 60, 10, 0)');
+        return gr;
+    });
+    ctx.translate(px, py);
     ctx.fillStyle = gradiente;
-    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cell / 2, cell / 2, raio, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
+function desenharAuraNexus(px, py, cell, i, agora) {
+    if (!nexusMotionEnabled || i > 3) return;
+    const raio = cell * (i === 0 ? 1.25 : 0.92) * (1 + Math.sin(agora / 210 + i) * 0.08);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = i === 0 ? 0.5 : 0.22;
+    /* ONDA 1 — aura cacheada como os gradientes das skins (a função
+       já faz save/restore; o translate entra dentro dele). */
+    const gradiente = nexusGradiente('AuraNexus|' + cell + '|' + i + '|' + Math.round(Math.sin(agora / 210 + i) * 10), () => {
+        const gr = ctx.createRadialGradient(cell / 2, cell / 2, cell * 0.08, cell / 2, cell / 2, raio);
+        gr.addColorStop(0, 'rgba(56,234,255,.48)');
+        gr.addColorStop(0.55, 'rgba(56,234,255,.2)');
+        gr.addColorStop(1, 'rgba(56,234,255,0)');
+        return gr;
+    });
+    ctx.translate(px, py);
+    ctx.fillStyle = gradiente;
+    ctx.beginPath(); ctx.arc(cell / 2, cell / 2, raio, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 }
 
@@ -2925,11 +3795,11 @@ function desenharCampoEletricoNexus(px, py, cell, i, agora) {
 }
 
 function ativarPulsoComidaNexus() {
-    if (nexusMotionEnabled) pulsoComidaNexus = performance.now();
+    if (nexusEfeitosLigados()) pulsoComidaNexus = performance.now();
 }
 
 function criarExplosaoNexus() {
-    if (!nexusMotionEnabled || !s.length) return;
+    if (!nexusMotionEnabled || !nexusEfeitosAtivos || !s.length) return;
     explosoesNexus.push({
         x: s[0].x, y: s[0].y, tempo: performance.now(),
         particulas: Array.from({ length: 12 }, () => ({
@@ -2989,7 +3859,39 @@ function desenharEfeitosNexus(area, cell, agora) {
             ctx.beginPath(); ctx.arc(cx, cy, cell * (0.45 + t * 3.1), 0, Math.PI * 2); ctx.stroke();
         }
     }
-    /* Textos "+N" flutuantes ao comer (sobem e somem em 850 ms). */
+    /* ITEM 2 — feedback de comer: explosão pequena + um anel só,
+       nas cores da maçã (dourado na dourada). */
+    desenharComerFeedback(area, cell, agora);
+    /* DRAGÃO ORIENTAL — entrada na partida (~900 ms): 6 brasas
+       saindo da cabeça na direção do movimento + anel dourado que
+       se expande e some. Só com a skin e com EFEITOS ligado. */
+    if (nexusEntradaDragaoInicio && skin === 'DragaoLendario' && s.length) {
+        const idadeEnt = agora - nexusEntradaDragaoInicio;
+        if (idadeEnt >= 900) nexusEntradaDragaoInicio = 0;
+        else if (nexusEfeitosLigados()) {
+            const pEnt = idadeEnt / 900;
+            const hx = area.x + (s[0].x + 0.5) * cell, hy = area.y + (s[0].y + 0.5) * cell;
+            const vdEnt = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] }[dir] || [1, 0];
+            const angBase = Math.atan2(vdEnt[1], vdEnt[0]);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < 6; k++) {
+                const ang = angBase + (k - 2.5) * 0.35;
+                const dist = cell * (0.4 + pEnt * 2.2);
+                ctx.globalAlpha = (1 - pEnt) * 0.8;
+                ctx.fillStyle = k % 2 ? '#ff9a2a' : '#ffd75a';
+                ctx.beginPath(); ctx.arc(hx + Math.cos(ang) * dist, hy + Math.sin(ang) * dist, Math.max(1, cell * 0.09 * (1 - pEnt * 0.5)), 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = (1 - pEnt) * 0.6;
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = Math.max(1, cell * 0.1 * (1 - pEnt));
+            ctx.beginPath(); ctx.arc(hx, hy, cell * (0.5 + pEnt * 3), 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+        }
+    }
+    /* Textos "+N" flutuantes ao comer (sobem e somem em 850 ms).
+       Contorno escuro atrás do texto para o "+N" saltar aos olhos
+       em qualquer tema; dourado na maçã dourada (ITEM 2). */
     if (nexusEfeitosLigados()) {
         for (let f = nexusFlutuantes.length - 1; f >= 0; f--) {
             const fl = nexusFlutuantes[f];
@@ -2998,9 +3900,12 @@ function desenharEfeitosNexus(area, cell, agora) {
             const fx = area.x + (fl.x + 0.5) * cell;
             const fy = area.y + (fl.y + 0.5) * cell - (idade / 850) * cell * 1.6;
             ctx.globalAlpha = 1 - idade / 850;
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `700 ${Math.max(11, cell * 0.9)}px "Space Grotesk", sans-serif`;
+            ctx.font = `700 ${Math.max(12, cell * 1.05)}px "Space Grotesk", sans-serif`;
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.lineWidth = Math.max(2, cell * 0.14);
+            ctx.strokeStyle = 'rgba(0, 0, 0, .65)';
+            ctx.strokeText(fl.texto, fx, fy);
+            ctx.fillStyle = fl.dourada ? '#ffd700' : '#ffffff';
             ctx.fillText(fl.texto, fx, fy);
         }
         ctx.globalAlpha = 1;
@@ -3020,6 +3925,12 @@ let nexusFlutuantes = []; /* {x, y, tempo, texto} em células do mapa */
 let nexusCombo = { n: 0, ultimo: 0 };
 let nexusOndaCorpoInicio = 0;
 let nexusNovoRecorde = false;
+/* ONDA 5 — ITEM 7 · estatísticas da partida clássica (maçãs,
+   melhor combo) + recorde anterior, para a tela de resultado
+   comparar com o recorde. Zeradas em reset(), contadas em
+   nexusAoComer(), lidas em showGameOverOverlay(). */
+let nexusEstatPartida = { macas: 0, melhorCombo: 0 };
+let nexusRecordeAnteriorPartida = 0;
 function nexusEfeitosLigados() { return nexusMotionEnabled && nexusEfeitosAtivos; }
 /* Chamado ao comer uma maçã (normal ou RGB): onda no corpo,
    texto "+N" flutuante e contagem de combo (maçãs com menos
@@ -3027,18 +3938,1224 @@ function nexusEfeitosLigados() { return nexusMotionEnabled && nexusEfeitosAtivos
 function nexusAoComer(pts) {
     if (!s.length) return;
     nexusOndaCorpoInicio = performance.now();
+    nexusPulsoCorpoDisparar(); /* ITEM 3 — pulso de brilho no corpo ao comer */
+    nexusBordaPulsoDisparar(false); /* ITEM 5 — pulso de brilho na borda ao comer */
     const agora = performance.now();
     if (nexusCombo.ultimo && agora - nexusCombo.ultimo < 4000) nexusCombo.n++;
     else nexusCombo.n = 1;
     nexusCombo.ultimo = agora;
+    /* ONDA 5 — ITEM 7 · estatísticas da partida: 1 maçã comida,
+       melhor combo da partida até aqui. */
+    nexusEstatPartida.macas++;
+    if (nexusCombo.n > nexusEstatPartida.melhorCombo) nexusEstatPartida.melhorCombo = nexusCombo.n;
+    somComer(); /* ITEM 1 — som: "nhac" ao comer (só toca com o jogo rodando) */
+    if (skin === 'DragaoLendario' && nexusEfeitosLigados()) nexusClaraoDragaoInicio = performance.now(); /* DRAGÃO ORIENTAL — clarão curto na cabeça ao comer maçã normal */
+    if (nexusCombo.n === NEXUS_SOM_COMBO_ALTO || (nexusCombo.n > NEXUS_SOM_COMBO_ALTO && nexusCombo.n % NEXUS_SOM_COMBO_ALTO === 0)) somCombo(); /* ITEM 1 — som: combo alto (5, 10, 15...) */
     if (nexusEfeitosLigados()) {
-        nexusFlutuantes.push({ x: s[0].x, y: s[0].y, tempo: agora, texto: '+' + pts });
-        if (nexusFlutuantes.length > 6) nexusFlutuantes.shift();
+        nexusFlutuanteComer(s[0].x, s[0].y, '+' + pts);
     }
 }
+
+/* =========================================================
+   ITEM 2 — FEEDBACK AO COMER A MAÇÃ (sessão tecnológica 27/12/2026)
+   Visual de comer, comedido e barato: explosão PEQUENA de
+   partículas nas cores da maçã no ponto exato onde ela foi
+   comida + UM anel só que se expande e some. A maçã dourada
+   (secreta ou da Mitose) tem o efeito mais forte: mais
+   partículas, anel dourado e "+N" dourado. A maçã nova nasce
+   com materialização (cresce de 45% em 260 ms com um brilho
+   curto). Tudo desliga de verdade com EFEITOS desligado
+   (nexusEfeitosLigados) e nada dispara com o jogo parado
+   (run === false). Custo por quadro: no máximo 4 efeitos
+   vivos, 10 partículas cada (18 na dourada), só círculos —
+   nenhum gradiente recriado, nenhuma sombra por quadro, nenhum blur.
+   Bloco autocontido: test-comer-feedback.cjs extrai daqui e
+   testa em Node com o contexto 2D mockado (sem navegador).
+========================================================= */
+const NEXUS_COMER_PARTICULAS = 10;         /* normais por explosão */
+const NEXUS_COMER_PARTICULAS_DOURADA = 18; /* dourada: mais partículas */
+const NEXUS_COMER_DURACAO = 420;           /* ms: partículas + anel */
+const NEXUS_COMER_MAX_EFEITOS = 4;         /* efeitos vivos ao mesmo tempo */
+const NEXUS_COMER_NASCIMENTO_MS = 260;     /* materialização da maçã nova */
+const NEXUS_COMER_CORES = ['#ff6b5e', '#e8262f', '#ffd75a', '#ffffff'];
+const NEXUS_COMER_CORES_DOURADA = ['#ffd700', '#ffb700', '#fff3a0', '#ffffff'];
+const NEXUS_COMER_CORES_ENERGIA = ['#40e0ff', '#7ef9ff', '#ffffff'];
+let nexusComerEfeitos = []; /* {x, y, tempo, dourada, particulas:[{angulo,vel,tamanho,cor}]} em células */
+
+/* Dispara o feedback no ponto exato da maçã comida (x, y em
+   células). opcoes: {dourada} ou {cores}. Um disparo por evento
+   de comer — quem come chama isto uma única vez. opcoes.direcao
+   (radianos) concentra as partículas num cone à frente (baforada
+   de fogo do dragão); opcoes.qtd muda a quantidade; opcoes.semAnel
+   tira o anel (baforada não tem anel). */
+function nexusComerFeedback(x, y, opcoes) {
+    if (!run || !nexusEfeitosLigados()) return false;
+    const dourada = !!(opcoes && opcoes.dourada);
+    const cores = (opcoes && opcoes.cores) || (dourada ? NEXUS_COMER_CORES_DOURADA : NEXUS_COMER_CORES);
+    const qtd = (opcoes && opcoes.qtd) || (dourada ? NEXUS_COMER_PARTICULAS_DOURADA : NEXUS_COMER_PARTICULAS);
+    const direcao = (opcoes && typeof opcoes.direcao === 'number') ? opcoes.direcao : null;
+    const particulas = [];
+    for (let i = 0; i < qtd; i++) {
+        particulas.push({
+            angulo: direcao === null ? Math.random() * Math.PI * 2 : direcao + (Math.random() - 0.5) * 1.2,
+            velocidade: 0.6 + Math.random() * 1.3,
+            tamanho: 1.4 + Math.random() * 1.6,
+            cor: cores[Math.floor(Math.random() * cores.length)]
+        });
+    }
+    nexusComerEfeitos.push({ x, y, tempo: performance.now(), dourada, semAnel: !!(opcoes && opcoes.semAnel), particulas });
+    if (nexusComerEfeitos.length > NEXUS_COMER_MAX_EFEITOS) nexusComerEfeitos.shift();
+    return true;
+}
+
+/* DRAGÃO ORIENTAL — baforada de fogo (só visual, sem tocar em
+   mecânica): rajada curta de 14 partículas de fogo saindo da cabeça
+   na direção de `dir`, reaproveitando o padrão de nexusComerFeedback
+   (mesmo teto de 4 efeitos vivos). Só com a skin Dragão Lendário e
+   com EFEITOS ligado; fora disso não faz nada. */
+const NEXUS_BAFORADA_CORES = ['#ffd75a', '#ff9a2a', '#ff5a1e', '#ffffff'];
+function nexusBaforadaFogo(x, y) {
+    if (skin !== 'DragaoLendario') return false;
+    const angDir = { UP: -Math.PI / 2, DOWN: Math.PI / 2, LEFT: Math.PI, RIGHT: 0 }[dir] || 0;
+    return nexusComerFeedback(x, y, { dourada: true, direcao: angDir, cores: NEXUS_BAFORADA_CORES, qtd: 14, semAnel: true });
+}
+
+/* DRAGÃO ORIENTAL — clarão curto na cabeça ao comer maçã normal:
+   um brilho laranja que acende e some em 260 ms. O instante do
+   clarão é marcado em nexusAoComer(); o desenho vive em
+   desenharUmaCobra, na cabeça. Só com EFEITOS ligado. */
+let nexusClaraoDragaoInicio = 0;
+let nexusEntradaDragaoInicio = 0; /* DRAGÃO ORIENTAL — entrada na partida: brasas + anel dourado por ~900 ms (performance.now) */
+let nexusSelecaoDragaoAte = 0; /* DRAGÃO ORIENTAL — seleção na loja: explosão de brasas na prévia + pulsação dourada no card por 1,2 s (Date.now) */
+function desenharClaraoDragao(px, py, cell, agora) {
+    if (!nexusClaraoDragaoInicio || !nexusEfeitosLigados()) return;
+    const idade = agora - nexusClaraoDragaoInicio;
+    if (idade >= 260) { nexusClaraoDragaoInicio = 0; return; }
+    const t = idade / 260, cx = px + cell / 2, cy = py + cell / 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (1 - t) * 0.55;
+    ctx.fillStyle = '#ffb020';
+    ctx.beginPath(); ctx.arc(cx, cy, cell * (0.6 + t * 0.5), 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = (1 - t) * 0.8;
+    ctx.fillStyle = '#fff3c0';
+    ctx.beginPath(); ctx.arc(cx, cy, cell * 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
+
+/* Desenha os efeitos de comer (partículas + um anel por efeito).
+   Efeitos vencidos são removidos mesmo com EFEITOS desligado. */
+function desenharComerFeedback(area, cell, agora) {
+    if (typeof ctx === 'undefined' || !ctx) return;
+    for (let e = nexusComerEfeitos.length - 1; e >= 0; e--) {
+        const ef = nexusComerEfeitos[e], progresso = (agora - ef.tempo) / NEXUS_COMER_DURACAO;
+        if (progresso >= 1) { nexusComerEfeitos.splice(e, 1); continue; }
+        if (!nexusEfeitosLigados()) continue;
+        const cx = area.x + (ef.x + 0.5) * cell, cy = area.y + (ef.y + 0.5) * cell;
+        for (const p of ef.particulas) {
+            const distancia = p.velocidade * cell * 2.2 * progresso;
+            ctx.globalAlpha = 1 - progresso; ctx.fillStyle = p.cor;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(p.angulo) * distancia, cy + Math.sin(p.angulo) * distancia, p.tamanho * (1 - progresso * 0.4), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = (1 - progresso) * 0.6;
+        if (!ef.semAnel) { /* baforada de fogo não tem anel */
+            ctx.strokeStyle = ef.dourada ? '#ffd700' : '#ff5a4e';
+            ctx.lineWidth = Math.max(1, cell * 0.08 * (1 - progresso));
+            ctx.beginPath(); ctx.arc(cx, cy, cell * (0.45 + progresso * 2.6), 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+    ctx.globalAlpha = 1;
+}
+
+/* "+N" flutuante ao comer (máx. 6 na tela). dourada = texto dourado. */
+function nexusFlutuanteComer(x, y, texto, dourada) {
+    if (!nexusEfeitosLigados()) return false;
+    nexusFlutuantes.push({ x, y, tempo: performance.now(), texto, dourada: !!dourada });
+    if (nexusFlutuantes.length > 6) nexusFlutuantes.shift();
+    return true;
+}
+
+/* Maçã nova surgindo com materialização: cresce de 45% até o
+   tamanho normal em 260 ms com um brilho curto que some (um
+   círculo translúcido, sem gradiente nem blur). Fora da janela
+   — ou com EFEITOS desligado — desenha a maçã normal. */
+function desenharMacaComNascimento(gM, mx, my, cellM, tempoM, semGlow, hueM, destaque, nasceuEm) {
+    const idade = tempoM - (nasceuEm || 0);
+    if (!nexusEfeitosLigados() || !nasceuEm || idade < 0 || idade >= NEXUS_COMER_NASCIMENTO_MS) {
+        desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM, destaque);
+        return;
+    }
+    const t = idade / NEXUS_COMER_NASCIMENTO_MS;
+    const k = 0.45 + 0.55 * t; /* cresce de 45% até o tamanho normal */
+    const cx = mx + cellM / 2, cy = my + cellM * 0.56;
+    gM.save();
+    gM.globalAlpha = (1 - t) * 0.35;
+    gM.fillStyle = '#ffe9a8';
+    gM.beginPath(); gM.arc(cx, cy, cellM * 0.95, 0, Math.PI * 2); gM.fill();
+    gM.globalAlpha = 1;
+    gM.translate(cx, cy); gM.scale(k, k); gM.translate(-cx, -cy);
+    desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM, destaque);
+    gM.restore();
+}
+
+/* Gancho de inspeção/teste (não desenha nada). */
+if (typeof window !== 'undefined') {
+    window.__nexusComer = () => ({
+        efeitos: nexusComerEfeitos.length,
+        particulas: nexusComerEfeitos.reduce((n, e) => n + e.particulas.length, 0),
+        flutuantes: nexusFlutuantes.length,
+        maxEfeitos: NEXUS_COMER_MAX_EFEITOS,
+        maxParticulas: NEXUS_COMER_PARTICULAS_DOURADA
+    });
+}
+/* FIM — FEEDBACK AO COMER A MAÇÃ (ITEM 2) */
+
+/* =========================================================
+   ITEM 3 — EFEITOS TECNOLÓGICOS NA COBRA (sessão tecnológica 27/12/2026)
+   Rastro neon suave atrás da cauda + pulso de brilho no corpo
+   ao comer + linhas de velocidade quando a cobra está rápida
+   ou em combo alto. Tudo comedido e barato: no máximo 6 pontos
+   de rastro (círculos translúcidos que somem em 600 ms), um
+   flash branco no corpo todo que some em 320 ms e 3 linhas
+   curtas atrás da cabeça — só círculos e traços, sem sombra
+   por quadro, sem gradiente recriado, sem blur. A onda viajante
+   ao comer já existia (gráficos): o pulso daqui é diferente —
+   o corpo inteiro acende junto e apaga, em vez de um ponto de
+   luz viajando da cabeça à cauda. Tudo desliga de verdade com
+   EFEITOS desligado (nexusEfeitosLigados) e nada dispara com o
+   jogo parado (run === false). Vale para o clássico, a História
+   e a Mitose (cobra principal e segunda cobra); na Presa, o
+   jogador é a maçã — lá o flash vai para a maçã ao pegar o bit
+   de energia e as linhas aparecem no impulso.
+   Bloco autocontido: test-cobra-tecnologica.cjs extrai daqui e
+   testa em Node com o contexto 2D mockado (sem navegador).
+========================================================= */
+const NEXUS_RASTRO_MAX = 6;          /* pontos de rastro vivos ao mesmo tempo */
+const NEXUS_RASTRO_VIDA_MS = 600;    /* cada ponto some em 600 ms */
+const NEXUS_RASTRO_ALFA_MAX = 0.16;  /* sutil: a cobra continua sendo a estrela */
+const NEXUS_PULSO_DURACAO = 320;     /* ms: flash no corpo todo ao comer */
+const NEXUS_PULSO_ALFA_MAX = 0.22;   /* brilho suave, some em fração de segundo */
+const NEXUS_VEL_LIMITE = 19;         /* células/s: linhas a partir desta velocidade */
+const NEXUS_COMBO_LINHAS = 5;        /* ou combo a partir de 5 */
+const NEXUS_LINHAS_QTD = 3;          /* 3 linhas curtas ao lado da cabeça */
+let nexusRastroCauda = [];           /* [{x, y, tempo}] células da cauda (principal) */
+let nexusRastroCauda2 = [];          /* idem, segunda cobra da Mitose */
+let nexusPulsoCorpoInicio = 0;       /* performance.now() do último comer */
+
+/* Cor do rastro: a cor da cobra em RGB, ou ciano se não for hexadecimal. */
+function nexusCorRastro(cor) {
+    if (typeof cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(cor)) {
+        const v = cor.slice(1);
+        return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+    }
+    return [56, 234, 255];
+}
+
+/* Registra a célula atual da cauda (um ponto por passo: o desenho
+   chama isto a cada quadro e só entra célula nova). Sem jogo
+   rodando ou sem efeitos, limpa e não registra nada. */
+function nexusRastroRegistrar(lista, cauda, agora) {
+    if (!run || !nexusEfeitosLigados() || !cauda) { lista.length = 0; return 0; }
+    while (lista.length && agora - lista[0].tempo > NEXUS_RASTRO_VIDA_MS) lista.shift();
+    const ultimo = lista[lista.length - 1];
+    if (ultimo && ultimo.x === cauda.x && ultimo.y === cauda.y) return lista.length;
+    lista.push({ x: cauda.x, y: cauda.y, tempo: agora });
+    while (lista.length > NEXUS_RASTRO_MAX) lista.shift();
+    return lista.length;
+}
+function nexusRastroLimpar() { nexusRastroCauda.length = 0; nexusRastroCauda2.length = 0; }
+
+/* Desenha o rastro: círculos translúcidos na cor da cobra, mais
+   fracos quanto mais antigos. Devolve quantos desenhou. */
+function nexusDesenharRastroCobra(g, lista, area, cell, agora, cor) {
+    if (!run || !nexusEfeitosLigados() || !lista.length) return 0;
+    while (lista.length && agora - lista[0].tempo > NEXUS_RASTRO_VIDA_MS) lista.shift();
+    if (!lista.length) return 0;
+    const rgb = nexusCorRastro(cor);
+    let desenhados = 0;
+    for (let i = 0; i < lista.length; i++) {
+        const p = lista[i], idade = agora - p.tempo;
+        if (idade < 0) continue;
+        const frescor = 1 - idade / NEXUS_RASTRO_VIDA_MS;
+        const alfa = NEXUS_RASTRO_ALFA_MAX * ((i + 1) / lista.length) * frescor;
+        g.globalAlpha = alfa;
+        g.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+        g.beginPath(); g.arc(area.x + (p.x + 0.5) * cell, area.y + (p.y + 0.5) * cell, cell * 0.4, 0, Math.PI * 2); g.fill();
+        desenhados++;
+    }
+    g.globalAlpha = 1;
+    return desenhados;
+}
+
+/* Dispara o pulso de brilho no corpo (ao comer). Devolve false sem
+   jogo rodando ou sem efeitos. */
+function nexusPulsoCorpoDisparar() {
+    if (!run || !nexusEfeitosLigados()) return false;
+    nexusPulsoCorpoInicio = performance.now();
+    return true;
+}
+
+/* Alfa do pulso num instante: começa no máximo e some até 0 em
+   320 ms; 0 quando não há pulso ativo, vencido ou sem efeitos. */
+function nexusPulsoCorpoAlfa(agora) {
+    if (!run || !nexusEfeitosLigados() || !nexusPulsoCorpoInicio) return 0;
+    const idade = agora - nexusPulsoCorpoInicio;
+    if (idade < 0 || idade >= NEXUS_PULSO_DURACAO) {
+        if (idade >= NEXUS_PULSO_DURACAO) nexusPulsoCorpoInicio = 0;
+        return 0;
+    }
+    return NEXUS_PULSO_ALFA_MAX * (1 - idade / NEXUS_PULSO_DURACAO);
+}
+
+/* Flash branco suave sobre um segmento (px, py = canto do segmento).
+   Devolve false quando o alfa é 0 (nada a desenhar). */
+function nexusDesenharPulsoSegmento(g, px, py, cell, alfa) {
+    if (!alfa || alfa <= 0) return false;
+    g.globalAlpha = alfa;
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(px + cell / 2, py + cell / 2, cell * 0.45, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+    return true;
+}
+
+/* Linhas de velocidade: verdadeiras só com a cobra rápida
+   (velocidade em células/s) ou em combo alto — e com o jogo
+   rodando e os efeitos ligados. */
+function nexusLinhasVelocidadeAtivas(velocidade, comboN) {
+    return !!(run && nexusEfeitosLigados() &&
+        (velocidade >= NEXUS_VEL_LIMITE || comboN >= NEXUS_COMBO_LINHAS));
+}
+/* Na Presa não há velocidade em células/s: as linhas valem
+   durante o impulso (boost) depois de pegar um bit de energia. */
+function nexusLinhasBoostAtivas(agora, boostAte) {
+    return !!(run && nexusEfeitosLigados() && boostAte && agora < boostAte);
+}
+
+/* Desenha 3 linhas curtas atrás da cabeça, ao longo da direção
+   (angulo em radianos), com um leve tremor no comprimento.
+   Devolve quantas desenhou (0 sem jogo rodando ou sem efeitos). */
+function nexusDesenharLinhasVelocidade(g, cx, cy, cell, angulo, agora) {
+    if (!run || !nexusEfeitosLigados()) return 0;
+    const ux = Math.cos(angulo), uy = Math.sin(angulo);
+    const px = -uy, py = ux;
+    g.save();
+    g.globalAlpha = 0.3;
+    g.strokeStyle = '#bfefff';
+    g.lineWidth = Math.max(1, cell * 0.07);
+    for (let k = 0; k < NEXUS_LINHAS_QTD; k++) {
+        const lateral = (k - 1) * cell * 0.55;
+        const tras = cell * (0.9 + k * 0.28);
+        const comp = cell * (0.55 + 0.15 * Math.sin(agora / 90 + k * 2));
+        const x0 = cx - ux * tras + px * lateral, y0 = cy - uy * tras + py * lateral;
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 - ux * comp, y0 - uy * comp); g.stroke();
+    }
+    g.restore();
+    return NEXUS_LINHAS_QTD;
+}
+
+/* Gancho de inspeção/teste (não desenha nada). */
+if (typeof window !== 'undefined') {
+    window.__nexusCobraTec = () => ({
+        rastro: nexusRastroCauda.length,
+        rastro2: nexusRastroCauda2.length,
+        pulsoAtivo: nexusPulsoCorpoInicio > 0,
+        maxRastro: NEXUS_RASTRO_MAX,
+        vidaRastroMs: NEXUS_RASTRO_VIDA_MS,
+        duracaoPulsoMs: NEXUS_PULSO_DURACAO,
+        velLimite: NEXUS_VEL_LIMITE,
+        comboLinhas: NEXUS_COMBO_LINHAS,
+        linhasQtd: NEXUS_LINHAS_QTD
+    });
+}
+/* FIM — EFEITOS TECNOLÓGICOS NA COBRA (ITEM 3) */
+
+/* =========================================================
+   ONDA 2 — EFEITOS AVANÇADOS DA COBRA (Missão de Aprimoramento
+   Total, 27/12/2026). Desenhados do zero: a auditoria provou
+   que nenhum plano de "FASES 6/7/8" existia nos documentos —
+   só o portal de fusão da Mitose, o rastro neon genérico e os
+   "raios de sol" dentro da skin Celestial. Os 4 efeitos aqui
+   têm identidade própria e orçamento fixo:
+   1) Rastro de partículas por família de skin — COMPLEMENTA o
+      rastro neon genérico (ITEM 3): 1 partícula pequena por
+      ponto do mesmo rastro (máx. 6 pontos, 600 ms, alfa ≤ 0,16),
+      sem lista nova e sem dobrar o custo. A partícula é menor
+      que o círculo genérico e tem forma/cor da família.
+   2) Raios elétricos — 1 arco curto em zigue-zague entre 2
+      segmentos vizinhos do meio do corpo, no máximo 1 clarão
+      a cada 500 ms (teto de 2/s), 180 ms de duração, nunca
+      branco puro (ciano ou violeta). Polilinha pré-calculada
+      por balde de tempo, sem brilho por sombra e sem gradiente.
+   3) Campo de Energia — só com combo ×5 ou mais: traços
+      curtos e espaçados (3 arcos por segmento, em 3 segmentos
+      espaçados ao longo do corpo), NUNCA uma listra contínua.
+      A força sobe e desce em ~250 ms — quando o combo cai, o
+      campo some suavemente em vez de apagar de repente.
+   4) Portal Dimensional — atrás da cabeça: 2 anéis luminosos
+      girando devagar (sprite pré-renderizado uma vez por
+      tamanho de célula, rotacionado por transformação barata)
+      + 8 partículas orbitais. Identidade própria, diferente do
+      portal de fusão da Mitose (que fica parado no mapa, é
+      ciano/dourado e tem contagem de expiração): este segue a
+      cabeça, é ciano/violeta e não tem contagem nenhuma.
+   Tudo desliga de verdade com EFEITOS desligado
+   (nexusEfeitosLigados) e nada dispara com o jogo parado.
+   Custo por quadro (tudo ligado, cobra longa): 6 partículas
+   do rastro + 1 arco de raio (5 pontos) + 9 traços do campo
+   + 1 sprite + 8 orbitais — só círculos, traços e 1 imagem,
+   nenhum gradiente criado por quadro, nenhuma sombra.
+   Bloco autocontido: test-onda-2.cjs extrai daqui e testa em
+   Node com o contexto 2D mockado (sem navegador).
+========================================================= */
+const NEXUS_O2_RASTRO_MAX = 6;           /* 1 partícula por ponto do rastro genérico */
+const NEXUS_O2_RAIO_INTERVALO_MS = 500;  /* teto: 2 clarões por segundo */
+const NEXUS_O2_RAIO_DURACAO_MS = 180;    /* cada clarão dura 180 ms */
+const NEXUS_O2_CAMPO_COMBO = 5;          /* campo só com combo ×5 ou mais */
+const NEXUS_O2_CAMPO_FADE_MS = 250;      /* subir/descer suave do campo */
+const NEXUS_O2_PORTAL_ANEIS = 2;         /* anéis do Portal Dimensional */
+const NEXUS_O2_PORTAL_ORBITAIS = 8;      /* partículas orbitais do portal */
+
+/* Famílias de rastro por skin (usa as famílias que já existem no
+   desenho das skins; o resto cai em "poeira", discreta). */
+const NEXUS_O2_FAMILIAS = {
+    brasas:  { skins: ['Fogo', 'Vulcanica', 'Fenix', 'Dragao', 'DragaoLendario', 'Abobora'], cores: ['#ff9a3c', '#ff6b2c', '#ffd75a', '#ff4d2e'], forma: 'brasa' },
+    faiscas: { skins: ['Eletrica', 'Plasma', 'CircuitoNeon'], cores: ['#7ef9ff', '#bc75ff', '#e8f6ff'], forma: 'faisca' },
+    flocos:  { skins: ['Gelo', 'Cristal', 'Aurora', 'Natalina'], cores: ['#ffffff', '#cfe9ff', '#9fd8ff'], forma: 'floco' },
+    petalas: { skins: ['Coracao', 'Brasil', 'Tribal', 'Vitral'], cores: ['#ff8fb0', '#ffd75a', '#8dff9a', '#ffffff'], forma: 'petala' },
+    poeira:  { skins: [], cores: ['#ffffff', '#bfefff'], forma: 'poeira' }
+};
+function nexusO2Familia(skinNome) {
+    const nomes = Object.keys(NEXUS_O2_FAMILIAS);
+    for (let k = 0; k < nomes.length; k++) {
+        const fam = NEXUS_O2_FAMILIAS[nomes[k]];
+        if (fam.skins.indexOf(skinNome) !== -1) return fam;
+    }
+    return NEXUS_O2_FAMILIAS.poeira;
+}
+
+/* Hash determinístico 0..1 (sem sorteio por quadro: a variação
+   vem do balde de tempo, então o mesmo instante desenha igual). */
+function nexusO2Hash(a, b) {
+    let h = (Math.floor(a) * 374761393 + Math.floor(b) * 668265263) ^ (Math.floor(a) * 974634211);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+/* ITEM 1 — rastro de partículas por família. Desenha 1 partícula
+   por ponto do rastro genérico (a lista é a mesma do ITEM 3, já
+   registrada e limitada a 6 pontos/600 ms): a partícula herda a
+   idade do ponto (some junto com ele) e o teto de alfa 0,16.
+   Devolve quantas desenhou (0 sem jogo rodando ou sem efeitos). */
+function nexusO2DesenharRastro(g, lista, area, cell, agora, skinNome) {
+    if (!run || !nexusEfeitosLigados() || !lista.length) return 0;
+    const fam = nexusO2Familia(skinNome);
+    const balde = Math.floor(agora / 300);
+    let n = 0;
+    for (let i = 0; i < lista.length; i++) {
+        const p = lista[i], idade = agora - p.tempo;
+        if (idade < 0 || idade > NEXUS_RASTRO_VIDA_MS) continue;
+        const frescor = 1 - idade / NEXUS_RASTRO_VIDA_MS;
+        const h1 = nexusO2Hash(i, balde);
+        const cor = fam.cores[Math.floor(h1 * fam.cores.length) % fam.cores.length];
+        const cx = area.x + (p.x + 0.5) * cell, cy = area.y + (p.y + 0.5) * cell;
+        const tam = cell * (0.08 + 0.10 * frescor * (0.6 + 0.4 * h1));
+        g.globalAlpha = 0.16 * frescor;
+        g.fillStyle = cor;
+        if (fam.forma === 'faisca') {
+            /* faísca: traço curto em zigue-zague (2 segmentos). */
+            const dx = (h1 - 0.5) * cell * 0.3, dy = (nexusO2Hash(i, 7) - 0.5) * cell * 0.3;
+            g.strokeStyle = cor; g.lineWidth = Math.max(1, cell * 0.05);
+            g.beginPath(); g.moveTo(cx - dx, cy - dy); g.lineTo(cx, cy); g.lineTo(cx + dx * 0.7, cy + dy * 0.7); g.stroke();
+        } else if (fam.forma === 'petala') {
+            g.save(); g.translate(cx, cy); g.rotate(h1 * Math.PI);
+            g.beginPath(); g.ellipse(0, 0, tam, tam * 0.55, 0, 0, Math.PI * 2); g.fill(); g.restore();
+        } else if (fam.forma === 'brasa') {
+            /* brasa: sobe um pouco enquanto some. */
+            const sobe = (1 - frescor) * cell * 0.35;
+            g.beginPath(); g.arc(cx, cy - sobe, tam, 0, Math.PI * 2); g.fill();
+        } else {
+            /* floco e poeira: ponto pequeno e redondo. */
+            g.beginPath(); g.arc(cx, cy, tam * (fam.forma === 'floco' ? 0.9 : 0.7), 0, Math.PI * 2); g.fill();
+        }
+        n++;
+    }
+    g.globalAlpha = 1;
+    return n;
+}
+
+/* ITEM 2 — raios elétricos. Um clarão por balde de 500 ms, no
+   máximo (teto de 2/s): o balde decide se há clarão (sorteio
+   determinístico pelo hash do balde) e a geometria é fixada na
+   hora em que ele nasce — depois só some em 180 ms. O arco liga
+   2 segmentos vizinhos do meio do corpo com 3 pontos
+   intermediários deslocados para os lados (zigue-zague, nunca
+   reta). Sem branco puro: ciano ou violeta. */
+let nexusO2RaioUltimoInicio = 0;   /* início do último clarão */
+let nexusO2RaioBalde = -1;         /* último balde de 500 ms avaliado */
+let nexusO2RaioAtivo = null;       /* {pontos:[{x,y}], inicio, cor} ou null */
+let nexusO2RaioClaroes = [];       /* inícios de clarão (últimos 1000 ms) */
+function nexusO2RaioAtualizar(agora, centros, cell) {
+    if (!run || !nexusEfeitosLigados() || !centros || centros.length < 4 || !cell) {
+        nexusO2RaioAtivo = null;
+        return null;
+    }
+    if (nexusO2RaioAtivo && agora - nexusO2RaioAtivo.inicio >= NEXUS_O2_RAIO_DURACAO_MS) nexusO2RaioAtivo = null;
+    const balde = Math.floor(agora / NEXUS_O2_RAIO_INTERVALO_MS);
+    if (balde !== nexusO2RaioBalde) {
+        nexusO2RaioBalde = balde;
+        const eletrica = (typeof skin !== 'undefined' && (skin === 'Eletrica' || skin === 'Plasma' || skin === 'CircuitoNeon'));
+        const chance = eletrica ? 0.8 : 0.55;
+        /* Teto de 2/s de verdade: além do intervalo de 500 ms entre
+           clarões, a janela deslizante de 1000 ms nunca pode ter 2
+           clarões já — sem isto, clarões em 0/500/1000 ms dariam 3
+           numa janela de 1 s. */
+        if (!nexusO2RaioAtivo && agora - nexusO2RaioUltimoInicio >= NEXUS_O2_RAIO_INTERVALO_MS &&
+            nexusO2RaioClaroesPorSegundo(agora) < 2 &&
+            nexusO2Hash(balde, centros.length) < chance) {
+            const k = 2 + Math.floor(nexusO2Hash(balde, 1) * (centros.length - 4));
+            const a = centros[k], b = centros[Math.min(centros.length - 1, k + 1)];
+            const pontos = [{ x: a.x, y: a.y }];
+            for (let j = 1; j <= 3; j++) {
+                const t = j / 4;
+                const mx = a.x + (b.x - a.x) * t, my = a.y + (b.y - a.y) * t;
+                const lado = (j % 2 === 0 ? 1 : -1);
+                const desvio = (nexusO2Hash(balde, j * 13) - 0.5) * cell * 0.7 * lado;
+                /* desvio perpendicular ao segmento (cobra na horizontal
+                   desvia em y; na vertical, em x). */
+                const horiz = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+                pontos.push({ x: mx + (horiz ? 0 : desvio), y: my + (horiz ? desvio : 0) });
+            }
+            pontos.push({ x: b.x, y: b.y });
+            nexusO2RaioAtivo = { pontos, inicio: agora, cor: nexusO2Hash(balde, 99) < 0.5 ? '#7ef9ff' : '#bc75ff' };
+            nexusO2RaioUltimoInicio = agora;
+            nexusO2RaioClaroes.push(agora);
+        }
+    }
+    while (nexusO2RaioClaroes.length && agora - nexusO2RaioClaroes[0] > 1000) nexusO2RaioClaroes.shift();
+    return nexusO2RaioAtivo;
+}
+/* Quantos clarões começaram nos últimos 1000 ms (teto: 2). */
+function nexusO2RaioClaroesPorSegundo(agora) {
+    let n = 0;
+    for (let i = nexusO2RaioClaroes.length - 1; i >= 0; i--) {
+        if (agora - nexusO2RaioClaroes[i] <= 1000) n++;
+    }
+    return n;
+}
+/* Desenha o clarão ativo (2 traços: um largo e fraco por fora, um
+   fino e forte por dentro). Devolve 1 com clarão visível, 0 sem. */
+function nexusO2RaioDesenhar(g, agora, cell) {
+    if (!nexusO2RaioAtivo || !run || !nexusEfeitosLigados()) return 0;
+    const idade = agora - nexusO2RaioAtivo.inicio;
+    if (idade < 0 || idade >= NEXUS_O2_RAIO_DURACAO_MS) { nexusO2RaioAtivo = null; return 0; }
+    const alfa = 0.55 * (1 - idade / NEXUS_O2_RAIO_DURACAO_MS);
+    const pts = nexusO2RaioAtivo.pontos;
+    const c = cell || 20;
+    g.save();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.globalAlpha = alfa * 0.5; g.strokeStyle = nexusO2RaioAtivo.cor; g.lineWidth = Math.max(2, c * 0.12);
+    g.beginPath(); pts.forEach((p, i) => { if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); }); g.stroke();
+    g.globalAlpha = alfa; g.lineWidth = Math.max(1, c * 0.06);
+    g.beginPath(); pts.forEach((p, i) => { if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); }); g.stroke();
+    g.restore();
+    return 1;
+}
+
+/* ITEM 3 — Campo de Energia. Ativo só com combo ×5 ou mais; a
+   força (0..1) desliza até o alvo em ~250 ms, então o campo
+   some suavemente quando o combo cai. O desenho são 3 traços
+   curtos por segmento em 3 segmentos espaçados (cabeça, meio e
+   cauda), girando devagar — nunca uma listra contínua. */
+let nexusO2CampoForca = 0;   /* 0 = apagado, 1 = cheio */
+let nexusO2CampoUltimo = 0;  /* último `agora` visto */
+function nexusO2CampoAtivo() {
+    try { return typeof nexusCombo !== 'undefined' && nexusCombo && nexusCombo.n >= NEXUS_O2_CAMPO_COMBO; }
+    catch (_e) { return false; }
+}
+function nexusO2CampoAtualizar(agora) {
+    if (!run || !nexusEfeitosLigados()) { nexusO2CampoForca = 0; nexusO2CampoUltimo = agora; return 0; }
+    const dt = nexusO2CampoUltimo ? Math.min(100, Math.max(0, agora - nexusO2CampoUltimo)) : 16;
+    nexusO2CampoUltimo = agora;
+    const alvo = nexusO2CampoAtivo() ? 1 : 0;
+    const passo = dt / NEXUS_O2_CAMPO_FADE_MS;
+    if (alvo > nexusO2CampoForca) nexusO2CampoForca = Math.min(alvo, nexusO2CampoForca + passo);
+    else nexusO2CampoForca = Math.max(alvo, nexusO2CampoForca - passo);
+    return nexusO2CampoForca;
+}
+/* Desenha o campo: 3 arcos curtos por segmento âncora (cabeça,
+   meio, cauda), alfa = força × 0,45, dourado como o selo de
+   combo. Devolve quantos traços desenhou. */
+function nexusO2CampoDesenhar(g, centros, cell, agora) {
+    if (!nexusO2CampoForca || nexusO2CampoForca <= 0.02 || !run || !nexusEfeitosLigados() ||
+        !centros || centros.length < 3 || !cell) return 0;
+    const ancoras = [0, Math.floor(centros.length * 0.45), centros.length - 1];
+    const base = agora / 900;
+    let n = 0;
+    g.save();
+    g.globalAlpha = nexusO2CampoForca * 0.45;
+    g.strokeStyle = '#ffd34d';
+    g.lineWidth = Math.max(1, cell * 0.07);
+    g.lineCap = 'round';
+    for (let a = 0; a < ancoras.length; a++) {
+        const c = centros[ancoras[a]];
+        for (let k = 0; k < 3; k++) {
+            const ini = base + a * 2.1 + k * (Math.PI * 2 / 3);
+            g.beginPath(); g.arc(c.x, c.y, cell * 0.95, ini, ini + 0.5); g.stroke();
+            n++;
+        }
+    }
+    g.restore();
+    g.globalAlpha = 1;
+    return n;
+}
+
+/* ITEM 4 — Portal Dimensional. Dois anéis luminosos girando
+   devagar atrás da cabeça + 8 partículas orbitais. Os anéis
+   vivem num sprite pré-renderizado (1 por tamanho de célula,
+   só traços, sem gradiente): por quadro é 1 imagem rotacionada
+   + 8 pontinhos. Devolve quantas orbitais desenhou (0 sem jogo
+   rodando ou sem efeitos). */
+let nexusO2PortalSprite = null;
+let nexusO2PortalSpriteCell = 0;
+function nexusO2PortalObterSprite(cell) {
+    const c = Math.max(8, Math.round(cell));
+    if (nexusO2PortalSprite && nexusO2PortalSpriteCell === c) return nexusO2PortalSprite;
+    if (typeof document === 'undefined') return null;
+    const lado = Math.ceil(c * 2.4);
+    const cv2 = document.createElement('canvas');
+    cv2.width = lado; cv2.height = lado;
+    const g2 = cv2.getContext('2d');
+    const cx = lado / 2, cy = lado / 2;
+    /* Halo largo e fraco por fora (só traço, sem gradiente). */
+    g2.strokeStyle = 'rgba(56, 234, 255, 0.28)'; g2.lineWidth = Math.max(2, c * 0.22);
+    g2.beginPath(); g2.arc(cx, cy, c * 0.95, 0, Math.PI * 2); g2.stroke();
+    /* Anel externo: 4 arcos tracejados ciano. */
+    g2.strokeStyle = 'rgba(56, 234, 255, 0.9)'; g2.lineWidth = Math.max(1.5, c * 0.08);
+    for (let k = 0; k < 4; k++) {
+        const a0 = k * Math.PI / 2 + 0.15, a1 = (k + 1) * Math.PI / 2 - 0.15;
+        g2.beginPath(); g2.arc(cx, cy, c * 0.95, a0, a1); g2.stroke();
+    }
+    /* Anel interno: contínuo violeta + filete fraco por dentro. */
+    g2.strokeStyle = 'rgba(188, 117, 255, 0.9)'; g2.lineWidth = Math.max(1.5, c * 0.07);
+    g2.beginPath(); g2.arc(cx, cy, c * 0.62, 0, Math.PI * 2); g2.stroke();
+    g2.strokeStyle = 'rgba(188, 117, 255, 0.3)'; g2.lineWidth = Math.max(1, c * 0.05);
+    g2.beginPath(); g2.arc(cx, cy, c * 0.45, 0, Math.PI * 2); g2.stroke();
+    nexusO2PortalSprite = cv2; nexusO2PortalSpriteCell = c;
+    return cv2;
+}
+function nexusO2PortalDesenhar(g, cx, cy, cell, agora) {
+    if (!run || !nexusEfeitosLigados() || !cell) return 0;
+    const rot = agora / 1400; /* ~9 s por volta, devagar de propósito */
+    const raio = cell * 0.95;
+    g.save();
+    g.globalAlpha = 0.5;
+    g.translate(cx, cy);
+    g.rotate(rot);
+    const spr = nexusO2PortalObterSprite(cell);
+    if (spr) {
+        const lado = spr.width;
+        g.drawImage(spr, -lado / 2, -lado / 2, lado, lado);
+    } else {
+        /* Sem DOM (testes em Node): os 2 anéis desenhados na hora. */
+        g.strokeStyle = 'rgba(56, 234, 255, 0.9)'; g.lineWidth = Math.max(1.5, cell * 0.08);
+        g.beginPath(); g.arc(0, 0, cell * 0.95, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(188, 117, 255, 0.9)'; g.lineWidth = Math.max(1.5, cell * 0.07);
+        g.beginPath(); g.arc(0, 0, cell * 0.62, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+    /* 8 partículas orbitais (órbita própria, mais lenta que os anéis). */
+    let n = 0;
+    g.save(); g.globalAlpha = 0.55;
+    for (let k = 0; k < 8; k++) {
+        const a = agora / 1800 + k * Math.PI / 4;
+        g.fillStyle = (k % 2 === 0) ? '#7ef9ff' : '#bc75ff';
+        g.beginPath(); g.arc(cx + Math.cos(a) * raio, cy + Math.sin(a) * raio, Math.max(1, cell * 0.07), 0, Math.PI * 2); g.fill();
+        n++;
+    }
+    g.restore();
+    g.globalAlpha = 1;
+    return n;
+}
+
+/* Gancho de inspeção/teste (não desenha nada). */
+if (typeof window !== 'undefined') {
+    window.__nexusOnda2 = () => ({
+        rastroMax: NEXUS_O2_RASTRO_MAX,
+        raioIntervaloMs: NEXUS_O2_RAIO_INTERVALO_MS,
+        raioDuracaoMs: NEXUS_O2_RAIO_DURACAO_MS,
+        raioClaroesUltimoSegundo: nexusO2RaioClaroesPorSegundo(typeof performance !== 'undefined' ? performance.now() : 0),
+        raioAtivo: !!nexusO2RaioAtivo,
+        campoCombo: NEXUS_O2_CAMPO_COMBO,
+        campoForca: +nexusO2CampoForca.toFixed(3),
+        campoAtivo: nexusO2CampoAtivo(),
+        portalAneis: NEXUS_O2_PORTAL_ANEIS,
+        portalOrbitais: NEXUS_O2_PORTAL_ORBITAIS,
+        familias: Object.keys(NEXUS_O2_FAMILIAS),
+        familiaAtual: nexusO2Familia(typeof skin !== 'undefined' ? skin : 'Solida').forma
+    });
+}
+/* FIM — ONDA 2 — EFEITOS AVANÇADOS DA COBRA */
+
+/* =========================================================
+   ITEM 4 — FIM DE JOGO E VITÓRIA COM CARA DE TECNOLOGIA (sessão tecnológica 27/12/2026)
+   Na morte, a cobra se desmonta em quadrados/pixels que se
+   espalham e somem em ~700 ms (máx. 32 quadrados, 1 por
+   segmento amostrado) + um glitch curtíssimo de 1 quadro
+   (2 faixas deslocadas poucos pixels) — depois a tela de
+   resultado aparece normalmente, sem atraso. Na Presa a maçã
+   estoura em quadrados vermelhos (14); na Arena o corpo já
+   vira pelotas sozinho, então só há o glitch. Em vitória não
+   há desmontagem nem glitch: só o painel de resultado. O
+   painel de resultado (derrota e vitória) ganha scanlines
+   sutis + uma varredura única de 0,6 s (CSS, sem animação
+   por quadro). Tudo desliga de verdade com EFEITOS desligado
+   (nexusEfeitosLigados) e nada dispara com o jogo parado.
+   Custo por quadro: no máximo 32 fillRect + 2 drawImage num
+   quadro só — nenhum gradiente recriado, nenhuma sombra por
+   quadro, nenhum blur. Bloco autocontido: test-fim-tecnologico.cjs
+   extrai daqui e testa em Node com o contexto 2D mockado (sem navegador).
+========================================================= */
+const NEXUS_FIM_DURACAO_MS = 700;          /* desmontagem clássica/História/Presa */
+const NEXUS_FIM_DURACAO_ARENA_MS = 500;    /* Arena: o corpo já virou pelotas */
+const NEXUS_FIM_MAX_PARTICULAS = 32;       /* teto de quadrados da desmontagem */
+const NEXUS_FIM_PARTICULAS_PRESA = 14;     /* quadrados do estouro da maçã */
+const NEXUS_FIM_GLITCH_FAIXAS = 2;         /* faixas deslocadas no glitch (1 quadro) */
+let nexusFimAtivo = false;                 /* animação de morte em curso */
+let nexusFimParticulas = [];               /* {x, y, vx, vy, tam, cor} em células do mapa */
+let nexusFimInicio = 0;
+let nexusFimModo = 'classico';             /* classico | historia | presa | arena */
+let nexusFimAoTerminar = null;             /* mostra a tela de resultado ao fim */
+let nexusFimOcultarCobra = false;          /* esconde a cobra/maçã durante a desmontagem */
+let nexusFimGlitchFeito = false;
+
+/* Amostra até NEXUS_FIM_MAX_PARTICULAS segmentos, espaçados por
+   igual ao longo da cobra — uma cobra longa vira 32 quadrados,
+   uma curta vira 1 quadrado por segmento. */
+function nexusFimAmostrarSegmentos(segmentos) {
+    if (!segmentos || !segmentos.length) return [];
+    const n = Math.min(segmentos.length, NEXUS_FIM_MAX_PARTICULAS);
+    const amostras = [];
+    for (let i = 0; i < n; i++) {
+        const idx = n === 1 ? 0 : Math.round(i * (segmentos.length - 1) / (n - 1));
+        amostras.push(segmentos[idx]);
+    }
+    return amostras;
+}
+
+/* Cores da desmontagem: a cor da cobra + branco + um tom claro. */
+function nexusFimCoresDaCobra() {
+    const cores = ['#ffffff'];
+    try {
+        if (typeof color === 'string' && color) cores.unshift(color);
+        if (typeof clarearCor === 'function' && typeof color === 'string' && color) cores.push(clarearCor(color, 0.5));
+    } catch (_e) { /* sem a cor da cobra, fica só o branco */ }
+    return cores;
+}
+
+/* Cria as partículas a partir de pontos do mapa (x, y em células,
+   já no centro do ponto): 1 quadrado por ponto, voando para fora
+   numa direção sorteada. qtd é o número de quadrados — se houver
+   menos pontos que quadrados, os pontos se repetem (é o caso da
+   Presa: 1 ponto, 14 quadrados a partir da maçã). */
+function nexusFimCriarParticulas(pontos, cores, qtd) {
+    nexusFimParticulas = [];
+    if (!pontos || !pontos.length || qtd <= 0) return 0;
+    for (let i = 0; i < qtd; i++) {
+        const p = pontos[i % pontos.length];
+        const ang = Math.random() * Math.PI * 2;
+        const vel = 0.8 + Math.random() * 2.2; /* células por efeito */
+        nexusFimParticulas.push({
+            x: p.x, y: p.y,
+            vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel,
+            tam: 0.35 + Math.random() * 0.25, /* fração de célula */
+            cor: cores[Math.floor(Math.random() * cores.length)]
+        });
+    }
+    return nexusFimParticulas.length;
+}
+
+/* Dispara a animação de morte. mostrarResultado é a função que
+   mostra a tela de resultado (chamada ao fim, 1 única vez);
+   modo: 'classico' | 'historia' | 'presa' | 'arena'; jogoRodando
+   é o run capturado ANTES de virar false (quem morre chama isto
+   com o jogo rodando; com o jogo parado, ou com EFEITOS
+   desligado, devolve false e quem chamou mostra o resultado
+   na hora, como antes). */
+function nexusFimDisparar(mostrarResultado, modo, jogoRodando) {
+    if (!jogoRodando || !nexusEfeitosLigados() || nexusFimAtivo) return false;
+    if (typeof mostrarResultado !== 'function') return false;
+    if (modo === 'presa') {
+        if (typeof presaJogador !== 'undefined' && presaJogador) {
+            nexusFimCriarParticulas([{ x: presaJogador.x, y: presaJogador.y }],
+                ['#ff5a4e', '#ff8a80', '#ffffff'], NEXUS_FIM_PARTICULAS_PRESA);
+        } else nexusFimParticulas = [];
+    } else if (modo === 'arena') {
+        /* o corpo já virou pelotas sozinho (slitherMatarCobra): sem
+           partículas novas — só o glitch de 1 quadro. */
+        nexusFimParticulas = [];
+    } else {
+        const segs = [];
+        if (typeof s !== 'undefined' && Array.isArray(s)) segs.push(...s);
+        if (typeof s2 !== 'undefined' && Array.isArray(s2)) segs.push(...s2);
+        const amostras = nexusFimAmostrarSegmentos(segs).map(p => ({ x: p.x + 0.5, y: p.y + 0.5 }));
+        nexusFimCriarParticulas(amostras, nexusFimCoresDaCobra(), amostras.length);
+    }
+    nexusFimModo = modo;
+    nexusFimAoTerminar = mostrarResultado;
+    nexusFimInicio = performance.now();
+    nexusFimOcultarCobra = true;
+    nexusFimGlitchFeito = false;
+    nexusFimAtivo = true;
+    requestAnimationFrame(nexusFimAnimar);
+    return true;
+}
+
+/* A tela do jogo sumiu no meio da animação (voltou ao menu)?
+   Nesse caso a animação aborta sem mostrar o resultado. */
+function nexusFimTelaSumiu() {
+    try {
+        const tela = typeof $ === 'function' ? $('game') : null;
+        return !!(tela && tela.classList && tela.classList.contains('hide'));
+    } catch (_e) { return false; }
+}
+
+/* Um quadro da animação de morte: redesenha o tabuleiro sem a
+   cobra, o glitch de 1 quadro e os quadrados voando. Ao fim (ou
+   se a tela do jogo sumir no meio), termina e mostra o resultado. */
+function nexusFimAnimar(agora) {
+    if (!nexusFimAtivo) return;
+    if (nexusFimTelaSumiu()) { nexusFimTerminar(false); return; }
+    const duracao = nexusFimModo === 'arena' ? NEXUS_FIM_DURACAO_ARENA_MS : NEXUS_FIM_DURACAO_MS;
+    const progresso = (agora - nexusFimInicio) / duracao;
+    if (progresso >= 1) { nexusFimTerminar(true); return; }
+    if (nexusFimModo === 'presa') presaDraw();
+    else if (nexusFimModo === 'arena') slitherDraw();
+    else draw();
+    if (!nexusFimGlitchFeito) { nexusFimDesenharGlitch(); nexusFimGlitchFeito = true; }
+    nexusFimDesenharParticulas(agora);
+    requestAnimationFrame(nexusFimAnimar);
+}
+
+/* Termina a animação de morte: limpa tudo e, se mostrar for true,
+   chama a função da tela de resultado (1 única vez). */
+function nexusFimTerminar(mostrar) {
+    if (!nexusFimAtivo) return;
+    const cb = nexusFimAoTerminar;
+    nexusFimAtivo = false;
+    nexusFimOcultarCobra = false;
+    nexusFimParticulas.length = 0;
+    nexusFimAoTerminar = null;
+    if (mostrar && typeof cb === 'function') cb();
+}
+
+/* Cancela uma animação de morte em curso sem mostrar o resultado
+   (nova rodada ou volta ao menu no meio do efeito). */
+function nexusFimCancelar() {
+    nexusFimAtivo = false;
+    nexusFimOcultarCobra = false;
+    nexusFimParticulas.length = 0;
+    nexusFimAoTerminar = null;
+}
+
+/* Glitch de 1 quadro só: 2 faixas horizontais do tabuleiro
+   deslocadas poucos pixels para o lado (drawImage do próprio
+   canvas, sem alocar nada). */
+function nexusFimDesenharGlitch() {
+    if (typeof ctx === 'undefined' || !ctx || typeof cv === 'undefined' || !cv) return;
+    const w = cv.width, h = cv.height;
+    if (!w || !h) return;
+    for (let i = 0; i < NEXUS_FIM_GLITCH_FAIXAS; i++) {
+        const y = Math.floor(h * (0.25 + i * 0.35));
+        const altura = Math.max(2, Math.floor(h * 0.06));
+        const dx = (i % 2 === 0 ? 1 : -1) * Math.max(3, Math.floor(w * 0.008));
+        ctx.drawImage(cv, 0, y, w, altura, dx, y, w, altura);
+    }
+}
+
+/* Desenha os quadrados da desmontagem: voam para fora do ponto de
+   origem, encolhem e somem com o progresso (só fillRect). */
+function nexusFimDesenharParticulas(agora) {
+    if (typeof ctx === 'undefined' || !ctx) return;
+    if (!nexusFimParticulas.length) return;
+    const duracao = nexusFimModo === 'arena' ? NEXUS_FIM_DURACAO_ARENA_MS : NEXUS_FIM_DURACAO_MS;
+    const progresso = (agora - nexusFimInicio) / duracao;
+    if (progresso < 0 || progresso >= 1) { if (progresso >= 1) nexusFimParticulas.length = 0; return; }
+    const area = getMapArea();
+    const cell = area.cell;
+    if (!cell) { ctx.globalAlpha = 1; return; }
+    for (const p of nexusFimParticulas) {
+        const px = area.x + (p.x + p.vx * progresso) * cell;
+        const py = area.y + (p.y + p.vy * progresso) * cell;
+        const tam = Math.max(1, p.tam * cell * (1 - progresso * 0.5));
+        ctx.globalAlpha = 1 - progresso;
+        ctx.fillStyle = p.cor;
+        ctx.fillRect(px - tam / 2, py - tam / 2, tam, tam);
+    }
+    ctx.globalAlpha = 1;
+}
+
+/* Marca o painel de resultado com o toque tecnológico (scanlines
+   + varredura única, CSS). Só com EFEITOS ligado; sem efeitos, a
+   classe sai e o painel fica como antes. */
+function nexusFimMarcarPainel() {
+    let overlayEl = null;
+    try { overlayEl = typeof $ === 'function' ? $('overlay') : null; } catch (_e) { overlayEl = null; }
+    if (!overlayEl || !overlayEl.classList) return;
+    if (!nexusEfeitosLigados()) { overlayEl.classList.remove('nexus-fim-scan'); return; }
+    overlayEl.classList.remove('nexus-fim-scan');
+    void overlayEl.offsetWidth; /* reinicia a varredura a cada resultado */
+    overlayEl.classList.add('nexus-fim-scan');
+}
+function nexusFimDesmarcarPainel() {
+    try {
+        const overlayEl = typeof $ === 'function' ? $('overlay') : null;
+        if (overlayEl && overlayEl.classList) overlayEl.classList.remove('nexus-fim-scan');
+    } catch (_e) { /* sem overlay, nada a limpar */ }
+}
+
+/* Gancho de inspeção/teste (não desenha nada). */
+if (typeof window !== 'undefined') {
+    window.__nexusFim = () => ({
+        ativo: nexusFimAtivo,
+        particulas: nexusFimParticulas.length,
+        duracaoMs: NEXUS_FIM_DURACAO_MS,
+        duracaoArenaMs: NEXUS_FIM_DURACAO_ARENA_MS,
+        maxParticulas: NEXUS_FIM_MAX_PARTICULAS,
+        particulasPresa: NEXUS_FIM_PARTICULAS_PRESA,
+        ocultarCobra: nexusFimOcultarCobra,
+        glitchFeito: nexusFimGlitchFeito,
+        modo: nexusFimModo
+    });
+}
+/* FIM — FIM DE JOGO E VITÓRIA COM CARA DE TECNOLOGIA (ITEM 4) */
+
+/* =========================================================
+   ITEM 5 — HUD JOGÁVEL MAIS TECNOLÓGICO (sessão tecnológica 27/12/2026)
+   Dois detalhes discretos, baratos e desligáveis:
+   1) Borda da arena com pulso de brilho ao comer: quando a
+      cobra come uma maçã, a borda clareia por 350 ms e volta
+      ao normal (dourado na maçã dourada, ciano claro na
+      normal). Custo: UM strokeRect a mais por quadro, só
+      durante os 350 ms do pulso — nenhum gradiente, nenhuma
+      sombra, nenhum blur.
+   2) Medidor de combo com visual tech: o selo "COMBO ×N" que
+      já existe ganha cantos retos (corte de circuito) e uma
+      barra fina embaixo que enche até o combo 5 (o combo alto,
+      que já tem som próprio). Com EFEITOS desligado o selo
+      volta ao visual normal de antes.
+   Tudo desliga de verdade com EFEITOS desligado
+   (nexusEfeitosLigados) e nada dispara com o jogo parado
+   (run === false). A borda pulsa no tabuleiro clássico
+   (Clássico, História e Mitose usam draw()); Arena Snake e
+   Presa têm desenhos próprios e ficam fora deste item.
+   Bloco autocontido: test-hud-tecnologico.cjs extrai daqui e
+   testa em Node com o contexto 2D mockado (sem navegador).
+========================================================= */
+const NEXUS_BORDA_PULSO_MS = 350;  /* ms: o brilho some sozinho */
+const NEXUS_COMBO_BARRA_MAX = 5;   /* barra cheia no combo 5 */
+let nexusBordaPulsoInicio = 0;     /* performance.now() do último comer */
+let nexusBordaPulsoDourada = false;
+
+/* Dispara o pulso da borda ao comer uma maçã. Um disparo por
+   evento de comer — quem come chama isto uma única vez. */
+function nexusBordaPulsoDisparar(dourada) {
+    if (!run || !nexusEfeitosLigados()) return false;
+    nexusBordaPulsoInicio = performance.now();
+    nexusBordaPulsoDourada = !!dourada;
+    return true;
+}
+
+/* Força do pulso agora (1 no instante do comer, 0 ao fim).
+   0 também quando o jogo está parado, EFEITOS desligado ou
+   sem pulso em curso. */
+function nexusBordaPulsoAtivo(agora) {
+    if (!run || !nexusEfeitosLigados() || !nexusBordaPulsoInicio) return 0;
+    const p = (agora - nexusBordaPulsoInicio) / NEXUS_BORDA_PULSO_MS;
+    if (p < 0 || p >= 1) return 0;
+    return 1 - p;
+}
+
+/* Desenha o pulso da borda: um contorno só, com alfa caindo.
+   Não desenha nada fora do pulso nem com EFEITOS desligado. */
+function nexusBordaPulsoDesenhar(area, cell, agora) {
+    const forca = nexusBordaPulsoAtivo(agora);
+    if (!forca || typeof ctx === 'undefined' || !ctx) return false;
+    ctx.save();
+    ctx.globalAlpha = forca * 0.85;
+    ctx.strokeStyle = nexusBordaPulsoDourada ? '#ffd700' : '#aef4ff';
+    ctx.lineWidth = Math.max(2, cell * 0.14);
+    ctx.strokeRect(area.x + 1, area.y + 1, area.size - 2, area.size - 2);
+    ctx.restore();
+    return true;
+}
+
+/* Medidor de combo tech: atualiza o selo "COMBO ×N" com o
+   número certo e, com EFEITOS ligado, o visual tech (classe
+   + barra fina que enche até o combo 5). Com EFEITOS
+   desligado o selo volta ao visual normal. Devolve false
+   quando o selo fica escondido (combo < 2 ou jogo parado). */
+function nexusComboBadgeAtualizar(badge) {
+    if (!badge) return false;
+    if (nexusCombo.n < 2 || !run) {
+        badge.classList.add('hide');
+        badge.classList.remove('nexus-combo-tech');
+        return false;
+    }
+    badge.textContent = 'COMBO ×' + nexusCombo.n;
+    badge.classList.remove('hide');
+    if (nexusEfeitosLigados()) {
+        badge.classList.add('nexus-combo-tech');
+        badge.style.setProperty('--combo-fill', (Math.min(nexusCombo.n, NEXUS_COMBO_BARRA_MAX) / NEXUS_COMBO_BARRA_MAX * 100) + '%');
+    } else {
+        badge.classList.remove('nexus-combo-tech');
+        badge.style.removeProperty('--combo-fill');
+    }
+    return true;
+}
+
+/* Gancho de inspeção/teste (não desenha nada). */
+if (typeof window !== 'undefined') {
+    window.__nexusHudTech = () => ({
+        pulsoInicio: nexusBordaPulsoInicio,
+        pulsoDourada: nexusBordaPulsoDourada,
+        duracaoMs: NEXUS_BORDA_PULSO_MS,
+        barraMax: NEXUS_COMBO_BARRA_MAX
+    });
+}
+/* FIM — HUD JOGÁVEL MAIS TECNOLÓGICO (ITEM 5) */
+
+/* =========================================================
+   ITEM 1 — SISTEMA DE SOM (sessão tecnológica 27/12/2026)
+   Sons sintetizados com Web Audio API, sem arquivos externos.
+   Regras: o AudioContext é criado UMA única vez e só depois de
+   um gesto do jogador (política de autoplay); os nós de cada
+   nota são curtos e descartados, sem trabalho por frame e sem
+   efeito de pintura. Mudo salvo em localStorage.nexus_som e
+   respeitado ao abrir o jogo. Nenhum som de comer toca com o
+   jogo parado (somComer/somCombo exigem run === true).
+   Bloco autocontido: test-som.cjs extrai daqui e testa em Node
+   com AudioContext mockado (sem navegador).
+========================================================= */
+const NEXUS_SOM_VOLUME_MESTRE = 0.35; /* moderado: nada alto ou irritante */
+const NEXUS_SOM_COMBO_ALTO = 5; /* combo a partir de 5 ganha som próprio */
+/* ONDA 5 — ITEM 3 · VOLUME EM DEGRAUS, MÚSICA DESACOPLADA DOS EFEITOS.
+   Antes era tudo um mudo só (nexusSomMudo). Agora: os efeitos têm
+   mudo próprio + degrau próprio (Baixo/Normal/Alto), e a música tem
+   degrau próprio + mudo próprio, com GainNode dedicado
+   (nexusSomMusicaGain) — mexer num não mexe no outro. O degrau
+   Normal (0.35) é o volume mestre de antes: nada ficou mais alto.
+   Não existe faixa de música no jogo ainda (0 ocorrências de
+   "musica" no código antes desta onda): o volume da música é uma
+   preferência guardada e aplicada ao nó dedicado, pronta para
+   quando uma trilha existir — nenhum som novo foi inventado aqui. */
+const NEXUS_SOM_NIVEIS = { baixo: 0.15, normal: 0.35, alto: 0.6 };
+const NEXUS_SOM_NIVEIS_ORDEM = ['baixo', 'normal', 'alto'];
+const NEXUS_SOM_NIVEL_ROTULO = { baixo: 'Baixo', normal: 'Normal', alto: 'Alto' };
+let nexusSomNivel = 'normal';
+try { const nv = localStorage.nexus_som_volume; if (NEXUS_SOM_NIVEIS[nv]) nexusSomNivel = nv; } catch { /* sem localStorage */ }
+let nexusMusicaNivel = 'normal';
+let nexusMusicaMuda = false;
+try {
+    const nvm = localStorage.nexus_musica_volume;
+    if (NEXUS_SOM_NIVEIS[nvm]) nexusMusicaNivel = nvm;
+    nexusMusicaMuda = localStorage.nexus_musica === 'off';
+} catch { /* sem localStorage */ }
+let nexusSomMusicaGain = null; /* GainNode dedicado da música (sem fonte ainda) */
+let nexusSomMudo = false;
+try { nexusSomMudo = localStorage.nexus_som === 'off'; } catch { /* sem localStorage */ }
+let nexusSomPronto = false; /* true depois do 1º gesto do jogador */
+let nexusSomCtx = null; /* AudioContext único, criado só após o gesto */
+let nexusSomMaster = null; /* GainNode mestre reutilizado */
+let nexusSomUltimo = null; /* nome do último som tocado (gancho de teste) */
+let nexusSomHistorico = []; /* nomes dos sons tocados, até 50 (gancho de teste) */
+
+function nexusSomGarantirCtx() {
+    if (nexusSomCtx) return nexusSomCtx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (typeof AC !== 'function') return null;
+    try {
+        nexusSomCtx = new AC();
+        nexusSomMaster = nexusSomCtx.createGain();
+        nexusSomMaster.gain.value = NEXUS_SOM_NIVEIS[nexusSomNivel] || NEXUS_SOM_VOLUME_MESTRE;
+        nexusSomMaster.connect(nexusSomCtx.destination);
+        /* ONDA 5 — ITEM 3 · nó dedicado da música, desacoplado do mestre dos efeitos. */
+        nexusSomMusicaGain = nexusSomCtx.createGain();
+        nexusSomMusicaGain.gain.value = nexusMusicaMuda ? 0 : (NEXUS_SOM_NIVEIS[nexusMusicaNivel] || NEXUS_SOM_VOLUME_MESTRE);
+        nexusSomMusicaGain.connect(nexusSomCtx.destination);
+    } catch { nexusSomCtx = null; nexusSomMaster = null; nexusSomMusicaGain = null; }
+    return nexusSomCtx;
+}
+/* ONDA 5 — ITEM 3 · aplica o degrau de efeitos no nó mestre (se já existir). */
+function nexusSomAplicarNivel() {
+    if (nexusSomMaster && nexusSomCtx) {
+        try { nexusSomMaster.gain.value = NEXUS_SOM_NIVEIS[nexusSomNivel] || NEXUS_SOM_VOLUME_MESTRE; } catch { /* sem áudio */ }
+    }
+}
+function nexusSomDefinirNivel(nivel) {
+    if (!NEXUS_SOM_NIVEIS[nivel]) return false;
+    nexusSomNivel = nivel;
+    try { localStorage.nexus_som_volume = nivel; } catch { /* sem localStorage */ }
+    nexusSomAplicarNivel();
+    nexusSomAtualizarBotoes();
+    return true;
+}
+function nexusSomCiclarNivel() {
+    const prox = NEXUS_SOM_NIVEIS_ORDEM[(NEXUS_SOM_NIVEIS_ORDEM.indexOf(nexusSomNivel) + 1) % NEXUS_SOM_NIVEIS_ORDEM.length];
+    nexusSomDefinirNivel(prox);
+    if (!nexusSomMudo) { nexusSomDesbloquear(); somClique(); }
+    return prox;
+}
+/* ONDA 5 — ITEM 3 · música: degrau próprio + mudo próprio, sem tocar nos efeitos. */
+function nexusMusicaAplicarNivel() {
+    if (nexusSomMusicaGain && nexusSomCtx) {
+        try { nexusSomMusicaGain.gain.value = nexusMusicaMuda ? 0 : (NEXUS_SOM_NIVEIS[nexusMusicaNivel] || NEXUS_SOM_VOLUME_MESTRE); } catch { /* sem áudio */ }
+    }
+}
+function nexusMusicaDefinirNivel(nivel) {
+    if (!NEXUS_SOM_NIVEIS[nivel]) return false;
+    nexusMusicaNivel = nivel;
+    nexusMusicaMuda = false;
+    try { localStorage.nexus_musica_volume = nivel; localStorage.nexus_musica = 'on'; } catch { /* sem localStorage */ }
+    nexusMusicaAplicarNivel();
+    nexusSomAtualizarBotoes();
+    return true;
+}
+function nexusMusicaCiclarNivel() {
+    /* Desligado → Baixo → Normal → Alto → Desligado (o mudo da música vive aqui). */
+    const ordem = ['desligado', 'baixo', 'normal', 'alto'];
+    const atual = nexusMusicaMuda ? 'desligado' : nexusMusicaNivel;
+    const prox = ordem[(ordem.indexOf(atual) + 1) % ordem.length];
+    if (prox === 'desligado') {
+        nexusMusicaMuda = true;
+        try { localStorage.nexus_musica = 'off'; } catch { /* sem localStorage */ }
+    } else nexusMusicaDefinirNivel(prox);
+    nexusMusicaAplicarNivel();
+    nexusSomAtualizarBotoes();
+    return prox;
+}
+function nexusMusicaRotulo() {
+    return nexusMusicaMuda ? 'Desligado' : (NEXUS_SOM_NIVEL_ROTULO[nexusMusicaNivel] || 'Normal');
+}
+/* O gesto do jogador libera o áudio (autoplay): cria o contexto uma
+   única vez e retoma se o navegador o deixou suspenso. Se estava mudo,
+   só marca o gesto — o contexto só nasce quando o som for ligado. */
+function nexusSomDesbloquear() {
+    if (nexusSomPronto && nexusSomCtx) return;
+    nexusSomPronto = true;
+    if (nexusSomMudo) return;
+    const ctx = nexusSomGarantirCtx();
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try { const r = ctx.resume(); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch { /* sem áudio */ }
+    }
+}
+/* Toca uma sequência de notas curtas. Cada nota: [freqHz, duracaoS,
+   tipoOnda, volume, atrasoS, freqFinalHz?]. Nada toca antes do gesto,
+   com o som mudo ou sem contexto — e o contexto nunca é recriado. */
+function nexusSomTocar(nome, notas) {
+    if (!nexusSomPronto || nexusSomMudo) return false;
+    const ctx = nexusSomGarantirCtx();
+    if (!ctx || !nexusSomMaster) return false;
+    if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try { const r = ctx.resume(); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch { /* sem áudio */ }
+    }
+    const t0 = ctx.currentTime || 0;
+    try {
+        for (const [freq, dur, tipo, vol, atraso, freqFim] of notas) {
+            const osc = ctx.createOscillator();
+            const ganho = ctx.createGain();
+            const inicio = t0 + (atraso || 0);
+            osc.type = tipo || 'sine';
+            osc.frequency.setValueAtTime(freq, inicio);
+            if (freqFim) osc.frequency.exponentialRampToValueAtTime(freqFim, inicio + dur);
+            ganho.gain.setValueAtTime(0.0001, inicio);
+            ganho.gain.exponentialRampToValueAtTime(Math.max(0.01, vol || 0.4), inicio + 0.008);
+            ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + dur);
+            osc.connect(ganho); ganho.connect(nexusSomMaster);
+            osc.start(inicio); osc.stop(inicio + dur + 0.02);
+        }
+    } catch { return false; }
+    nexusSomUltimo = nome;
+    nexusSomHistorico.push(nome);
+    if (nexusSomHistorico.length > 50) nexusSomHistorico.shift();
+    return true;
+}
+/* --- os 7 sons do jogo (volume moderado, todos sintetizados) --- */
+function somComer() { if (!run) return false; return nexusSomTocar('comer', [[700, 0.07, 'sine', 0.5, 0, 420], [880, 0.06, 'sine', 0.35, 0.05]]); } /* "nhac" curto */
+function somDourada() { return nexusSomTocar('dourada', [[523, 0.12, 'triangle', 0.45], [659, 0.12, 'triangle', 0.45, 0.06], [784, 0.12, 'triangle', 0.45, 0.12], [1046, 0.22, 'triangle', 0.5, 0.18], [1568, 0.18, 'sine', 0.25, 0.24]]); }
+function somNivel() { return nexusSomTocar('nivel', [[440, 0.1, 'triangle', 0.45], [554, 0.1, 'triangle', 0.45, 0.07], [659, 0.1, 'triangle', 0.45, 0.14], [880, 0.22, 'triangle', 0.5, 0.21]]); }
+function somDerrota() { return nexusSomTocar('derrota', [[330, 0.16, 'sawtooth', 0.2, 0, 262], [262, 0.16, 'sawtooth', 0.2, 0.13, 196], [196, 0.3, 'sawtooth', 0.2, 0.26, 131]]); }
+function somVitoria() { return nexusSomTocar('vitoria', [[523, 0.12, 'triangle', 0.45], [659, 0.12, 'triangle', 0.45, 0.09], [784, 0.12, 'triangle', 0.45, 0.18], [1046, 0.14, 'triangle', 0.5, 0.27], [1318, 0.3, 'triangle', 0.5, 0.36]]); }
+function somClique() { return nexusSomTocar('clique', [[1200, 0.03, 'square', 0.1]]); }
+function somCombo() { if (!run) return false; return nexusSomTocar('combo', [[1046, 0.08, 'sine', 0.35], [1318, 0.08, 'sine', 0.35, 0.05], [1568, 0.14, 'sine', 0.35, 0.1]]); }
+/* ONDA 1 — som: aviso curto do portal da Mitose (dois bipes subindo).
+   Passa pelo nexusSomTocar, então respeita o mudo como os outros sons. */
+function somAvisoPortal() { if (!run) return false; return nexusSomTocar('aviso-portal', [[880, 0.09, 'sine', 0.4], [1174, 0.12, 'sine', 0.4, 0.11]]); }
+/* Mudo: alterna, salva a preferência e atualiza os dois botões. Ao
+   ligar o som de novo, o contexto nasce/retoma na hora (o clique no
+   botão já é um gesto do jogador). */
+function nexusSomAlternarMudo() {
+    nexusSomMudo = !nexusSomMudo;
+    try { localStorage.nexus_som = nexusSomMudo ? 'off' : 'on'; } catch { /* sem localStorage */ }
+    nexusSomAtualizarBotoes();
+    if (!nexusSomMudo) { nexusSomDesbloquear(); somClique(); }
+}
+function nexusSomAtualizarBotoes() {
+    const hud = typeof $ === 'function' ? $('nexusBtnSom') : null;
+    if (hud) {
+        hud.textContent = nexusSomMudo ? '🔇' : '🔊';
+        hud.setAttribute('aria-label', nexusSomMudo ? 'Ativar o som' : 'Desativar o som');
+        hud.title = nexusSomMudo ? 'Som: desligado' : 'Som: ligado';
+    }
+    const cfg = typeof $ === 'function' ? $('settingsSomValue') : null;
+    if (cfg) cfg.textContent = nexusSomMudo ? 'Desligado' : 'Ligado';
+    /* ONDA 5 — ITEM 3 · rótulos dos degraus de volume (efeitos e música, separados). */
+    const cfgVol = typeof $ === 'function' ? $('settingsVolumeEfeitosValue') : null;
+    if (cfgVol) cfgVol.textContent = nexusSomMudo ? 'Desligado' : (NEXUS_SOM_NIVEL_ROTULO[nexusSomNivel] || 'Normal');
+    const cfgMus = typeof $ === 'function' ? $('settingsVolumeMusicaValue') : null;
+    if (cfgMus) cfgMus.textContent = nexusMusicaRotulo();
+    const cfgMusBtn = typeof $ === 'function' ? $('settingsVolumeMusica') : null;
+    if (cfgMusBtn) cfgMusBtn.title = nexusMusicaMuda ? 'Música: desligada' : 'Música: ' + nexusMusicaRotulo();
+}
+/* Qualquer gesto do jogador (toque, clique, tecla) libera o áudio —
+   cobre o INICIAR PARTIDA e todos os outros botões de entrada. */
+if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pointerdown', nexusSomDesbloquear, { passive: true });
+    document.addEventListener('keydown', nexusSomDesbloquear);
+    /* Clique em qualquer botão: som de clique discreto (só após o gesto). */
+    document.addEventListener('click', (e) => {
+        if (e && e.target && e.target.closest && e.target.closest('button')) somClique();
+    }, true);
+}
+nexusSomAtualizarBotoes(); /* reflete a preferência salva ao abrir o jogo */
+/* Gancho de inspeção/teste: estado do som sem tocar em nada. */
+if (typeof window !== 'undefined') {
+    window.__nexusSom = () => ({ pronto: nexusSomPronto, mudo: nexusSomMudo, contextoCriado: !!nexusSomCtx, ultimo: nexusSomUltimo, historico: nexusSomHistorico.slice(), nivel: nexusSomNivel, volumeEfeitos: NEXUS_SOM_NIVEIS[nexusSomNivel], nivelMusica: nexusMusicaNivel, musicaMuda: nexusMusicaMuda, volumeMusica: nexusMusicaMuda ? 0 : NEXUS_SOM_NIVEIS[nexusMusicaNivel] });
+    if (window.__onda5) {
+        window.__onda5.volume = () => window.__nexusSom();
+        window.__onda5.definirVolumeEfeitos = nexusSomDefinirNivel;
+        window.__onda5.ciclarVolumeEfeitos = nexusSomCiclarNivel;
+        window.__onda5.definirVolumeMusica = nexusMusicaDefinirNivel;
+        window.__onda5.ciclarVolumeMusica = nexusMusicaCiclarNivel;
+    }
+}
+/* FIM — SISTEMA DE SOM (ITEM 1) */
 /* Centros interpolados dos segmentos (mesma matemática do
    loop de desenho): usados pela espinha dorsal contínua e
    pelos indicadores diegéticos na cabeça. */
+/* DRAGÃO ORIENTAL — centro interpolado de um segmento (mesma
+   matemática de lerp com wrap do mapa de desenharUmaCobra e de
+   nexusCentrosCorpo): devolve a posição {x, y} em células. Usado
+   pela espinha e pela cauda do Dragão Lendário. */
+function nexusInterpolarCentro(p, src, tLerp) {
+    let gx = p.x, gy = p.y;
+    if (src) {
+        let dx = p.x - src.x, dy = p.y - src.y;
+        if (dx > mapSize / 2) dx -= mapSize; else if (dx < -mapSize / 2) dx += mapSize;
+        if (dy > mapSize / 2) dy -= mapSize; else if (dy < -mapSize / 2) dy += mapSize;
+        gx = src.x + dx * tLerp; gy = src.y + dy * tLerp;
+    }
+    return { x: gx, y: gy };
+}
 function nexusCentrosCorpo(area, cell, tLerp) {
     return s.map((p, i) => {
         const src = (i === 0) ? prevS[0] : prevS[i - 1];
@@ -3157,7 +5274,11 @@ function occupied(p) {
         foods.some(f => f.x === p.x && f.y === p.y) ||
         (rgbOn && rgb && rgb.x === p.x && rgb.y === p.y) ||
         (macaDourada && macaDourada.x === p.x && macaDourada.y === p.y) ||
-        (portalFusao && portalFusao.x === p.x && portalFusao.y === p.y);
+        (portalFusao && portalFusao.x === p.x && portalFusao.y === p.y) ||
+        /* ONDA 4 — Pomar: maçã normal nunca nasce sobre semente, tronco ou maçã de árvore. */
+        pomarSementes.some(sm => sm.x === p.x && sm.y === p.y) ||
+        pomarArvores.some(a => (a.x === p.x && a.y === p.y) || a.macas.some(m => m.x === p.x && m.y === p.y)) ||
+        (relogioLendaria && relogioLendaria.x === p.x && relogioLendaria.y === p.y);
 }
 
 function ajustarObstaculos() {
@@ -3188,6 +5309,9 @@ function velocidadeAtual() {
     let resultado = Math.min(base + bonus, base + 18);
     /* [v36] cada fase da história tem seu próprio ritmo */
     if (historiaAtiva && historiaVelocidadeMult) resultado *= historiaVelocidadeMult;
+    /* ONDA 4 — Metamorfose: o estágio muda a velocidade (Filhote +15%,
+       Adulta normal, Ancestral −15%). Fora do modo, fator 1 (sem efeito). */
+    if (metamorfoseAtiva()) resultado *= METAMORFOSE_ESTAGIOS[metamorfoseEstagio].multVelocidade;
     const dv = devVal('velocidade');
     if (dv) resultado *= dv;
     return resultado;
@@ -3229,6 +5353,7 @@ function spawnUmaMaca() {
         tentativas++;
         if (tentativas > 1000) return null;
     } while (occupied(p));
+    p.nasceuEm = performance.now(); /* ITEM 2 — materialização ao nascer */
     return p;
 }
 function preencherMacas() {
@@ -3258,6 +5383,8 @@ function reset() {
     grow = 0;
     score = 0;
     coinsThisRun = 0;
+    nexusEstatPartida = { macas: 0, melhorCombo: 0 }; /* ONDA 5 — ITEM 7 · estatísticas zeradas por partida */
+    nexusRecordeAnteriorPartida = 0;
     color = C[Math.floor(Math.random() * C.length)];
     rgbOn = false;
     rgb = null;
@@ -3276,9 +5403,21 @@ function reset() {
     s2 = null; prevS2 = []; grow2 = 0;
     macaDourada = null; portalFusao = null;
     proximaDouradaEm = 18 + Math.random() * 8;
-    douradaExpiraEm = 0; proximoPortalEm = 0; portalExpiraEm = 0;
+    douradaExpiraEm = 0; proximoPortalEm = 0; portalExpiraEm = 0; portalAvisoDado = false;
     mitoseDivisoes = 0; mitoseFusoes = 0;
     mitoseMensagem = ''; mitoseMensagemAte = 0;
+    /* ONDA 4 — Pomar / Metamorfose / Relógio Vivo: estado zerado a cada partida. */
+    pomarSementes = []; pomarArvores = []; pomarPlantas = 0; pomarColheitas = 0;
+    pomarMensagem = ''; pomarMensagemAte = 0;
+    metamorfoseMacas = 0; metamorfoseEstagio = 0; metamorfoseAvisadoEm = -1;
+    metamorfoseMensagem = ''; metamorfoseMensagemAte = 0;
+    relogioLendaria = null; relogioLendariaExpiraEm = 0; relogioMacas = 0; relogioLendaria0333Dada = false;
+    relogioMensagem = ''; relogioMensagemAte = 0;
+    sortearMacaSecreta(); /* easter egg: ~1 em 20 partidas clássicas */
+    /* DRAGÃO ORIENTAL — entrada na partida: brasas + anel dourado
+       nos primeiros 900 ms (rearmado quando a contagem termina e a
+       partida começa de verdade, para não expirar nos 3 s de contagem). */
+    nexusEntradaDragaoInicio = (skin === 'DragaoLendario' && nexusEfeitosLigados()) ? performance.now() : 0;
     start = performance.now();
     lastMove = start;
     obstacles = new Set();
@@ -3291,37 +5430,48 @@ function setDir(d) {
     const opposite = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
     if (opposite[dir] !== d) next = d;
 }
+/* ONDA 1 — input por `e.code`: a tecla é lida pela POSIÇÃO física
+   (KeyW, ArrowUp, Space...), não pelo caractere — os controles
+   funcionam igual em ABNT2, QWERTY, AZERTY e outros layouts. Teclas
+   com Ctrl/Alt/Cmd, composição de IME e foco num campo de texto são
+   ignoradas (antes um W digitado no nick também mexia na cobra); o
+   Shift fica fora do bloqueio porque ele É o turbo da Arena. */
 window.onkeydown = e => {
-    const k = e.key.toLowerCase();
-    if (k === 'escape' && !$('notasAtualizacao').classList.contains('hide')) { showScreen('home'); return; }
+    const c = e.code;
+    if (c === 'Escape' && !$('notasAtualizacao').classList.contains('hide')) { showScreen('home'); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const alvo = e.target;
+    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
     if (presaAtivo) {
-        if (k === 'arrowup' || k === 'w') presaMirarTeclado(-Math.PI / 2);
-        if (k === 'arrowdown' || k === 's') presaMirarTeclado(Math.PI / 2);
-        if (k === 'arrowleft' || k === 'a') presaMirarTeclado(Math.PI);
-        if (k === 'arrowright' || k === 'd') presaMirarTeclado(0);
-        if (k === 'escape') togglePause();
+        if (c === 'ArrowUp' || c === 'KeyW') presaMirarTeclado(-Math.PI / 2);
+        if (c === 'ArrowDown' || c === 'KeyS') presaMirarTeclado(Math.PI / 2);
+        if (c === 'ArrowLeft' || c === 'KeyA') presaMirarTeclado(Math.PI);
+        if (c === 'ArrowRight' || c === 'KeyD') presaMirarTeclado(0);
+        if (c === 'Escape') togglePause();
         return;
     }
     /* NEXUS ARENA SNAKE (Fase 1): setas/WASD miram a direção (8 direções) e
        Shift ou Espaço segura o turbo. O mouse continua sendo o controle
        principal — a tecla só vale até o mouse se mover de novo. */
     if (slitherAtivo) {
-        if (k === 'escape') { togglePause(); return; }
-        if (k === 'shift' || k === ' ') { slitherTurboTecla = true; e.preventDefault(); return; }
-        const angulosTecla = { arrowup: -Math.PI / 2, w: -Math.PI / 2, arrowdown: Math.PI / 2, s: Math.PI / 2, arrowleft: Math.PI, a: Math.PI, arrowright: 0, d: 0 };
-        if (k in angulosTecla) { slitherMirarTeclado(angulosTecla[k]); e.preventDefault(); }
+        if (c === 'Escape') { togglePause(); return; }
+        if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'Space') { slitherTurboTecla = true; e.preventDefault(); return; }
+        const angulosTecla = { ArrowUp: -Math.PI / 2, KeyW: -Math.PI / 2, ArrowDown: Math.PI / 2, KeyS: Math.PI / 2, ArrowLeft: Math.PI, KeyA: Math.PI, ArrowRight: 0, KeyD: 0 };
+        if (c in angulosTecla) { slitherMirarTeclado(angulosTecla[c]); e.preventDefault(); }
         return;
     }
-    if (k === 'arrowup' || k === 'w') setDir(direcaoAtiva('UP'));
-    if (k === 'arrowdown' || k === 's') setDir(direcaoAtiva('DOWN'));
-    if (k === 'arrowleft' || k === 'a') setDir(direcaoAtiva('LEFT'));
-    if (k === 'arrowright' || k === 'd') setDir(direcaoAtiva('RIGHT'));
-    if (k === 'escape') togglePause();
+    /* ONDA 4 — Pomar: tecla E planta uma semente (custa 2 segmentos). */
+    if (c === 'KeyE' && pomarAtivo()) { pomarPlantar(); return; }
+    if (c === 'ArrowUp' || c === 'KeyW') setDir(direcaoAtiva('UP'));
+    if (c === 'ArrowDown' || c === 'KeyS') setDir(direcaoAtiva('DOWN'));
+    if (c === 'ArrowLeft' || c === 'KeyA') setDir(direcaoAtiva('LEFT'));
+    if (c === 'ArrowRight' || c === 'KeyD') setDir(direcaoAtiva('RIGHT'));
+    if (c === 'Escape') togglePause();
 };
 
 window.onkeyup = e => {
-    const k = e.key.toLowerCase();
-    if (slitherAtivo && (k === 'shift' || k === ' ')) slitherTurboTecla = false;
+    const c = e.code;
+    if (slitherAtivo && (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'Space')) slitherTurboTecla = false;
 };
 let sx = 0, sy = 0;
 let swipeAtivo = false;
@@ -3366,6 +5516,7 @@ function shrinkMap() {
     foods = foods.filter(f => f.x < mapSize && f.y < mapSize && !isObstacle(f));
     preencherMacas();
     if (rgbOn && rgb && (rgb.x >= mapSize || rgb.y >= mapSize || isObstacle(rgb))) spawnRgb();
+    if (macaSecreta && (macaSecreta.x >= mapSize || macaSecreta.y >= mapSize)) { macaSecreta = null; macaSecretaSorteada = false; }
 }
 
 /* =========================================================
@@ -3385,9 +5536,72 @@ window.__nexusMitose = () => ({
     cabecaA: s[0] ? { ...s[0] } : null, cabecaB: (s2 && s2[0]) ? { ...s2[0] } : null,
     dourada: macaDourada ? { ...macaDourada } : null,
     portal: portalFusao ? { ...portalFusao } : null,
+    portalExpiraEm, portalAvisoDado, mitoseMensagem,
     score, divisoes: mitoseDivisoes, fusoes: mitoseFusoes, run
 });
 function agendarDourada() { proximaDouradaEm = gameTime + 30 + Math.random() * 15; }
+/* A maçã secreta só vale nos 9 modos clássicos 2D (fora da História). */
+const MODOS_CLASSICOS_2D = ['Classico', 'SemParede', 'Infinito', 'Velocidade', 'Tempo', 'Obstaculos', 'Caos', 'Espelho', 'Gigante'];
+function macaSecretaPermitida() { return !historiaAtiva && MODOS_CLASSICOS_2D.includes(mapMode); }
+function sortearMacaSecreta() {
+    macaSecreta = null;
+    macaSecretaSorteada = macaSecretaPermitida() && Math.random() < MACA_SECRETA_CHANCE;
+    macaSecretaApareceEm = macaSecretaSorteada ? 10 + Math.random() * 35 : 0;
+    macaSecretaExpiraEm = 0;
+}
+/* Gancho de teste: força o surgimento na próxima volta do loop. */
+function forcarMacaSecreta() {
+    if (!macaSecretaPermitida()) return false;
+    macaSecretaSorteada = true; macaSecretaApareceEm = gameTime; macaSecreta = null;
+    return true;
+}
+window.__nexusEasterEgg = () => ({
+    permitida: macaSecretaPermitida(), sorteada: macaSecretaSorteada,
+    maca: macaSecreta ? { ...macaSecreta } : null,
+    apareceEm: macaSecretaApareceEm, expiraEm: macaSecretaExpiraEm, mapSize,
+    gameTime, chance: MACA_SECRETA_CHANCE, duracao: MACA_SECRETA_DURACAO,
+    bonusPontos: MACA_SECRETA_BONUS_PONTOS, bonusMoedas: MACA_SECRETA_BONUS_MOEDAS,
+    easterEgg: (conquistaState.stats && conquistaState.stats.easterEgg) || 0,
+    conquistas: ['misterio-dourado', 'easter-egg'].map(id => {
+        const a = ACHIEVEMENT_DEFS.find(d => d.id === id);
+        return { id, completa: a ? conquistaCompleta(a) : false, resgatada: conquistaState.claimed.includes(id) };
+    })
+});
+function atualizarMacaSecreta() {
+    if (!macaSecretaSorteada || !run) return;
+    if (!macaSecreta && gameTime >= macaSecretaApareceEm) {
+        /* Num canto do mapa (com 1 célula de folga da borda), livre de
+           cobra, obstáculo, maçã normal, RGB e dourada da Mitose. */
+        const cantos = [{ x: 1, y: 1 }, { x: mapSize - 2, y: 1 }, { x: 1, y: mapSize - 2 }, { x: mapSize - 2, y: mapSize - 2 }];
+        for (let i = cantos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[cantos[i], cantos[j]] = [cantos[j], cantos[i]]; }
+        const livre = cantos.find(c => !occupied(c));
+        if (livre) { livre.nasceuEm = performance.now(); /* ITEM 2 — materialização ao nascer */ macaSecreta = livre; macaSecretaExpiraEm = gameTime + MACA_SECRETA_DURACAO; }
+        else macaSecretaApareceEm = gameTime + 3; /* cantos ocupados: tenta de novo */
+    } else if (macaSecreta && gameTime >= macaSecretaExpiraEm) {
+        macaSecreta = null; macaSecretaSorteada = false; /* uma chance por partida */
+    }
+}
+function comerMacaSecreta() {
+    const posDourada = macaSecreta; /* ponto exato da maçã (ITEM 2) */
+    score += MACA_SECRETA_BONUS_PONTOS;
+    coinsThisRun += MACA_SECRETA_BONUS_MOEDAS;
+    grow += 3;
+    macaSecreta = null; macaSecretaSorteada = false;
+    const st = conquistaStats();
+    st.easterEgg = 1;
+    salvarConquistas();
+    if (posDourada) { /* ITEM 2 — explosão dourada + anel + "+50" dourado */
+        nexusComerFeedback(posDourada.x, posDourada.y, { dourada: true });
+        nexusFlutuanteComer(posDourada.x, posDourada.y, '+' + MACA_SECRETA_BONUS_PONTOS, true);
+    }
+    if (s.length) nexusBaforadaFogo(s[0].x, s[0].y); /* DRAGÃO ORIENTAL — baforada ao comer a dourada secreta */
+    somDourada(); /* ITEM 1 — som: maçã dourada secreta (bem diferente da normal) */
+    nexusPulsoCorpoDisparar(); /* ITEM 3 — pulso de brilho ao comer a dourada secreta */
+    nexusBordaPulsoDisparar(true); /* ITEM 5 — pulso dourado na borda ao comer a dourada secreta */
+    /* As duas conquistas secretas completam juntas: o toast dourado
+       normal de conquista aparece na hora, uma por vez, na fila. */
+    verificarNovasConquistas(true);
+}
 function atualizarMitose() {
     if (!mitoseAtiva() || !run) return;
     if (!macaDourada && gameTime >= proximaDouradaEm) {
@@ -3401,10 +5615,17 @@ function atualizarMitose() {
     if (s2) {
         if (!portalFusao && gameTime >= proximoPortalEm) {
             const p = spawnUmaMaca();
-            if (p) { portalFusao = p; portalExpiraEm = gameTime + 15; mitoseAvisar('🌀 Portal de fusão aberto!', 3); }
+            if (p) { portalFusao = p; portalExpiraEm = gameTime + 15; portalAvisoDado = false; mitoseAvisar('🌀 Portal de fusão aberto!', 3); }
             else proximoPortalEm = gameTime + 5;
         } else if (portalFusao && gameTime > portalExpiraEm) {
-            portalFusao = null; proximoPortalEm = gameTime + 10;
+            portalFusao = null; proximoPortalEm = gameTime + 10; portalAvisoDado = false;
+        } else if (portalFusao && !portalAvisoDado && gameTime > portalExpiraEm - 3) {
+            /* ONDA 1 — aviso de expiração: uma vez só, nos últimos 3 s
+               do portal (mensagem + bipe; o anel piscando e a contagem
+               3·2·1 estão no desenho). */
+            portalAvisoDado = true;
+            mitoseAvisar('🌀 O portal de fusão fecha em 3 s!', 3);
+            somAvisoPortal();
         }
     }
 }
@@ -3466,15 +5687,308 @@ function fundirCobras(qual) {
     mitoseAvisar('🌀 Fusão! As cobras viraram uma só, maior!', 3.5);
 }
 function comerMacaDourada(qual) {
+    const posDourada = macaDourada; /* ponto exato da maçã (ITEM 2) */
     const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
     score += 10 * ptsBase;
     coinsThisRun += 4;
     macaDourada = null;
     agendarDourada();
-    criarExplosaoNexus(); ativarPulsoComidaNexus(); criarOndasNexus();
+    if (posDourada) { /* ITEM 2 — explosão dourada + anel + "+N" dourado */
+        nexusComerFeedback(posDourada.x, posDourada.y, { dourada: true });
+        nexusFlutuanteComer(posDourada.x, posDourada.y, '+' + (10 * ptsBase), true);
+    }
+    if (s.length) nexusBaforadaFogo(s[0].x, s[0].y); /* DRAGÃO ORIENTAL — baforada ao comer a dourada da Mitose */
+    somDourada(); /* ITEM 1 — som: maçã dourada da Mitose */
+    nexusPulsoCorpoDisparar(); /* ITEM 3 — pulso de brilho ao comer a dourada (Mitose) */
+    nexusBordaPulsoDisparar(true); /* ITEM 5 — pulso dourado na borda ao comer a dourada (Mitose) */
     if (s2) fundirCobras(qual);
     else dividirCobra();
 }
+
+/* =========================================================
+   ONDA 4 — POMAR NEXUS (1º modo novo)
+   ---------------------------------------------------------
+   Plantar custa 2 segmentos da cauda; a semente brota em 20 s
+   como árvore com 3 maçãs, que fica até o fim da partida. A
+   árvore NÃO bloqueia a cobra (a cobra passa por baixo dela) —
+   o custo já foi pago ao plantar, não há segunda punição. As
+   maçãs da árvore valem como maçã normal (pontos, crescimento,
+   moedas, missão, combo). Teto de 6 plantas vivas para o desenho
+   e as maçãs nunca pesarem por quadro.
+========================================================= */
+function pomarAtivo() { return mapMode === 'Pomar' && !historiaAtiva; }
+function pomarAvisar(texto, segundos) { pomarMensagem = texto; pomarMensagemAte = gameTime + (segundos || 3); }
+function pomarPlantar() {
+    if (!pomarAtivo() || !run || paused) return false;
+    if (s.length < POMAR_MIN_SEGMENTOS) { pomarAvisar(`A cobra precisa de ao menos ${POMAR_MIN_SEGMENTOS} segmentos para plantar — ela tem ${s.length}.`, 3); return false; }
+    if (pomarSementes.length + pomarArvores.length >= POMAR_MAX_PLANTAS) { pomarAvisar(`O pomar já tem ${POMAR_MAX_PLANTAS} plantas — colha as maçãs das árvores.`, 3); return false; }
+    const cauda = s[s.length - 1];
+    s.length -= POMAR_CUSTO_SEGMENTOS;
+    prevS = s.map(seg => ({ ...seg }));
+    pomarSementes.push({ x: cauda.x, y: cauda.y, plantadaEm: gameTime });
+    pomarPlantas++;
+    pomarAvisar(`🌱 Semente enterrada (−${POMAR_CUSTO_SEGMENTOS} segmentos). A árvore brota em ${POMAR_TEMPO_BROTO_S} s!`, 3);
+    somClique();
+    return true;
+}
+function pomarAcharMacasArvore(x, y) {
+    const macas = [];
+    const viz = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    for (const [dx, dy] of viz) {
+        if (macas.length >= POMAR_MACAS_POR_ARVORE) break;
+        const p = { x: x + dx, y: y + dy };
+        if (p.x < 0 || p.y < 0 || p.x >= mapSize || p.y >= mapSize) continue;
+        if (occupied(p)) continue;
+        p.nasceuEm = performance.now();
+        macas.push(p);
+    }
+    return macas;
+}
+function atualizarPomar() {
+    if (!pomarAtivo() || !run) return;
+    for (let i = pomarSementes.length - 1; i >= 0; i--) {
+        const sem = pomarSementes[i];
+        if (gameTime - sem.plantadaEm >= POMAR_TEMPO_BROTO_S) {
+            const macas = pomarAcharMacasArvore(sem.x, sem.y);
+            if (!macas.length) { sem.plantadaEm = gameTime - POMAR_TEMPO_BROTO_S + 3; continue; } /* sem vizinho livre: tenta de novo em 3 s, sem gastar a semente */
+            pomarSementes.splice(i, 1);
+            pomarArvores.push({ x: sem.x, y: sem.y, macas, nasceuEm: performance.now() });
+            pomarAvisar(`🌳 A árvore brotou — ${macas.length} maçã${macas.length === 1 ? '' : 's'}!`, 3);
+            somNivel();
+        }
+    }
+}
+/* Maçã de árvore comida: vale como maçã normal (pontos, crescimento,
+   moedas, missão, combo, gatilho da RGB) — só não entra em `foods`. */
+function pomarComerSeHouver(celulasHead) {
+    if (!pomarAtivo()) return false;
+    for (const arv of pomarArvores) {
+        const idx = arv.macas.findIndex(m => celulasHead.some(c => c.x === m.x && c.y === m.y));
+        if (idx === -1) continue;
+        const comida = arv.macas[idx];
+        arv.macas.splice(idx, 1);
+        if (!devAtivo() && !historiaAtiva) { registrarMetricaMissao('apples', (missionState.apples || 0) + 1); }
+        const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
+        score += devVal('valorMaca') ?? ptsBase;
+        grow += devVal('crescimento') ?? ptsBase;
+        coinsThisRun += devVal('moedasMaca') ?? 2;
+        color = C[Math.floor(Math.random() * C.length)];
+        pomarColheitas++;
+        nexusComerFeedback(comida.x, comida.y);
+        nexusAoComer(devVal('valorMaca') ?? ptsBase);
+        if (!rgbOn && score >= nextRgbScore) { rgbOn = true; spawnRgb(); nextRgbScore += 10; }
+        return true;
+    }
+    return false;
+}
+function pomarDesenhar(g, area, cell, agora) {
+    if (!pomarSementes.length && !pomarArvores.length) return;
+    const efeitos = nexusEfeitosLigados();
+    for (const sem of pomarSementes) {
+        const px = area.x + sem.x * cell, py = area.y + sem.y * cell;
+        const prog = Math.min(1, Math.max(0, (gameTime - sem.plantadaEm) / POMAR_TEMPO_BROTO_S));
+        /* Com EFEITOS off o broto fica parado num tamanho fixo (é a
+           informação de que há uma semente ali, não animação); com
+           EFEITOS on ele cresce com o progresso até brotar. */
+        const esc = efeitos ? 0.45 + prog * 0.55 : 0.7;
+        const cx = px + cell / 2, base = py + cell * 0.9;
+        g.save();
+        g.strokeStyle = '#7ed957';
+        g.lineWidth = Math.max(1, cell * 0.08);
+        g.beginPath(); g.moveTo(cx, base); g.lineTo(cx, base - cell * 0.45 * esc); g.stroke();
+        g.fillStyle = '#7ed957';
+        g.beginPath(); g.ellipse(cx - cell * 0.16 * esc, base - cell * 0.4 * esc, cell * 0.16 * esc, cell * 0.09 * esc, -0.5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + cell * 0.16 * esc, base - cell * 0.4 * esc, cell * 0.16 * esc, cell * 0.09 * esc, 0.5, 0, Math.PI * 2); g.fill();
+        g.restore();
+    }
+    for (const arv of pomarArvores) {
+        const px = area.x + arv.x * cell, py = area.y + arv.y * cell;
+        const cx = px + cell / 2;
+        g.save();
+        /* Tronco + copa: só preenchimentos lisos, sem gradiente e sem
+           brilho por sombra — a árvore é cenário, não pode custar quadro. */
+        g.fillStyle = '#7a4a21';
+        g.fillRect(px + cell * 0.42, py + cell * 0.45, cell * 0.16, cell * 0.55);
+        g.fillStyle = '#3f9e4d';
+        g.beginPath(); g.arc(cx, py + cell * 0.38, cell * 0.42, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#57b368';
+        g.beginPath(); g.arc(cx - cell * 0.2, py + cell * 0.3, cell * 0.24, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + cell * 0.2, py + cell * 0.3, cell * 0.24, 0, Math.PI * 2); g.fill();
+        g.restore();
+        for (const m of arv.macas) {
+            desenharMacaComNascimento(g, area.x + m.x * cell, area.y + m.y * cell, cell, agora, false, undefined, false, m.nasceuEm);
+        }
+    }
+}
+/* Leitura de estado para testes automatizados (somente leitura, salvo o
+   forçador marcado — usado pela suíte test-pomar.cjs). */
+window.__nexusPomar = () => ({
+    modo: mapMode, ativo: pomarAtivo(),
+    sementes: pomarSementes.map(sm => ({ ...sm })),
+    arvores: pomarArvores.map(a => ({ x: a.x, y: a.y, macas: a.macas.map(m => ({ ...m })) })),
+    plantas: pomarPlantas, colheitas: pomarColheitas,
+    tamCobra: s.length, score, gameTime, run,
+    custo: POMAR_CUSTO_SEGMENTOS, minSegmentos: POMAR_MIN_SEGMENTOS,
+    tempoBroto: POMAR_TEMPO_BROTO_S, macasPorArvore: POMAR_MACAS_POR_ARVORE, maxPlantas: POMAR_MAX_PLANTAS,
+    mensagem: pomarMensagem
+});
+window.__nexusPomarForcarBroto = () => { /* teste: a semente mais velha brota na próxima volta do loop */
+    if (!pomarSementes.length) return false;
+    pomarSementes[0].plantadaEm = gameTime - POMAR_TEMPO_BROTO_S;
+    return true;
+};
+
+/* =========================================================
+   ONDA 4 — METAMORFOSE (2º modo novo)
+   ---------------------------------------------------------
+   A cada 15 maçãs a cobra muda de estágio — Filhote (rápida,
+   +15%), Adulta (normal) e Ancestral (lenta, −15%, e cresce +1
+   segmento extra por maçã: o corpo alonga rápido, e manobrar
+   uma cobra longa e lenta é o preço da idade). Crescer NÃO é
+   grátis: a cada metamorfose a cobra troca de pele e perde 3
+   segmentos (nunca abaixo de 3). O aviso chega 3 maçãs antes
+   (e de novo faltando 1), e o HUD mostra o estágio e o progresso.
+   A cor do estágio aparece no anel ao redor da cabeça (a cor
+   base da cobra continua sendo sorteada a cada maçã, como nos
+   outros modos — decisão do Diego pendente, ver auditoria §3a-4).
+========================================================= */
+function metamorfoseAtiva() { return mapMode === 'Metamorfose' && !historiaAtiva; }
+function metamorfoseAvisar(texto, segundos) { metamorfoseMensagem = texto; metamorfoseMensagemAte = gameTime + (segundos || 3); }
+function metamorfoseAoComer() {
+    if (!metamorfoseAtiva()) return;
+    metamorfoseMacas++;
+    metamorfoseVerificarEstagio();
+}
+function metamorfoseVerificarEstagio() {
+    if (!metamorfoseAtiva()) return false;
+    const novo = Math.min(METAMORFOSE_ESTAGIOS.length - 1, Math.floor(metamorfoseMacas / METAMORFOSE_MACAS_POR_ESTAGIO));
+    const faltam = METAMORFOSE_MACAS_POR_ESTAGIO - (metamorfoseMacas % METAMORFOSE_MACAS_POR_ESTAGIO);
+    if (novo === metamorfoseEstagio) {
+        if ((faltam === 3 || faltam === 1) && metamorfoseAvisadoEm !== metamorfoseMacas) {
+            metamorfoseAvisadoEm = metamorfoseMacas;
+            metamorfoseAvisar(`⚠️ Faltam ${faltam} maçã${faltam > 1 ? 's' : ''} para a metamorfose — a cobra vai trocar de pele (−${METAMORFOSE_CUSTO_PELE} segmentos).`, 3);
+        }
+        return false;
+    }
+    metamorfoseEstagio = novo;
+    const est = METAMORFOSE_ESTAGIOS[novo];
+    const perder = Math.min(METAMORFOSE_CUSTO_PELE, Math.max(0, s.length - 3));
+    if (perder > 0) { s.length -= perder; prevS = s.map(seg => ({ ...seg })); }
+    color = est.cor;
+    metamorfoseAvisar(`🦋 Metamorfose! A cobra agora é ${est.nome}${novo === 2 ? ' — lenta, mas cresce +1 segmento extra por maçã' : novo === 1 ? ' — velocidade normal, corpo em equilíbrio' : ''} (troca de pele: −${perder} segmentos).`, 4);
+    somNivel();
+    return true;
+}
+/* Anel do estágio ao redor da cabeça (cor do estágio; informação,
+   não animação — aparece com EFEITOS desligado também). */
+function metamorfoseDesenharAnel(g, cabX, cabY, cell) {
+    if (!metamorfoseAtiva()) return;
+    const corEst = METAMORFOSE_ESTAGIOS[metamorfoseEstagio].cor;
+    g.save();
+    g.strokeStyle = corEst;
+    g.globalAlpha = 0.9;
+    g.lineWidth = Math.max(2, cell * 0.1);
+    g.beginPath(); g.arc(cabX, cabY, cell * 0.85, 0, Math.PI * 2); g.stroke();
+    g.restore();
+}
+window.__nexusMetamorfose = () => ({
+    modo: mapMode, ativa: metamorfoseAtiva(),
+    macas: metamorfoseMacas, estagio: metamorfoseEstagio,
+    nomeEstagio: METAMORFOSE_ESTAGIOS[metamorfoseEstagio].nome,
+    faltam: METAMORFOSE_MACAS_POR_ESTAGIO - (metamorfoseMacas % METAMORFOSE_MACAS_POR_ESTAGIO),
+    tamCobra: s.length, score, velocidade: velocidadeAtual(), run,
+    macasPorEstagio: METAMORFOSE_MACAS_POR_ESTAGIO, custoPele: METAMORFOSE_CUSTO_PELE,
+    estagios: METAMORFOSE_ESTAGIOS.map(e => ({ ...e })),
+    mensagem: metamorfoseMensagem
+});
+window.__nexusMetamorfoseDefinirMacas = (n) => { /* teste: ajusta o contador e aplica a regra de estágio */
+    if (!metamorfoseAtiva()) return false;
+    metamorfoseMacas = n;
+    metamorfoseVerificarEstagio();
+    return true;
+};
+
+/* =========================================================
+   ONDA 4 — RELÓGIO VIVO (3º modo novo)
+   ---------------------------------------------------------
+   A arena segue a hora real do jogador (relógio do dispositivo):
+   manhã (05–12) clara, tarde (12–18) quente, noite (18–05) escura
+   com as maçãs valendo o dobro — a noite é desafio, não punição,
+   e o dobro compensa a visibilidade menor. Às 03:33 nasce uma
+   maçã lendária (+33 pts, +33 🪙, 20 s no mapa). SEM FOMO: a
+   mesma lendária, com o mesmo bônus, nasce a cada 33 maçãs
+   comidas na partida — quem não joga às 03:33 consegue igual.
+   A hora aparece no HUD do modo; o período é só um véu estático
+   (1 fillRect por quadro), sem animação e sem custo de FPS.
+========================================================= */
+function relogioVivoAtivo() { return mapMode === 'RelogioVivo' && !historiaAtiva; }
+function relogioVivoAgora() {
+    if (relogioHoraForcada) return { h: relogioHoraForcada.h, m: relogioHoraForcada.m };
+    const d = new Date();
+    return { h: d.getHours(), m: d.getMinutes() };
+}
+function relogioVivoPeriodo(hora) { return (hora >= 5 && hora < 12) ? 'manha' : (hora >= 12 && hora < 18) ? 'tarde' : 'noite'; }
+function relogioVivoEhNoite() { return relogioVivoPeriodo(relogioVivoAgora().h) === 'noite'; }
+function relogioVivoEh0333() { const a = relogioVivoAgora(); return a.h === 3 && a.m === 33; }
+function relogioAvisar(texto, segundos) { relogioMensagem = texto; relogioMensagemAte = gameTime + (segundos || 3); }
+function relogioSpawnLendaria(origem) {
+    const p = spawnUmaMaca();
+    if (!p) return false;
+    relogioLendaria = p;
+    relogioLendariaExpiraEm = gameTime + RELOGIO_LENDARIA_DURACAO_S;
+    relogioAvisar(`🌟 Maçã lendária! ${origem === '03:33' ? 'São 03:33 — a Hora NEXUS!' : 'Você comeu 33 maçãs!'} Vale +${RELOGIO_LENDARIA_BONUS_PONTOS} pts — pegue antes que suma!`, 4);
+    somDourada();
+    return true;
+}
+function atualizarRelogioVivo() {
+    if (!relogioVivoAtivo() || !run) return;
+    if (relogioVivoEh0333() && !relogioLendaria && !relogioLendaria0333Dada) {
+        relogioLendaria0333Dada = true;
+        relogioSpawnLendaria('03:33');
+    }
+    if (relogioLendaria && gameTime > relogioLendariaExpiraEm) {
+        relogioLendaria = null;
+        relogioAvisar('A maçã lendária se apagou... outra nasce a cada 33 maçãs comidas.', 3);
+    }
+}
+function relogioAoComer() {
+    if (!relogioVivoAtivo()) return;
+    relogioMacas++;
+    if (relogioMacas % RELOGIO_LENDARIA_CADA_MACAS === 0 && !relogioLendaria) relogioSpawnLendaria('33');
+}
+function comerLendariaRelogio() {
+    const pos = relogioLendaria;
+    score += RELOGIO_LENDARIA_BONUS_PONTOS;
+    coinsThisRun += RELOGIO_LENDARIA_BONUS_MOEDAS;
+    grow += 3;
+    relogioLendaria = null;
+    if (pos) {
+        nexusComerFeedback(pos.x, pos.y, { dourada: true });
+        nexusFlutuanteComer(pos.x, pos.y, '+' + RELOGIO_LENDARIA_BONUS_PONTOS, true);
+    }
+    if (s.length) nexusBaforadaFogo(s[0].x, s[0].y); /* DRAGÃO ORIENTAL — baforada ao comer a lendária do Relógio Vivo */
+    somDourada();
+    nexusPulsoCorpoDisparar();
+    nexusBordaPulsoDisparar(true);
+    relogioAvisar(`🌟 Maçã lendária comida! +${RELOGIO_LENDARIA_BONUS_PONTOS} pts e +${RELOGIO_LENDARIA_BONUS_MOEDAS} 🪙`, 3);
+}
+window.__nexusRelogioVivo = () => {
+    const agora = relogioVivoAgora();
+    return {
+        modo: mapMode, ativo: relogioVivoAtivo(),
+        hora: agora.h, minuto: agora.m,
+        periodo: relogioVivoPeriodo(agora.h), noite: relogioVivoEhNoite(), eh0333: relogioVivoEh0333(),
+        lendaria: relogioLendaria ? { ...relogioLendaria } : null,
+        lendariaExpiraEm: relogioLendariaExpiraEm,
+        macas: relogioMacas, score, gameTime, run,
+        bonusPontos: RELOGIO_LENDARIA_BONUS_PONTOS, bonusMoedas: RELOGIO_LENDARIA_BONUS_MOEDAS,
+        duracaoLendaria: RELOGIO_LENDARIA_DURACAO_S, cadaMacas: RELOGIO_LENDARIA_CADA_MACAS,
+        mensagem: relogioMensagem
+    };
+};
+window.__nexusRelogioVivoDefinirHora = (h, m) => { relogioHoraForcada = { h, m }; return true; };
+window.__nexusRelogioVivoLimparHora = () => { relogioHoraForcada = null; return true; };
+window.__nexusRelogioVivoForcarLendaria = () => relogioSpawnLendaria('teste');
 
 /* Passo da partida com a cobra dividida: as duas cobras recebem o MESMO
    comando (dir/next) e andam juntas, em paralelo — sem botão novo. Cada
@@ -3516,11 +6030,13 @@ function moverMitose() {
             else grow2 += devVal('crescimento') ?? ptsBase;
             coinsThisRun += devVal('moedasMaca') ?? 2;
             color = C[Math.floor(Math.random() * C.length)];
+            const comida = foods[idxComida]; /* ponto exato da maçã (ITEM 2) */
             foods.splice(idxComida, 1);
             preencherMacas();
-            criarExplosaoNexus();
-            ativarPulsoComidaNexus();
-            criarOndasNexus();
+            nexusComerFeedback(comida.x, comida.y); /* ITEM 2 — explosão + anel */
+            somComer(); /* ITEM 1 — som: comer maçã na Mitose */
+            nexusPulsoCorpoDisparar(); /* ITEM 3 — pulso de brilho ao comer (Mitose) */
+            nexusBordaPulsoDisparar(false); /* ITEM 5 — pulso de brilho na borda ao comer (Mitose) */
             if (!rgbOn && score >= nextRgbScore) { rgbOn = true; spawnRgb(); nextRgbScore += 10; }
             if (historiaAtiva) historiaMacasComidas++;
         }
@@ -3532,8 +6048,8 @@ function moverMitose() {
             if (qual === 'A') grow += ganho; else grow2 += ganho;
             coinsThisRun += devVal('moedasRgb') ?? 4;
             color = C[Math.floor(Math.random() * C.length)];
-            criarExplosaoNexus();
-            ativarPulsoComidaNexus();
+            const rgbComida = rgb; /* ponto exato da maçã RGB (ITEM 2) */
+            nexusComerFeedback(rgbComida.x, rgbComida.y); /* ITEM 2 — explosão + anel */
             rgbOn = false;
             rgb = null;
             if (foods.length) {
@@ -3541,7 +6057,8 @@ function moverMitose() {
                 const novaPos = spawnUmaMaca();
                 if (novaPos) foods[idxRealoca] = novaPos;
             }
-            criarOndasNexus();
+            somComer(); /* ITEM 1 — som: comer maçã RGB na Mitose */
+            nexusPulsoCorpoDisparar(); /* ITEM 3 — pulso de brilho ao comer (Mitose RGB) */
         }
         if (macaDourada && naCelula(macaDourada)) { comerMacaDourada(qual); return 'fundiu'; }
         if (portalFusao && naCelula(portalFusao)) { fundirCobras(qual); return 'fundiu'; }
@@ -3617,19 +6134,25 @@ function move() {
         if (!devAtivo() && !historiaAtiva) { registrarMetricaMissao('apples', (missionState.apples || 0) + 1); }
         const ptsBase = D[diff][1] * MULTIPLICADOR_MACA;
         score += devVal('valorMaca') ?? ptsBase;
+        if (relogioVivoAtivo() && relogioVivoEhNoite()) score += devVal('valorMaca') ?? ptsBase; /* ONDA 4 — Relógio Vivo: à noite a maçã vale o dobro */
         grow += devVal('crescimento') ?? ptsBase;
+        if (metamorfoseAtiva() && metamorfoseEstagio === 2) grow += METAMORFOSE_ESTAGIOS[2].crescimentoExtra; /* ONDA 4 — Metamorfose: Ancestral cresce +1 segmento extra por maçã */
         coinsThisRun += devVal('moedasMaca') ?? 2;
         color = C[Math.floor(Math.random() * C.length)];
         if (mapMode === 'Velocidade') velocidadeExtraApple = Math.min(velocidadeExtraApple + 0.3, 10);
+        const comida = foods[idxComida]; /* ponto exato da maçã (ITEM 2) */
         foods.splice(idxComida, 1);
         preencherMacas();
-        criarExplosaoNexus();
-        ativarPulsoComidaNexus();
-        criarOndasNexus();
+        nexusComerFeedback(comida.x, comida.y); /* ITEM 2 — explosão + anel */
         nexusAoComer(devVal('valorMaca') ?? ptsBase);
+        if (metamorfoseAtiva()) metamorfoseAoComer(); /* ONDA 4 — Metamorfose: conta a maçã para o estágio */
+        if (relogioVivoAtivo()) relogioAoComer(); /* ONDA 4 — Relógio Vivo: conta a maçã para a lendária de 33 */
         if (!rgbOn && score >= nextRgbScore) { rgbOn = true; spawnRgb(); nextRgbScore += 10; }
         if (historiaAtiva) historiaMacasComidas++;
     }
+
+    /* ONDA 4 — Pomar: maçã de árvore comida no passo. */
+    if (pomarAtivo()) pomarComerSeHouver(celulasHead);
 
     if (rgbOn && rgb && celulasHead.some(c => c.x === rgb.x && c.y === rgb.y)) {
         const ptsBaseRgb = D[diff][1] * MULTIPLICADOR_MACA;
@@ -3638,8 +6161,8 @@ function move() {
         grow += Math.min(500, Math.round(multRgb * (devVal('crescimento') ?? ptsBaseRgb)));
         coinsThisRun += devVal('moedasRgb') ?? 4;
         color = C[Math.floor(Math.random() * C.length)];
-        criarExplosaoNexus();
-        ativarPulsoComidaNexus();
+        const rgbComida = rgb; /* ponto exato da maçã RGB (ITEM 2) */
+        nexusComerFeedback(rgbComida.x, rgbComida.y); /* ITEM 2 — explosão + anel */
         rgbOn = false;
         rgb = null;
         if (foods.length) {
@@ -3647,8 +6170,17 @@ function move() {
             const novaPos = spawnUmaMaca();
             if (novaPos) foods[idxRealoca] = novaPos;
         }
-        criarOndasNexus();
         nexusAoComer(Math.round(multRgb * (devVal('valorMaca') ?? ptsBaseRgb)));
+    }
+
+    /* Easter egg: a cobra come a maçã dourada secreta (só no clássico 2D). */
+    if (macaSecreta && celulasHead.some(c => c.x === macaSecreta.x && c.y === macaSecreta.y)) {
+        comerMacaSecreta();
+    }
+
+    /* ONDA 4 — Relógio Vivo: a cobra come a maçã lendária. */
+    if (relogioLendaria && celulasHead.some(c => c.x === relogioLendaria.x && c.y === relogioLendaria.y)) {
+        comerLendariaRelogio();
     }
 
     /* Mitose: a cobra inteira também come a dourada — e é aqui que ela se divide. */
@@ -3670,20 +6202,31 @@ function desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM, destaque) {
     const raio = cellM * (0.29 + pulsoM * 0.025);
     const eRgb = typeof hueM === 'number';
     const hue = eRgb ? hueM : 0;
-    const brilhoM = gM.createRadialGradient(cxa - raio * 0.3, cya - raio * 0.35, raio * 0.15, cxa, cya, raio * 1.15);
-    if (eRgb) {
-        brilhoM.addColorStop(0, `hsl(${hue}, 95%, 68%)`);
-        brilhoM.addColorStop(0.45, `hsl(${hue}, 85%, 50%)`);
-        brilhoM.addColorStop(1, `hsl(${(hue + 40) % 360}, 80%, 28%)`);
-    } else {
-        brilhoM.addColorStop(0, '#ff6b5e');
-        brilhoM.addColorStop(0.45, '#e8262f');
-        brilhoM.addColorStop(1, '#9c0f18');
-    }
+    /* ONDA 1 — a maçã é o maior criador de gradientes por quadro
+       (28 maçãs no Clássico, 1 por maçã por quadro): o brilho radial
+       é cacheado por (célula, cor, pulso quantizado) em coordenadas
+       locais, com o arco desenhado sob translate. O raio desenhado
+       continua exato; só a geometria do gradiente é quantizada
+       (passo 0.05 px numa célula de 20 px — invisível). */
+    const brilhoM = nexusGradiente('Maca|' + cellM + '|' + (eRgb ? 'rgb' + Math.round(hue / 6) : 'vermelha') + '|' + Math.round(pulsoM * 10), () => {
+        const gr = gM.createRadialGradient(cellM / 2 - raio * 0.3, cellM * 0.56 - raio * 0.35, raio * 0.15, cellM / 2, cellM * 0.56, raio * 1.15);
+        if (eRgb) {
+            gr.addColorStop(0, `hsl(${hue}, 95%, 68%)`);
+            gr.addColorStop(0.45, `hsl(${hue}, 85%, 50%)`);
+            gr.addColorStop(1, `hsl(${(hue + 40) % 360}, 80%, 28%)`);
+        } else {
+            gr.addColorStop(0, '#ff6b5e');
+            gr.addColorStop(0.45, '#e8262f');
+            gr.addColorStop(1, '#9c0f18');
+        }
+        return gr;
+    });
+    gM.save(); gM.translate(mx, my);
     gM.fillStyle = brilhoM;
     gM.beginPath();
-    gM.arc(cxa, cya, raio, 0, Math.PI * 2);
+    gM.arc(cellM / 2, cellM * 0.56, raio, 0, Math.PI * 2);
     gM.fill();
+    gM.restore();
     /* Contorno neon: anel claro em volta da maçã para ela saltar aos
        olhos em qualquer tema (Lava, Monocromo, Neon...). Barato: 2
        traços por maçã, sem shadowBlur. A maçã mais próxima da cobra
@@ -3699,6 +6242,19 @@ function desenharMaca(gM, mx, my, cellM, tempoM, semGlow, hueM, destaque) {
     gM.beginPath();
     gM.arc(cxa, cya, anelRaio * 0.88, 0, Math.PI * 2);
     gM.stroke();
+    /* ONDA 5 — ITEM 2 · anel duplo: neste tema a maçã vermelha tem
+       contraste < 3:1 contra o chão (ver CONTRASTE_MACA_TEMA) — um
+       anel externo extra, branco e grosso, reforça a fronteira da
+       fruta sem mudar a cor do tema. Só na maçã vermelha (as RGB e
+       douradas têm matiz próprio) e só 1 traço a mais por maçã. É
+       legibilidade, não efeito: desenha mesmo com EFEITOS off. */
+    if (!eRgb && typeof theme !== 'undefined' && typeof macaAnelDuploTema === 'function' && macaAnelDuploTema(theme)) {
+        gM.strokeStyle = 'rgba(255, 255, 255, .85)';
+        gM.lineWidth = Math.max(2, cellM * 0.09);
+        gM.beginPath();
+        gM.arc(cxa, cya, anelRaio * 1.22, 0, Math.PI * 2);
+        gM.stroke();
+    }
     gM.fillStyle = eRgb ? `hsla(${(hue + 60) % 360}, 100%, 88%, .5)` : 'rgba(255, 255, 255, .48)';
     gM.beginPath();
     gM.ellipse(cxa - raio * 0.34, cya - raio * 0.32, raio * 0.24, raio * 0.15, -0.6, 0, Math.PI * 2);
@@ -3958,6 +6514,33 @@ function desenharCosmos(area, cell) {
     }
 }
 
+/* Orçamento de frames: o xadrez do tabuleiro (75×75 = 5.625 fillRects)
+   era redesenhado a cada quadro. Agora é pré-renderizado uma única vez
+   num canvas offscreen por (tema, mapa, célula, tamanho, dpr) e colado
+   com um único drawImage por quadro. O visual é idêntico. */
+let fundoTabuleiroCache = { chave: '', canvas: null };
+function obterFundoTabuleiro(area, cell, t) {
+    /* Sem área visível (ex.: draw() inicial com o canvas escondido):
+       não há o que pré-renderizar — o chamador pula o drawImage. */
+    if (!area || area.size <= 0 || cell <= 0) return null;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    const chave = [theme, mapSize, Math.round(cell * 100) / 100, Math.round(area.size * 100) / 100, d].join('|');
+    if (fundoTabuleiroCache.chave === chave && fundoTabuleiroCache.canvas) return fundoTabuleiroCache.canvas;
+    const off = document.createElement('canvas');
+    off.width = Math.ceil(area.size * d);
+    off.height = Math.ceil(area.size * d);
+    const g = off.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0);
+    const tamCel = Math.ceil(cell) + 1;
+    for (let y = 0; y < mapSize; y++) {
+        for (let x = 0; x < mapSize; x++) {
+            g.fillStyle = (x + y) % 2 ? col(t[2]) : col(t[1]);
+            g.fillRect(x * cell, y * cell, tamCel, tamCel);
+        }
+    }
+    fundoTabuleiroCache = { chave, canvas: off };
+    return off;
+}
 function draw() {
     const agoraDesenho = performance.now();
     const r = cv.getBoundingClientRect();
@@ -3971,11 +6554,16 @@ function draw() {
     ctx.fillStyle = col(t[0]);
     ctx.fillRect(0, 0, r.width, r.height);
 
-    for (let y = 0; y < mapSize; y++) {
-        for (let x = 0; x < mapSize; x++) {
-            ctx.fillStyle = (x + y) % 2 ? col(t[2]) : col(t[1]);
-            ctx.fillRect(area.x + x * cell, area.y + y * cell, Math.ceil(cell) + 1, Math.ceil(cell) + 1);
-        }
+    const fundoTabuleiro = obterFundoTabuleiro(area, cell, t);
+    if (fundoTabuleiro) ctx.drawImage(fundoTabuleiro, area.x, area.y, area.size, area.size);
+
+    /* ONDA 4 — Relógio Vivo: a arena segue a hora real (véu estático,
+       1 fillRect por quadro; a cobra e as maçãs são desenhadas depois,
+       por cima, e continuam brilhantes — inclusive à noite). */
+    if (relogioVivoAtivo()) {
+        const perRelogio = relogioVivoPeriodo(relogioVivoAgora().h);
+        if (perRelogio === 'tarde') { ctx.fillStyle = 'rgba(255, 170, 60, 0.05)'; ctx.fillRect(area.x, area.y, area.size, area.size); }
+        else if (perRelogio === 'noite') { ctx.fillStyle = 'rgba(4, 8, 24, 0.38)'; ctx.fillRect(area.x, area.y, area.size, area.size); }
     }
 
     /* Borda reativa: dourada em combo (3+ maçãs seguidas); pulso
@@ -3983,6 +6571,7 @@ function draw() {
     ctx.strokeStyle = nexusCombo.n >= 3 ? '#ffd34d' : col(t[3]);
     ctx.lineWidth = Math.max(2, cell * 0.08);
     ctx.strokeRect(area.x + 1, area.y + 1, area.size - 2, area.size - 2);
+    nexusBordaPulsoDesenhar(area, cell, agoraDesenho); /* ITEM 5 — pulso de brilho na borda ao comer */
     if (run && modoEncolheMapa() && mapSize > MAPA_MINIMO && gameTime > 1) {
         const ateEncolher = 60 - (gameTime % 60);
         if (ateEncolher <= 3) {
@@ -4026,11 +6615,14 @@ function draw() {
             if (d < macaProximaDist) { macaProximaDist = d; macaProxima = f; }
         });
     }
-    foods.forEach(f => { desenharMaca(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, agoraDesenho, false, undefined, f === macaProxima); });
+    foods.forEach(f => { desenharMacaComNascimento(ctx, area.x + f.x * cell, area.y + f.y * cell, cell, agoraDesenho, false, undefined, f === macaProxima, f.nasceuEm); });
+
+    /* ONDA 4 — Pomar: sementes e árvores (com as maçãs da árvore). */
+    pomarDesenhar(ctx, area, cell, agoraDesenho);
 
     /* Mitose: maçã dourada (tom 45 = dourado, anel pulsante próprio) e portal de fusão. */
     if (macaDourada) {
-        desenharMaca(ctx, area.x + macaDourada.x * cell, area.y + macaDourada.y * cell, cell, agoraDesenho, false, 45);
+        desenharMacaComNascimento(ctx, area.x + macaDourada.x * cell, area.y + macaDourada.y * cell, cell, agoraDesenho, false, 45, false, macaDourada.nasceuEm);
         const pulsoD = 0.5 + Math.sin(agoraDesenho / 240) * 0.5;
         ctx.strokeStyle = `rgba(255, 215, 0, ${0.55 + pulsoD * 0.45})`;
         ctx.lineWidth = Math.max(2, cell * 0.12);
@@ -4038,26 +6630,103 @@ function draw() {
         ctx.arc(area.x + (macaDourada.x + 0.5) * cell, area.y + (macaDourada.y + 0.5) * cell, cell * (0.62 + pulsoD * 0.12), 0, Math.PI * 2);
         ctx.stroke();
     }
+    /* Easter egg: a maçã dourada secreta brilha no canto do mapa
+       (mesmo desenho dourado da Mitose, sem brilho por sombra). */
+    if (macaSecreta) {
+        desenharMacaComNascimento(ctx, area.x + macaSecreta.x * cell, area.y + macaSecreta.y * cell, cell, agoraDesenho, false, 45, false, macaSecreta.nasceuEm);
+        const pulsoS = 0.5 + Math.sin(agoraDesenho / 240) * 0.5;
+        ctx.strokeStyle = `rgba(255, 215, 0, ${0.55 + pulsoS * 0.45})`;
+        ctx.lineWidth = Math.max(2, cell * 0.12);
+        ctx.beginPath();
+        ctx.arc(area.x + (macaSecreta.x + 0.5) * cell, area.y + (macaSecreta.y + 0.5) * cell, cell * (0.62 + pulsoS * 0.12), 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    /* ONDA 4 — Relógio Vivo: maçã lendária (dourada, anel + segundos restantes). */
+    if (relogioLendaria) {
+        desenharMacaComNascimento(ctx, area.x + relogioLendaria.x * cell, area.y + relogioLendaria.y * cell, cell, agoraDesenho, false, 45, false, relogioLendaria.nasceuEm);
+        const pulsoL = 0.5 + Math.sin(agoraDesenho / 240) * 0.5;
+        ctx.strokeStyle = `rgba(255, 215, 0, ${0.55 + pulsoL * 0.45})`;
+        ctx.lineWidth = Math.max(2, cell * 0.12);
+        ctx.beginPath();
+        ctx.arc(area.x + (relogioLendaria.x + 0.5) * cell, area.y + (relogioLendaria.y + 0.5) * cell, cell * (0.62 + pulsoL * 0.12), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.95)';
+        ctx.font = `bold ${Math.max(12, cell * 0.7)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(Math.max(0, Math.ceil(relogioLendariaExpiraEm - gameTime)) + 's', area.x + (relogioLendaria.x + 0.5) * cell, area.y + (relogioLendaria.y - 0.45) * cell);
+        ctx.restore();
+    }
     if (portalFusao) {
-        const cxp = area.x + (portalFusao.x + 0.5) * cell, cyp = area.y + (portalFusao.y + 0.5) * cell;
-        const pulsoP = 0.5 + Math.sin(agoraDesenho / 300) * 0.5;
-        ctx.strokeStyle = `rgba(126, 249, 255, ${0.6 + pulsoP * 0.4})`;
+        const cxp = area.x + (portalFusao.x + 0.5) * cell, cyp = area.y + (portalFusao.y + 0.5) * cell;        const pulsoP = 0.5 + Math.sin(agoraDesenho / 300) * 0.5;
+        /* ONDA 1 — aviso de expiração: nos últimos 3 s o anel fica
+           laranja (antes era ciano) e mostra a contagem 3·2·1 acima do
+           portal; com EFEITOS ligado ele pisca (~4 Hz). Sem EFEITOS
+           não há pisca — só a cor e o número, que são informação. */
+        const restaPortal = portalExpiraEm - gameTime;
+        const portalAvisando = restaPortal <= 3;
+        let alfaAnel = 0.6 + pulsoP * 0.4, corAnel = '126, 249, 255';
+        if (portalAvisando) {
+            corAnel = '255, 140, 60';
+            alfaAnel = nexusEfeitosLigados() ? (Math.floor(agoraDesenho / 150) % 2 === 0 ? 0.95 : 0.25) : 0.9;
+        }
+        ctx.strokeStyle = `rgba(${corAnel}, ${alfaAnel})`;
         ctx.lineWidth = Math.max(2, cell * 0.1);
         ctx.beginPath(); ctx.arc(cxp, cyp, cell * (0.55 + pulsoP * 0.1), 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = 'rgba(255, 215, 0, 0.9)';
         ctx.beginPath(); ctx.arc(cxp, cyp, cell * 0.3, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = 'rgba(255, 215, 0, 0.9)';
         ctx.beginPath(); ctx.arc(cxp, cyp, cell * 0.12, 0, Math.PI * 2); ctx.fill();
+        if (portalAvisando) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.95)';
+            ctx.font = `bold ${Math.max(12, cell * 0.7)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(Math.max(1, Math.ceil(restaPortal))), cxp, cyp - cell * 0.95);
+            ctx.restore();
+        }
     }
 
     if (rgbOn && rgb) {
-        desenharMaca(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, agoraDesenho, false, (agoraDesenho / 6) % 360);
+        desenharMacaComNascimento(ctx, area.x + rgb.x * cell, area.y + rgb.y * cell, cell, agoraDesenho, false, (agoraDesenho / 6) % 360, false, rgb.nasceuEm);
     }
 
+    /* ITEM 3 — rastro neon suave atrás da cauda: registra a célula
+       da cauda a cada quadro (só entra célula nova) e desenha os
+       pontos antes da cobra, para a cobra ficar por cima. */
+    if (s.length) nexusRastroRegistrar(nexusRastroCauda, s[s.length - 1], agoraDesenho);
+    if (s2 && s2.length) nexusRastroRegistrar(nexusRastroCauda2, s2[s2.length - 1], agoraDesenho);
+    nexusDesenharRastroCobra(ctx, nexusRastroCauda, area, cell, agoraDesenho, color);
+    if (s2) nexusDesenharRastroCobra(ctx, nexusRastroCauda2, area, cell, agoraDesenho, clarearCor(color, 0.55));
+    /* ONDA 2 item 1 — rastro de partículas por família de skin: 1
+       partícula pequena por ponto do rastro genérico (mesmos 6
+       pontos, mesmo teto), desenhada por cima do círculo suave. */
+    nexusO2DesenharRastro(ctx, nexusRastroCauda, area, cell, agoraDesenho, skin);
+    if (s2) nexusO2DesenharRastro(ctx, nexusRastroCauda2, area, cell, agoraDesenho, skin);
+    /* ONDA 2 — centros interpolados da cobra principal, calculados
+       1× por quadro e reutilizados pelo portal, pelos raios e pelo
+       campo (o HUD abaixo calcula os dele separadamente). */
+    const centrosOnda2 = (run && !paused && nexusEfeitosLigados() && s.length) ? nexusCentrosCorpo(area, cell, tLerp) : null;
+    /* ONDA 2 item 4 — Portal Dimensional atrás da cabeça (antes do
+       corpo, para ficar por trás dele): 2 anéis + 8 orbitais. */
+    if (centrosOnda2) {
+        const cabO2 = centrosOnda2[0];
+        const angDirO2 = { UP: -Math.PI / 2, DOWN: Math.PI / 2, LEFT: Math.PI, RIGHT: 0 }[dir] || 0;
+        nexusO2PortalDesenhar(ctx, cabO2.x - Math.cos(angDirO2) * cell * 1.15, cabO2.y - Math.sin(angDirO2) * cell * 1.15, cell, agoraDesenho);
+    }
+
+    /* ITEM 4 — morte tecnológica: com a cobra desmontada, o corpo não
+       é desenhado (os quadrados da desmontagem ocupam o lugar dele). */
+    if (!nexusFimOcultarCobra) {
     /* Corpo contínuo: espinha dorsal lisa sob os segmentos — uma
        única linha grossa com junções arredondadas preenche os
-       vãos nas curvas, sem redesenhar segmento por segmento. */
-    if (s.length > 1) {
+       vãos nas curvas, sem redesenhar segmento por segmento.
+       O Dragão Lendário NÃO usa esta espinha genérica (cor da skin
+       aleatória): ele desenha o seu próprio corpo contínuo oriental,
+       dentro de desenharUmaCobra — vale também para a 2ª cobra. */
+    if (s.length > 1 && skin !== 'DragaoLendario') {
         const centrosEspinha = nexusCentrosCorpo(area, cell, tLerp);
         ctx.save();
         ctx.strokeStyle = corEscura(color);
@@ -4076,6 +6745,16 @@ function draw() {
     const desenharUmaCobra = (seg, prev, maisClara) => {
         const corOriginal = color;
         if (maisClara) color = clarearCor(color, 0.55);
+        const alfaPulsoCorpo = nexusPulsoCorpoAlfa(agoraDesenho); /* ITEM 3 — um cálculo por cobra, não por segmento */
+        const tSkinCabeca = nexusEfeitosLigados() ? Date.now() : 0; /* DRAGÃO ORIENTAL — olhos pulsando; off = parado */
+        /* DRAGÃO ORIENTAL — corpo contínuo: um caminho único pelos
+           centros interpolados (base vermelha, bordas douradas, escamas
+           e juba), desenhado antes dos segmentos; vale para a cobra
+           principal e para a 2ª cobra da Mitose. Enquanto ele está
+           ativo, desenharSegmento não desenha o corpo de novo. */
+        if (skin === 'DragaoLendario' && seg.length > 1) {
+            desenharCorpoDragaoOriental(seg, prev, area, cell, tLerp, tSkinCabeca, maisClara);
+        }
         seg.forEach((p, i) => {
             const src = (i === 0) ? prev[0] : prev[i - 1];
             let gx = p.x, gy = p.y;
@@ -4106,6 +6785,10 @@ function draw() {
                     }
                 } else nexusOndaCorpoInicio = 0;
             }
+            /* ITEM 3 — pulso de brilho ao comer: o corpo inteiro
+               acende junto e apaga em ~320 ms (a onda acima viaja;
+               isto é um flash simultâneo, sem duplicar a onda). */
+            if (alfaPulsoCorpo > 0) nexusDesenharPulsoSegmento(ctx, px, py, celulaDesenho, alfaPulsoCorpo);
             /* Brilho dourado sutil nos 3 primeiros segmentos em combo. */
             if (nexusEfeitosLigados() && nexusCombo.n >= 3 && i < 3) {
                 ctx.globalAlpha = 0.15 + 0.08 * Math.sin(agoraDesenho / 200 + i);
@@ -4114,24 +6797,53 @@ function draw() {
                 ctx.globalAlpha = 1;
             }
             if (i < 4) {
-                desenharAuraNexus(px, py, celulaDesenho, i, agoraDesenho);
+                /* DRAGÃO ORIENTAL — aura quente no lugar da ciano. */
+                if (skin === 'DragaoLendario') desenharAuraDragao(px, py, celulaDesenho, i, agoraDesenho);
+                else desenharAuraNexus(px, py, celulaDesenho, i, agoraDesenho);
                 desenharCampoEletricoNexus(px, py, celulaDesenho, i, agoraDesenho);
             }
             if (i === 0) desenharPulsoComidaNexus(px, py, celulaDesenho, agoraDesenho);
             ctx.restore();
             if (i === 0) {
-                if (!maisClara && skin === 'DragaoLendario') {
-                    desenharCabecaDragao(px, py, celulaDesenho);
+                if (skin === 'DragaoLendario') {
+                    /* VERIFICAÇÃO 28/12 — as duas cobras da Mitose são
+                       dragões: a 2ª (maisClara) também ganha a cabeça
+                       dracônica. Antes caía no desenharCabecaNexus
+                       genérico e ficava uma cabeça pálida num corpo de
+                       dragão. O clarão continua só na principal (é o
+                       flash de comer a maçã). */
+                    desenharCabecaDragao(px, py, celulaDesenho, tSkinCabeca);
+                    if (!maisClara) desenharClaraoDragao(px, py, celulaDesenho, agoraDesenho);
                 } else {
                     desenharCabecaNexus(px, py, celulaDesenho, seg[0]);
                 }
             }
         });
+        /* DRAGÃO ORIENTAL — cauda dracônica (cone afilado + tufo dourado)
+           e chamas nas juntas, depois dos segmentos. */
+        if (skin === 'DragaoLendario' && seg.length > 2) desenharCaudaDragao(seg, prev, area, cell, tLerp);
+        if (skin === 'DragaoLendario') desenharChamasDragao(seg, prev, area, cell, tLerp, tSkinCabeca);
+        nexusDragaoCorpoAtivo = false; /* fim do corpo contínuo desta cobra */
         color = corOriginal;
     };
     desenharUmaCobra(s, prevS, false);
     if (s2) desenharUmaCobra(s2, prevS2, true);
-    if (skin === 'DragaoLendario' && s.length > 2) desenharRastroDragao(area, cell, agoraDesenho);
+    if (skin === 'DragaoLendario' && s.length > 2 && nexusEfeitosLigados()) desenharRastroDragao(area, cell, agoraDesenho);
+    } /* ITEM 4 — fim do guarda da cobra desmontada */
+    /* ONDA 2 itens 2 e 3 — raios elétricos (teto 2/s) e Campo de
+       Energia (só combo ×5+, some suave): por cima do corpo, com
+       os mesmos centros do portal. Sem centros (efeitos off,
+       pausa ou cobra morta), o campo ainda é atualizado para
+       sumir suavemente e o raio é limpo. */
+    if (centrosOnda2) {
+        nexusO2RaioAtualizar(agoraDesenho, centrosOnda2, cell);
+        nexusO2RaioDesenhar(ctx, agoraDesenho, cell);
+        nexusO2CampoAtualizar(agoraDesenho);
+        nexusO2CampoDesenhar(ctx, centrosOnda2, cell, agoraDesenho);
+    } else {
+        nexusO2RaioAtualizar(agoraDesenho, null, cell);
+        nexusO2CampoAtualizar(agoraDesenho);
+    }
     /* HUD diegético na cabeça: seta para a maçã mais próxima
        (só quando não está à frente), anel dourado perto do
        recorde e anel vermelho com inimigo perto (História). */
@@ -4139,6 +6851,8 @@ function draw() {
         const centros = nexusCentrosCorpo(area, cell, tLerp);
         const cab = centros[0];
         if (cab) {
+            /* ONDA 4 — Metamorfose: anel do estágio ao redor da cabeça. */
+            metamorfoseDesenharAnel(ctx, cab.x, cab.y, cell);
             if (nexusEfeitosLigados() && foods.length) {
                 let alvoSeta = null, melhorSeta = Infinity;
                 const alvosSeta = (rgbOn && rgb) ? foods.concat([rgb]) : foods;
@@ -4166,6 +6880,11 @@ function draw() {
                         ctx.restore();
                     }
                 }
+            }
+            /* ITEM 3 — linhas de velocidade: só com a cobra rápida ou em combo alto. */
+            if (nexusLinhasVelocidadeAtivas(velocidadeAtual(), nexusCombo.n)) {
+                const angDir = { UP: -Math.PI / 2, DOWN: Math.PI / 2, LEFT: Math.PI, RIGHT: 0 }[dir] || 0;
+                nexusDesenharLinhasVelocidade(ctx, cab.x, cab.y, cell, angDir, agoraDesenho);
             }
             const melhorRecorde = missionState.best || 0;
             if (!historiaAtiva && melhorRecorde > 0 && score > 0 && score >= melhorRecorde - 10) {
@@ -4199,51 +6918,357 @@ function draw() {
     if (historiaAtiva) desenharInimigosHistoria(area, cell);
 }
 
-function desenharCabecaDragao(px, py, cell) {
-    /* Cabeça de dragão de verdade: chifres dourados para trás (lado
-       oposto à direção), olhos âmbar com pupila em fenda e focinho. */
-    const tras = { UP: [0, 1], DOWN: [0, -1], LEFT: [1, 0], RIGHT: [-1, 0] }[dir] || [-1, 0];
-    const lado = { UP: [1, 0], DOWN: [1, 0], LEFT: [0, 1], RIGHT: [0, 1] }[dir] || [0, 1];
-    ctx.fillStyle = '#ffd75a';
-    [-1, 1].forEach(sinal => {
-        const bx = px + cell * 0.5 + lado[0] * sinal * cell * 0.22;
-        const by = py + cell * 0.5 + lado[1] * sinal * cell * 0.22;
-        ctx.beginPath();
-        ctx.moveTo(bx - lado[0] * sinal * cell * 0.1, by - lado[1] * sinal * cell * 0.1);
-        ctx.lineTo(bx + tras[0] * cell * 0.42, by + tras[1] * cell * 0.42);
-        ctx.lineTo(bx + lado[0] * sinal * cell * 0.14, by + lado[1] * sinal * cell * 0.14);
-        ctx.closePath();
-        ctx.fill();
+/* DRAGÃO ORIENTAL — corpo contínuo de verdade (28/12/2026, do zero):
+   UM caminho único e suave passando pelos centros interpolados de TODOS
+   os segmentos (traço grosso, juntas e pontas redondas, sem nenhuma
+   forma por segmento): base vermelho-profunda, faixa central mais viva,
+   bordas douradas nos dois lados, escamas em arcos meia-lua orientados
+   pela tangente local e a juba dourada/vermelha ondulando no lado de
+   fora da curva. Vale para a cobra principal e para a 2ª da Mitose
+   (maisClara clareia a paleta). Com EFEITOS desligado tSkin é 0 e a
+   juba e as escamas congelam no mesmo quadro — o desenho base, sem
+   partículas, já é um dragão. Barato: 5 traços + ~2 arcos por segmento,
+   sem gradiente por quadro e sem shadowBlur por segmento. */
+function desenharCorpoDragaoOriental(seg, prev, area, cell, tLerp, tSkin, maisClara, gCtx, cdFixo) {
+    if (seg.length < 2) return;
+    /* gCtx/cdFixo: a prévia da loja desenha o MESMO corpo contínuo num
+       outro canvas (gP) e sem escala de mapa — sem eles, a prévia
+       voltaria a desenhar elos por segmento (discos). No jogo os
+       dois são undefined e o comportamento é exatamente o de antes. */
+    const g = gCtx || ctx;
+    nexusDragaoCorpoAtivo = true;
+    const cd = cdFixo || cell * escalaAtual();
+    const centros = seg.map((p, i) => {
+        const c = nexusInterpolarCentro(p, (i === 0) ? prev[0] : prev[i - 1], tLerp);
+        return [area.x + c.x * cell + cd / 2, area.y + c.y * cell + cd / 2];
     });
-    ctx.fillStyle = '#ffb020';
-    const olho = Math.max(2, cell * 0.14);
-    ctx.fillRect(px + cell * 0.25, py + cell * 0.25, olho, olho);
-    ctx.fillRect(px + cell * 0.65, py + cell * 0.25, olho, olho);
-    ctx.fillStyle = '#1a0505';
-    ctx.fillRect(px + cell * 0.25 + olho * 0.35, py + cell * 0.25, Math.max(1, olho * 0.3), olho);
-    ctx.fillRect(px + cell * 0.65 + olho * 0.35, py + cell * 0.25, Math.max(1, olho * 0.3), olho);
+    const tang = centros.map((c, i) => {
+        const a = centros[Math.max(0, i - 1)], b = centros[Math.min(centros.length - 1, i + 1)];
+        let dx = b[0] - a[0], dy = b[1] - a[1];
+        const m = Math.hypot(dx, dy) || 1;
+        return [dx / m, dy / m];
+    });
+    const traco = (pts, largura, cor) => {
+        g.save();
+        g.strokeStyle = cor;
+        g.lineWidth = Math.max(1, largura);
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        g.beginPath();
+        pts.forEach((p, i) => { if (i === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); });
+        g.stroke();
+        g.restore();
+    };
+    /* Base vermelho-profunda + faixa central viva: a borda escura que
+       sobra nas laterais dá o volume do tubo. */
+    traco(centros, cd * 0.98, maisClara ? '#b01a20' : '#7d0c12');
+    traco(centros, cd * 0.62, maisClara ? '#d42a24' : '#a3131a');
+    /* Bordas douradas e juba: polilinhas deslocadas ao longo das
+       normais, seguindo as curvas do corpo. O caminho é DENSIFICADO
+       (4 pontos por trecho) e a normal de cada ponto denso é a
+       perpendicular da tangente local (diferença central sobre os
+       pontos densos): na curva de 90° a direção gira aos poucos e a
+       borda descreve um arco suave a 0,40 célula do centro, sempre
+       dentro do tubo (0,49) — sem furar para fora na curva e sem o
+       "V" que o miter limitado deixava no vértice. */
+    const denso = [];
+    for (let i = 0; i < centros.length - 1; i++) {
+        for (let k = 0; k < 4; k++) {
+            const t = k / 4;
+            denso.push([centros[i][0] + (centros[i + 1][0] - centros[i][0]) * t, centros[i][1] + (centros[i + 1][1] - centros[i][1]) * t, i + t]);
+        }
+    }
+    denso.push([centros[centros.length - 1][0], centros[centros.length - 1][1], centros.length - 1]);
+    const normDensa = denso.map((p, i) => {
+        const a = denso[Math.max(0, i - 1)], b = denso[Math.min(denso.length - 1, i + 1)];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const m = Math.hypot(dx, dy) || 1;
+        return [-dy / m, dx / m];
+    });
+    const rim = (sinal) => denso.map((p, i) => {
+        const n = normDensa[i];
+        return [p[0] + n[0] * sinal * cd * 0.40, p[1] + n[1] * sinal * cd * 0.40];
+    });
+    traco(rim(1), Math.max(1, cd * 0.06), 'rgba(255, 200, 80, 0.9)');
+    traco(rim(-1), Math.max(1, cd * 0.06), 'rgba(255, 200, 80, 0.9)');
+    /* Escamas: arcos meia-lua sobrepostos ao longo de todo o corpo, um
+       no centro de cada segmento e um no meio do caminho até o próximo,
+       sempre com a abertura para trás (como telhas) e brilho animado. */
+    g.save();
+    g.lineWidth = Math.max(1, cd * 0.045);
+    g.lineCap = 'round';
+    const arcoEscama = (cx, cy, ang, raio, alfa) => {
+        g.strokeStyle = `rgba(255, 190, 90, ${alfa.toFixed(2)})`;
+        g.beginPath();
+        g.arc(cx, cy, raio, ang + Math.PI / 2, ang + Math.PI * 1.5);
+        g.stroke();
+    };
+    for (let i = 1; i < centros.length; i++) {
+        const c = centros[i], ang = Math.atan2(tang[i][1], tang[i][0]);
+        const alfa = 0.30 + 0.16 * (0.5 + 0.5 * Math.sin(tSkin / 420 + i * 0.45));
+        arcoEscama(c[0], c[1], ang, cd * 0.32, alfa);
+        if (i < centros.length - 1) {
+            const n = centros[i + 1];
+            const angM = Math.atan2((tang[i][1] + tang[i + 1][1]) / 2, (tang[i][0] + tang[i + 1][0]) / 2);
+            arcoEscama((c[0] + n[0]) / 2, (c[1] + n[1]) / 2, angM, cd * 0.28, alfa * 0.75);
+        }
+    }
+    g.restore();
+    /* Juba: crina dourada sobre vermelha correndo ao longo da espinha,
+       deslocada para o lado de fora da curva, com amplitude animada
+       por sin(tSkin) — movimento próprio, seguindo a direção. */
+    const juba = denso.map((p, i) => {
+        const n = normDensa[i];
+        const onda = 0.46 + 0.10 * Math.sin(tSkin / 260 + p[2] * 0.85);
+        return [p[0] + n[0] * cd * onda, p[1] + n[1] * cd * onda];
+    });
+    traco(juba, Math.max(1, cd * 0.20), 'rgba(194, 42, 18, 0.95)');
+    traco(juba, Math.max(1, cd * 0.10), '#ffb020');
+}
+function desenharCabecaDragao(px, py, cell, tSkin, gCtx, dirV) {
+    /* DRAGÃO ORIENTAL — cabeça própria de dragão (28/12/2026, do zero):
+       focinho alongado vermelho com narinas, chifres dourados ramificados
+       estilo oriental (galhos de cervo, viga + 2 galhos por lado), olhos
+       âmbar luminosos com brilho pulsando, bigodes dourados longos
+       fluindo para trás, mandíbula com dentes e tufo de juba dourada na
+       nuca. O brilho do olho é um halo de círculos concêntricos, sem blur —
+       e pulsa com sin(tSkin/300): alfa 0,5 + 0,3·sin. Com
+       EFEITOS desligado tSkin é 0 e tudo congela no mesmo quadro. */
+    tSkin = tSkin || 0;
+    /* gCtx/dirV: a prévia da loja desenha a MESMA cabeça num outro
+       canvas e com a direção da cobrinha da prévia. No jogo são
+       undefined e a cabeça é exatamente a de antes. */
+    const g = gCtx || ctx;
+    const dirH = dirV || dir;
+    const tras = { UP: [0, 1], DOWN: [0, -1], LEFT: [1, 0], RIGHT: [-1, 0] }[dirH] || [-1, 0];
+    const lado = { UP: [1, 0], DOWN: [1, 0], LEFT: [0, 1], RIGHT: [0, 1] }[dirH] || [0, 1];
+    const frente = [-tras[0], -tras[1]];
+    const cx = px + cell * 0.5, cy = py + cell * 0.5;
+    const angDir = Math.atan2(frente[1], frente[0]);
+    /* Ponto no espaço da cabeça: f = para frente, l = para o lado. */
+    const P = (f, l) => [cx + frente[0] * f * cell + lado[0] * l * cell, cy + frente[1] * f * cell + lado[1] * l * cell];
+    /* Traço curvo suave por uma lista de pontos (quadráticas pelos
+       pontos médios), com pontas redondas. */
+    const tracoCurva = (pts, largura, cor) => {
+        g.save();
+        g.strokeStyle = cor;
+        g.lineWidth = Math.max(1, largura);
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+            g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+        g.stroke();
+        g.restore();
+    };
+    /* Chifres dourados ramificados: viga principal curvada para trás
+       com 2 galhos cada lado, traço duplo (ouro escuro + ouro vivo). */
+    [-1, 1].forEach(sinal => {
+        const viga = [P(-0.02, sinal * 0.26), P(-0.28, sinal * 0.52), P(-0.58, sinal * 0.56), P(-0.82, sinal * 0.38)];
+        const galho1 = [P(-0.28, sinal * 0.52), P(-0.36, sinal * 0.74), P(-0.46, sinal * 0.82)];
+        const galho2 = [P(-0.58, sinal * 0.56), P(-0.72, sinal * 0.76), P(-0.88, sinal * 0.80)];
+        [[0.11, '#b97f10'], [0.07, '#ffd75a']].forEach(([w, cor]) => {
+            tracoCurva(viga, cell * w, cor);
+            tracoCurva(galho1, cell * w * 0.8, cor);
+            tracoCurva(galho2, cell * w * 0.8, cor);
+        });
+    });
+    /* Tufo de juba dourada na nuca: 3 mechas curvadas para trás. */
+    const ondN = Math.sin(tSkin / 260) * 0.05;
+    [-0.18, 0, 0.18].forEach(dl => {
+        const mecha = [P(-0.42, dl * 0.4), P(-0.64, dl), P(-0.84, dl * 1.15 + ondN)];
+        tracoCurva(mecha, cell * 0.12, '#c22a12');
+        tracoCurva(mecha, cell * 0.06, '#ffb020');
+    });
+    /* Focinho alongado: elipse vermelha para frente, com luz no centro
+       e contorno escuro. */
+    g.save();
+    g.translate(cx + frente[0] * cell * 0.34, cy + frente[1] * cell * 0.34);
+    g.rotate(angDir);
+    g.fillStyle = '#a3131a';
+    g.beginPath(); g.ellipse(0, 0, cell * 0.40, cell * 0.30, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c01a20';
+    g.beginPath(); g.ellipse(0, 0, cell * 0.32, cell * 0.20, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#5d080d';
+    g.lineWidth = Math.max(1, cell * 0.03);
+    g.beginPath(); g.ellipse(0, 0, cell * 0.40, cell * 0.30, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+    /* Narinas escuras na ponta do focinho. */
+    g.fillStyle = '#1a0505';
+    [-1, 1].forEach(sinal => {
+        const n = P(0.62, sinal * 0.10);
+        g.beginPath();
+        g.arc(n[0], n[1], Math.max(1, cell * 0.035), 0, Math.PI * 2);
+        g.fill();
+    });
+    /* Linha da mandíbula nas laterais do focinho. */
+    g.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+    g.lineWidth = Math.max(1, cell * 0.03);
+    [-1, 1].forEach(sinal => {
+        const m1 = P(0.08, sinal * 0.30), m2 = P(0.58, sinal * 0.20);
+        g.beginPath();
+        g.moveTo(m1[0], m1[1]);
+        g.lineTo(m2[0], m2[1]);
+        g.stroke();
+    });
+    /* Dentes brancos nos cantos da boca. */
+    g.fillStyle = '#f5efdd';
+    [-1, 1].forEach(sinal => {
+        const b = P(0.20, sinal * 0.30), t = P(0.44, sinal * 0.38), b2 = P(0.24, sinal * 0.38);
+        g.beginPath();
+        g.moveTo(b[0], b[1]);
+        g.lineTo(t[0], t[1]);
+        g.lineTo(b2[0], b2[1]);
+        g.closePath();
+        g.fill();
+    });
+    /* Olhos âmbar luminosos com halo pulsando e pupila em fenda. */
+    const brilhoOlho = 0.5 + 0.3 * Math.sin(tSkin / 300);
+    [-1, 1].forEach(sinal => {
+        const o = P(0.14, sinal * 0.22);
+        g.fillStyle = `rgba(255, 200, 60, ${brilhoOlho.toFixed(2)})`;
+        g.beginPath();
+        g.arc(o[0], o[1], cell * 0.20, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffcf3d';
+        g.beginPath();
+        g.arc(o[0], o[1], cell * 0.14, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#1a0505';
+        g.beginPath();
+        g.ellipse(o[0], o[1], Math.max(1, cell * 0.028), cell * 0.065, angDir, 0, Math.PI * 2);
+        g.fill();
+    });
+    /* Bigodes dracônicos: 2 por lado, longos, curvados e fluindo para
+       trás, com ondulação animada por sin(tSkin). */
+    [-1, 1].forEach(sinal => {
+        const o1 = Math.sin(tSkin / 240 + sinal * 1.2) * 0.10;
+        const o2 = Math.sin(tSkin / 240 + sinal * 1.2 + 1.1) * 0.12;
+        tracoCurva([P(0.48, sinal * 0.24), P(0.05, sinal * (0.60 + o1)), P(-0.52, sinal * (0.52 + o2))], Math.max(1, cell * 0.055), '#ffcf5e');
+        tracoCurva([P(0.40, sinal * 0.30), P(0.10, sinal * (0.66 + o1)), P(-0.28, sinal * (0.62 + o2))], Math.max(1, cell * 0.045), 'rgba(255, 207, 94, 0.75)');
+    });
+}
+
+/* DRAGÃO ORIENTAL — chamas douradas comedidas nas juntas perto da
+   cabeça: 3 línguas de fogo pequenas nas juntas 1–2, 2–3 e 3–4,
+   lambendo para trás (em direção ao rabo) e tremulando com sin(tSkin).
+   Desenhado DEPOIS dos segmentos (como a cauda): na junta, a chama
+   desenhada dentro do ramo do segmento ficaria por baixo do segmento
+   seguinte. Só com EFEITOS ligado — com o botão desligado some
+   (regra da onda 0). */
+function desenharChamasDragao(seg, prev, area, cell, tLerp, tSkin) {
+    if (!nexusEfeitosLigados() || seg.length < 5) return;
+    const cd = cell * escalaAtual();
+    for (let j = 1; j <= 3; j++) {
+        const cA = nexusInterpolarCentro(seg[j], prev[j - 1], tLerp);
+        const cB = nexusInterpolarCentro(seg[j + 1], prev[j], tLerp);
+        const xA = area.x + cA.x * cell + cd / 2, yA = area.y + cA.y * cell + cd / 2;
+        const xB = area.x + cB.x * cell + cd / 2, yB = area.y + cB.y * cell + cd / 2;
+        let dx = xB - xA, dy = yB - yA;
+        const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+        const fx = (xA + xB) / 2, fy = (yA + yB) / 2;
+        const fl = cd * (0.10 + 0.035 * Math.sin(tSkin / 180 + j * 1.3));
+        const px = -dy, py = dx;
+        ctx.fillStyle = 'rgba(255, 140, 30, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(fx + dx * fl * 1.5, fy + dy * fl * 1.5);
+        ctx.quadraticCurveTo(fx + px * fl, fy + py * fl, fx - dx * fl * 0.7, fy - dy * fl * 0.7);
+        ctx.quadraticCurveTo(fx - px * fl, fy - py * fl, fx + dx * fl * 1.5, fy + dy * fl * 1.5);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 220, 90, 0.9)';
+        ctx.beginPath();
+        ctx.arc(fx, fy, fl * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+function desenharCaudaDragao(seg, prev, area, cell, tLerp, gCtx, cdFixo, dirV) {
+    /* DRAGÃO ORIENTAL — cauda dracônica bem definida (28/12/2026, do
+       zero): o corpo afina suavemente num cone vermelho-profundo que
+       nasce já dentro da ponta redonda do corpo e termina num tufo
+       dourado em forma de folha/barbatana — não um quadrado, não um
+       losango de osso. Desenhada depois dos segmentos, com a mesma
+       interpolação do desenho. */
+    const n = seg.length;
+    if (n < 3) return;
+    const cUlt = nexusInterpolarCentro(seg[n - 1], prev[n - 2] || seg[n - 2], tLerp);
+    const cAnt = nexusInterpolarCentro(seg[n - 2], prev[n - 3] || seg[n - 3] || seg[n - 2], tLerp);
+    const g = gCtx || ctx;
+    const cd = cdFixo || cell * escalaAtual();
+    const x1 = area.x + cUlt.x * cell + cd / 2, y1 = area.y + cUlt.y * cell + cd / 2;
+    const x0 = area.x + cAnt.x * cell + cd / 2, y0 = area.y + cAnt.y * cell + cd / 2;
+    let dx = x1 - x0, dy = y1 - y0;
+    const m = Math.hypot(dx, dy);
+    if (m < 0.01) { /* rabo parado no mesmo ponto: usa a direção global */
+        const v = { UP: [0, 1], DOWN: [0, -1], LEFT: [1, 0], RIGHT: [-1, 0] }[dirV || dir] || [-1, 0];
+        dx = v[0]; dy = v[1];
+    } else { dx /= m; dy /= m; }
+    const px = -dy, py = dx;
+    /* Cone afilado: base larga dentro do corpo, ponta a 0,85 célula. */
+    g.fillStyle = '#7d0c12';
+    g.beginPath();
+    g.moveTo(x1 - dx * cd * 0.25 - px * cd * 0.42, y1 - dy * cd * 0.25 - py * cd * 0.42);
+    g.lineTo(x1 + dx * cd * 0.85, y1 + dy * cd * 0.85);
+    g.lineTo(x1 - dx * cd * 0.25 + px * cd * 0.42, y1 - dy * cd * 0.25 + py * cd * 0.42);
+    g.closePath(); g.fill();
+    g.fillStyle = '#a3131a';
+    g.beginPath();
+    g.moveTo(x1 - dx * cd * 0.25 - px * cd * 0.26, y1 - dy * cd * 0.25 - py * cd * 0.26);
+    g.lineTo(x1 + dx * cd * 0.85, y1 + dy * cd * 0.85);
+    g.lineTo(x1 - dx * cd * 0.25 + px * cd * 0.26, y1 - dy * cd * 0.25 + py * cd * 0.26);
+    g.closePath(); g.fill();
+    /* Tufo dourado na ponta: folha/barbatana em 2 tons de ouro. */
+    const tx = x1 + dx * cd * 0.85, ty = y1 + dy * cd * 0.85;
+    g.fillStyle = '#ffb020';
+    g.beginPath();
+    g.moveTo(tx, ty);
+    g.quadraticCurveTo(tx + px * cd * 0.17, ty + py * cd * 0.17, tx + dx * cd * 0.36, ty + dy * cd * 0.36);
+    g.quadraticCurveTo(tx - px * cd * 0.17, ty - py * cd * 0.17, tx, ty);
+    g.fill();
+    g.fillStyle = '#ffd75a';
+    g.beginPath();
+    g.moveTo(tx + dx * cd * 0.05, ty + dy * cd * 0.05);
+    g.quadraticCurveTo(tx + px * cd * 0.09, ty + py * cd * 0.09, tx + dx * cd * 0.24, ty + dy * cd * 0.24);
+    g.quadraticCurveTo(tx - px * cd * 0.09, ty - py * cd * 0.09, tx + dx * cd * 0.05, ty + dy * cd * 0.05);
+    g.fill();
 }
 function desenharRastroDragao(area, cell, agora) {
-    /* Rastro de brasas atrás do rabo: 3 brasas baratas, sem partículas
-       por quadro — só círculos com alfa variando no tempo. */
+    /* DRAGÃO ORIENTAL — rastro de brasas douradas atrás do rabo: 5
+       brasas douradas + 3 cinzas subindo, seguindo a DIREÇÃO do
+       movimento (vetor de `dir`) — antes o rastro só andava no eixo
+       -x e não seguia o rabo nas curvas. Só é chamado com EFEITOS
+       ligado — com o botão desligado o rastro some, como o rastro de
+       partículas da onda 2 (regra da onda 0). */
     const rabo = s[s.length - 1];
     if (!rabo) return;
-    for (let k = 0; k < 3; k++) {
-        const fase = (agora / 500 + k * 0.7) % 1;
-        const alfa = (1 - fase) * 0.55;
-        ctx.fillStyle = `rgba(255, ${120 + k * 30}, 40, ${alfa})`;
+    const vd = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] }[dir] || [1, 0];
+    const perp = [-vd[1], vd[0]];
+    const bx = area.x + (rabo.x + 0.5) * cell, by = area.y + (rabo.y + 0.5) * cell;
+    for (let k = 0; k < 5; k++) {
+        const fase = (agora / 500 + k * 0.55) % 1;
+        const alfa = (1 - fase) * 0.6;
+        ctx.fillStyle = `rgba(255, ${180 + k * 12}, 70, ${alfa})`; /* brasa dourada */
         ctx.beginPath();
-        ctx.arc(area.x + (rabo.x + 0.5) * cell - (k + 1) * cell * 0.35 * fase, area.y + (rabo.y + 0.5) * cell + Math.sin(agora / 300 + k) * cell * 0.12, cell * (0.1 + fase * 0.06), 0, Math.PI * 2);
+        ctx.arc(bx - vd[0] * (k + 1) * cell * 0.32 * fase + perp[0] * Math.sin(agora / 300 + k) * cell * 0.12,
+            by - vd[1] * (k + 1) * cell * 0.32 * fase + perp[1] * Math.sin(agora / 300 + k) * cell * 0.12,
+            cell * (0.11 + fase * 0.07), 0, Math.PI * 2);
+        ctx.fill();
+    }
+    for (let j = 0; j < 3; j++) {
+        const faseC = (agora / 900 + j * 0.33) % 1;
+        ctx.fillStyle = `rgba(210, 205, 195, ${(1 - faseC) * 0.35})`;
+        ctx.beginPath();
+        ctx.arc(bx - vd[0] * cell * (0.5 + j * 0.45) + perp[0] * Math.sin(agora / 400 + j * 2) * cell * 0.1,
+            by - vd[1] * cell * (0.5 + j * 0.45) - faseC * cell * 0.8,
+            cell * (0.05 + faseC * 0.05), 0, Math.PI * 2);
         ctx.fill();
     }
 }
 function hud() {
     $('score').textContent = score;
     const badgeCombo = $('nexusComboBadge');
-    if (badgeCombo) {
-        if (nexusCombo.n >= 2 && run) { badgeCombo.textContent = 'COMBO ×' + nexusCombo.n; badgeCombo.classList.remove('hide'); }
-        else badgeCombo.classList.add('hide');
-    }
+    if (badgeCombo) nexusComboBadgeAtualizar(badgeCombo); /* ITEM 5 — selo de combo com visual tech */
     if (mapMode === 'Tempo') $('time').textContent = Math.max(0, Math.ceil(LIMITE_TEMPO_MODO - gameTime)) + 's';
     else $('time').textContent = Math.floor(gameTime) + 's';
     $('lvl').textContent = 'Nível ' + level;
@@ -4254,11 +7279,50 @@ function hud() {
         else if (mitoseAtiva() && macaDourada) { badgeMitose.textContent = '🌟 MAÇÃ DOURADA!'; badgeMitose.classList.remove('hide'); }
         else badgeMitose.classList.add('hide');
     }
+    /* ONDA 4 — Pomar: sementes brotando + árvores vivas no HUD. */
+    const badgePomar = $('pomarBadge');
+    if (badgePomar) {
+        if (pomarAtivo()) { badgePomar.textContent = `🌱 POMAR · ${pomarSementes.length} brotando · ${pomarArvores.length} árvores`; badgePomar.classList.remove('hide'); }
+        else badgePomar.classList.add('hide');
+    }
+    /* ONDA 4 — Metamorfose: estágio atual e progresso no HUD. */
+    const badgeMetamorfose = $('metamorfoseBadge');
+    if (badgeMetamorfose) {
+        if (metamorfoseAtiva()) {
+            const estM = METAMORFOSE_ESTAGIOS[metamorfoseEstagio];
+            badgeMetamorfose.textContent = metamorfoseEstagio < 2
+                ? `🐛 ${estM.nome.toUpperCase()} · ${metamorfoseMacas % METAMORFOSE_MACAS_POR_ESTAGIO}/${METAMORFOSE_MACAS_POR_ESTAGIO}`
+                : `🐛 ${estM.nome.toUpperCase()} · ${metamorfoseMacas} 🍎`;
+            badgeMetamorfose.classList.remove('hide');
+        } else badgeMetamorfose.classList.add('hide');
+    }
+    /* ONDA 4 — Relógio Vivo: hora real e período no HUD. */
+    const badgeRelogio = $('relogioVivoBadge');
+    if (badgeRelogio) {
+        if (relogioVivoAtivo()) {
+            const ag = relogioVivoAgora();
+            const perNome = { manha: 'MANHÃ', tarde: 'TARDE', noite: 'NOITE' }[relogioVivoPeriodo(ag.h)];
+            badgeRelogio.textContent = `🕐 ${String(ag.h).padStart(2, '0')}:${String(ag.m).padStart(2, '0')} · ${perNome}${relogioVivoEhNoite() ? ' · 🍎 ×2' : ''}`;
+            badgeRelogio.classList.remove('hide');
+        } else badgeRelogio.classList.add('hide');
+    }
+    /* ONDA 4 — Pomar: o botão PLANTAR só existe no modo Pomar. */
+    const btnPlantar = $('pomarPlantarBtn');
+    if (btnPlantar) btnPlantar.classList.toggle('hide', !pomarAtivo());
     if (mapMode === 'Caos' && gameTime < mensagemEventoAte) {
         $('toastEvento').textContent = mensagemEvento;
         $('toastEvento').classList.remove('hide');
     } else if (mitoseMensagem && gameTime < mitoseMensagemAte) {
         $('toastEvento').textContent = mitoseMensagem;
+        $('toastEvento').classList.remove('hide');
+    } else if (pomarMensagem && gameTime < pomarMensagemAte) {
+        $('toastEvento').textContent = pomarMensagem;
+        $('toastEvento').classList.remove('hide');
+    } else if (metamorfoseMensagem && gameTime < metamorfoseMensagemAte) {
+        $('toastEvento').textContent = metamorfoseMensagem;
+        $('toastEvento').classList.remove('hide');
+    } else if (relogioMensagem && gameTime < relogioMensagemAte) {
+        $('toastEvento').textContent = relogioMensagem;
         $('toastEvento').classList.remove('hide');
     } else {
         $('toastEvento').classList.add('hide');
@@ -4273,22 +7337,47 @@ let nexusFpsStartedAt = 0;
 /* Contador de FPS global: sempre visível no canto inferior esquerdo, em todas as telas.
    Loop próprio via requestAnimationFrame, independente do loop da partida; a guarda
    window.__nexusFpsGlobalIniciado impede criar um segundo contador/loop. */
-let nexusFpsGlobalFrames = 0;
-let nexusFpsGlobalStartedAt = 0;
+/* ONDA 0 — contador de FPS honesto: média móvel dos últimos 30 quadros
+   (antes era uma janela instantânea de 500 ms, que mostrava 60 quando o
+   rAF real era 44 e 9–10 quando era 28). O número exibido agora é a
+   média dos deltas recentes, atualizada a cada 500 ms. Mesma posição
+   e mesmo visual — só o cálculo mudou. */
+let nexusFpsGlobalAmostras = []; /* deltas (ms) dos últimos quadros, máx. 30 */
+let nexusFpsGlobalUltimo = 0;
+let nexusFpsGlobalProximaExibicao = 0;
+let nexusFpsGlobalRodando = false;
 function nexusFpsGlobalLoop(now) {
-    nexusFpsGlobalFrames++;
-    if (!nexusFpsGlobalStartedAt) nexusFpsGlobalStartedAt = now;
-    if (now - nexusFpsGlobalStartedAt >= 500) {
+    /* Orçamento de frames: com a aba oculta o rAF não dispara mesmo,
+       mas o loop ficava reagendado para sempre. Aqui ele para de vez
+       (e recomeça no visibilitychange) em vez de ficar acordado. */
+    if (document.hidden) { nexusFpsGlobalRodando = false; nexusFpsGlobalAmostras.length = 0; nexusFpsGlobalUltimo = 0; nexusFpsGlobalProximaExibicao = 0; return; }
+    if (nexusFpsGlobalUltimo) {
+        const delta = now - nexusFpsGlobalUltimo;
+        if (delta > 0 && delta < 1000) {
+            nexusFpsGlobalAmostras.push(delta);
+            if (nexusFpsGlobalAmostras.length > 30) nexusFpsGlobalAmostras.shift();
+        }
+    }
+    nexusFpsGlobalUltimo = now;
+    if (!nexusFpsGlobalProximaExibicao) nexusFpsGlobalProximaExibicao = now + 500;
+    if (now >= nexusFpsGlobalProximaExibicao && nexusFpsGlobalAmostras.length) {
+        const media = nexusFpsGlobalAmostras.reduce((a, b) => a + b, 0) / nexusFpsGlobalAmostras.length;
         const el = document.getElementById('fpsGlobalValor');
-        if (el) el.textContent = Math.round(nexusFpsGlobalFrames * 1000 / (now - nexusFpsGlobalStartedAt));
-        nexusFpsGlobalFrames = 0;
-        nexusFpsGlobalStartedAt = now;
+        if (el) el.textContent = Math.round(1000 / media);
+        nexusFpsGlobalProximaExibicao = now + 500;
     }
     requestAnimationFrame(nexusFpsGlobalLoop);
 }
 if (!window.__nexusFpsGlobalIniciado && document.getElementById('fpsGlobal')) {
     window.__nexusFpsGlobalIniciado = true;
+    nexusFpsGlobalRodando = true;
     requestAnimationFrame(nexusFpsGlobalLoop);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && window.__nexusFpsGlobalIniciado && !nexusFpsGlobalRodando) {
+            nexusFpsGlobalRodando = true;
+            requestAnimationFrame(nexusFpsGlobalLoop);
+        }
+    });
 }
 function loop(now) {
     if (presaAtivo) return; /* PRESA: o loop próprio (presaLoop) comanda. */
@@ -4310,6 +7399,9 @@ function loop(now) {
         if (mapMode === 'Tempo' && gameTime >= LIMITE_TEMPO_MODO) { fimPorTempo = true; end(); return; }
         if (mapMode === 'Caos' && gameTime >= proximoEventoCaos) dispararEventoCaos();
         if (mitoseAtiva()) atualizarMitose();
+        if (pomarAtivo()) atualizarPomar(); /* ONDA 4 — Pomar: sementes brotam */
+        if (relogioVivoAtivo()) atualizarRelogioVivo(); /* ONDA 4 — Relógio Vivo: 03:33 e expiração da lendária */
+        atualizarMacaSecreta(); /* easter egg: surge/some no clássico 2D */
         const intervaloMovimento = 1000 / velocidadeAtual();
         if (now - lastMove >= intervaloMovimento) {
             lastMove += intervaloMovimento;
@@ -4331,7 +7423,7 @@ function loop(now) {
     requestAnimationFrame(loop);
 }
 
-const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'communityPage', 'areaGeralPage', 'contaPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'revisaoResultado', 'slitherPage'];
+const TELAS = ['home', 'playerProfile', 'settingsPage', 'missionPage', 'achievementsPage', 'communityPage', 'areaGeralPage', 'contaPage', 'themesPage', 'difficultyPage', 'modesPage', 'notasAtualizacao', 'ranking', 'game', 'menuSkins', 'historiaNiveis', 'historiaCutscene', 'historiaEpilogo', 'historiaLivro', 'revisaoResultado', 'slitherPage'];
 let nexusLogoRaf = null;
 let nexusLogoLastFrame = 0;
 /* Otimização de desempenho (FPS): a parte estática do logo — brilho radial,
@@ -4386,7 +7478,25 @@ function desenharLogoNexus(tempo = 0) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { nexusLogoRaf = null; return; }
     nexusLogoRaf = requestAnimationFrame(desenharLogoNexus);
 }
+/* Navegação da Central: SÓ o botão da área aberta fica com o gradiente
+   (.is-ativo). Antes nada atualizava os botões ao trocar de tela, e a
+   Arena Snake ainda tinha gradiente fixo no CSS — JOGO e ARENA SNAKE
+   pareciam ativos ao mesmo tempo. Área Geral cobre também Conta,
+   Comunidade e Notas abertas por ela; o resto é JOGO. */
+function atualizarNavAreas(idTela) {
+    const area = idTela === 'slitherPage' ? 'openSlitherPage'
+        : (idTela === 'areaGeralPage' || idTela === 'contaPage' || idTela === 'communityPage' || (idTela === 'notasAtualizacao' && notasOrigem === 'geral')) ? 'openAreaGeral'
+        : 'areaJogo';
+    ['areaJogo', 'openSlitherPage', 'openAreaGeral'].forEach(idBotao => {
+        const botao = $(idBotao);
+        if (!botao) return;
+        const ativo = idBotao === area;
+        botao.classList.toggle('is-ativo', ativo);
+        if (ativo) botao.setAttribute('aria-current', 'page'); else botao.removeAttribute('aria-current');
+    });
+}
 function showScreen(id) {
+    atualizarNavAreas(id);
     if (id !== 'game') esconderPainelHistoria();
     TELAS.forEach(s => { const el = $(s); if (el) el.classList.add('hide'); });
     const alvo = $(id);
@@ -4461,12 +7571,14 @@ function atualizarStatusJogador() {
     const apelido = (nickDaConta || name || localStorage.snakeName || 'JOGADOR').trim() || 'JOGADOR';
     const skinNome = SKIN_INFO[skin] && SKIN_INFO[skin].nome || skin;
     const temaNome = THEME_LABEL[theme] || theme;
-    [['homeNick', apelido], ['profileNickPage', apelido], ['profileLevel', playerLevel()], ['profileLevelPage', playerLevel()], ['profileXP', totalXP], ['profileXPPage', `${totalXP} XP`], ['profileCoins', coins], ['profileCoinsPage', coins], ['profileSkin', skinNome], ['profileSkinPage', skinNome], ['profileTheme', temaNome], ['profileThemePage', temaNome], ['settingThemeLabel', temaNome], ['settingDifficultyLabel', diff], ['settingModeLabel', MAPMODE_LABEL[mapMode]], ['settingsThemeValue', temaNome], ['settingsDifficultyValue', diff], ['settingsModeValue', MAPMODE_LABEL[mapMode]], ['settingsEfeitosValue', nexusEfeitosAtivos ? 'Ligados' : 'Desligados'], ['homeConfigSummary', `${temaNome} · ${diff} · ${MAPMODE_LABEL[mapMode]}`]].forEach(([id, value]) => { if ($(id)) $(id).textContent = value; });
+    [['homeNick', apelido], ['profileNickPage', apelido], ['profileLevel', playerLevel()], ['profileLevelPage', playerLevel()], ['profileXP', totalXP], ['profileXPPage', `${totalXP} XP`], ['profileCoins', coins], ['profileCoinsPage', coins], ['profileSkin', skinNome], ['profileSkinPage', skinNome], ['profileTheme', temaNome], ['profileThemePage', temaNome], ['settingThemeLabel', temaNome], ['settingDifficultyLabel', diff], ['settingModeLabel', MAPMODE_LABEL[mapMode]], ['settingsThemeValue', temaNome], ['settingsDifficultyValue', diff], ['settingsModeValue', MAPMODE_LABEL[mapMode]], ['settingsEfeitosValue', nexusEfeitosAtivos ? 'Ligados' : 'Desligados'], ['settingsSomValue', nexusSomMudo ? 'Desligado' : 'Ligado'], ['homeConfigSummary', `${temaNome} · ${diff} · ${MAPMODE_LABEL[mapMode]}`]].forEach(([id, value]) => { if ($(id)) $(id).textContent = value; });
+    nexusSomAtualizarBotoes(); /* ITEM 1 — som: HUD e Configurações refletem o mudo */
     atualizarResumoMissoes();
     atualizarResumoConquistas();
 }
 
 function startRound() {
+    nexusFimCancelar(); /* ITEM 4 — nova rodada nunca herda uma morte em curso */
     /* NEXUS ARENA SNAKE (Fase 1): motor próprio — não usa reset()/loop() clássicos. */
     if (mapMode === 'Slither') { slitherStartRound(); return; }
     /* PRESA: motor próprio — não usa reset()/loop() clássicos nem conta para missões/conquistas. */
@@ -4482,6 +7594,7 @@ function startRound() {
     nexusNovoRecorde = false;
     nexusFlutuantes.length = 0;
     nexusOndaCorpoInicio = 0;
+    nexusRastroLimpar(); /* ITEM 3 — rastro zerado a cada rodada */
     nexusFpsFrames = 0;
     nexusFpsStartedAt = 0;
     const appEl = document.querySelector('.app');
@@ -4492,6 +7605,7 @@ function startRound() {
     iniciarContagemRegressiva();
 }
 function begin() {
+    nexusSomDesbloquear(); /* ITEM 1 — som: o gesto do INICIAR PARTIDA libera o áudio */
     name = ($('name').value.trim().slice(0, 12)) || 'Jogador';
     $('name').value = name;
     localStorage.snakeName = name;
@@ -4522,6 +7636,9 @@ function iniciarContagemRegressiva() {
         lastMove = now;
         prevS = s.map(seg => ({ ...seg }));
         run = true;
+        /* DRAGÃO ORIENTAL — a entrada começa aqui (a partida
+           começou de verdade): brasas + anel dourado por ~900 ms. */
+        if (skin === 'DragaoLendario' && nexusEfeitosLigados()) nexusEntradaDragaoInicio = performance.now();
         /* NEXUS ARENA SNAKE (Fase 1): o loop próprio assume a partir daqui. */
         if (mapMode === 'Slither') { slitherIniciarLoop(); return; }
         agendarDicaInicioPartida(); /* Etapa 2: dica contextual no início da partida. */
@@ -4543,13 +7660,48 @@ function ensureOverlayInfo() {
     }
     return el;
 }
+/* ONDA 5 — ITEM 7 · linha de estatísticas da partida clássica
+   (maçãs, tempo, melhor combo, recorde anterior × atual). Só no
+   resultado clássico 2D: Arena, Presa e História têm telas
+   próprias e não a usam. */
+function ensureOverlayEstatisticas() {
+    let el = document.getElementById('overlayEstatisticas');
+    if (!el) {
+        el = document.createElement('p');
+        el.id = 'overlayEstatisticas';
+        el.style.opacity = '0.9';
+        el.style.margin = '-12px 0 18px';
+        el.style.fontSize = '14px';
+        const info = document.getElementById('overlayInfo');
+        if (info) info.insertAdjacentElement('afterend', el);
+        else document.querySelector('#overlay h2').insertAdjacentElement('afterend', el);
+    }
+    return el;
+}
+function mostrarEstatisticasClassicas() {
+    const el = ensureOverlayEstatisticas();
+    const recordeFinal = Math.max(nexusRecordeAnteriorPartida, score);
+    el.textContent = `🍎 ${nexusEstatPartida.macas} maçãs · ⏱ ${formatarTempo(gameTime)} · 🔥 melhor combo ×${nexusEstatPartida.melhorCombo} · recorde ${nexusRecordeAnteriorPartida} → ${recordeFinal} pts` + (nexusNovoRecorde ? ' · 🏆 NOVO RECORDE!' : '');
+    el.classList.remove('hide');
+}
+function esconderEstatisticasClassicas() {
+    const el = document.getElementById('overlayEstatisticas');
+    if (el) el.classList.add('hide');
+}
 function showGameOverOverlay() {
+    somDerrota(); /* ITEM 1 — som: fim de jogo/derrota (clássico e Arena) */
+    historiaResultadoCutsceneParar(); /* ONDA 3 — a cutscene de resultado é só da História */
     document.querySelector('#overlay h2').textContent = '💀 GAME OVER';
     ensureOverlayInfo().textContent = devAtivo()
         ? `${name}: ${score} pts · ${formatarTempo(gameTime)} · 🛠 dev: não conta no ranking`
         : `${name}: ${score} pts · ${formatarTempo(gameTime)} · +${coinsThisRun} 🪙`;
     $('cont').textContent = '🔁 JOGAR DE NOVO';
     $('reset').classList.add('hide');
+    /* ONDA 5 — ITEM 7 · estatísticas só no resultado clássico 2D
+       (a Arena escreve o próprio resumo depois desta função e a
+       Presa/História têm telas próprias). */
+    if (!slitherAtivo && !presaAtivo && !historiaAtiva) mostrarEstatisticasClassicas();
+    else esconderEstatisticasClassicas();
     const h2Fim = document.querySelector('#overlay h2');
     if (nexusNovoRecorde) {
         h2Fim.textContent = '🏆 NOVO RECORDE!';
@@ -4561,15 +7713,19 @@ function showGameOverOverlay() {
     const painelFim = $('overlayAvaliacao');
     if (painelFim) painelFim.innerHTML = '';
     esconderPainelHistoria();
+    nexusFimMarcarPainel(); /* ITEM 4 — scanlines + varredura no painel de resultado */
     $('overlay').classList.remove('hide');
 }
 function resetOverlayParaPausa() {
+    historiaResultadoCutsceneParar(); /* ONDA 3 — a cutscene de resultado só vive no resultado da História */
+    nexusFimDesmarcarPainel(); /* ITEM 4 — o painel de pausa não tem scanlines */
     $('overlay').classList.remove('anim-vitoria', 'anim-falha');
     const h2Pausa = document.querySelector('#overlay h2');
     h2Pausa.textContent = 'PAUSADO';
     h2Pausa.classList.remove('nexus-recorde');
     const info = document.getElementById('overlayInfo');
     if (info) info.remove();
+    esconderEstatisticasClassicas(); /* ONDA 5 — ITEM 7 · a pausa não mostra estatísticas de partida */
     const painel = $('overlayAvaliacao'); /* Etapa 2: limpa a avaliação ao voltar para pausa. */
     if (painel) painel.innerHTML = '';
     const btnRevisao = $('btnRevisaoOverlay');
@@ -4581,10 +7737,13 @@ function resetOverlayParaPausa() {
 
 function end() {
     if (!run) return;
+    /* ITEM 4 — o jogo estava rodando: a morte pode desmontar a cobra. */
+    const jogoRodando = run;
     run = false;
     nexusCombo.n = 0;
     /* Recorde da partida: calculado antes de atualizar o melhor. */
     nexusNovoRecorde = !devAtivo() && !historiaAtiva && score > 0 && score > (missionState.best || 0);
+    nexusRecordeAnteriorPartida = missionState.best || 0; /* ONDA 5 — ITEM 7 · recorde anterior, para a tela de resultado */
     const dicaEl = $('toastDica'); /* Etapa 2: esconde a dica ao fim da partida. */
     if (dicaEl) dicaEl.classList.add('hide');
     vibrar([120, 60, 140]);
@@ -4592,7 +7751,7 @@ function end() {
     const oficial = !devAtivo();
     if (oficial) {
         coins += coinsThisRun;
-        totalXP += score;
+        somarXP(score);
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
         if (!historiaAtiva) {
@@ -4603,19 +7762,22 @@ function end() {
     }
 
     if (historiaAtiva) {
-        mostrarResultadoHistoria(false, HISTORIA_NIVEIS[historiaNivelAtual - 1]);
+        /* ITEM 4 — derrota na História: desmonta a cobra e só depois mostra o resultado. */
+        const mostrarDerrotaHistoria = () => mostrarResultadoHistoria(false, HISTORIA_NIVEIS[historiaNivelAtual - 1]);
+        if (!nexusFimDisparar(mostrarDerrotaHistoria, 'historia', jogoRodando)) mostrarDerrotaHistoria();
         return;
     }
 
     if (oficial) {
-        rank.push({ name, score, time: Math.floor(gameTime), modo: mapMode, diff });
+        rank.push({ name, score, time: Math.floor(gameTime), modo: mapMode, diff, criado_em: new Date().toISOString() });
         rank.sort((a, b) => (b.score !== a.score) ? b.score - a.score : b.time - a.time);
         rank = rank.slice(0, 50);
         localStorage.snakeRank = JSON.stringify(rank);
         salvarRanking(name, score, Math.floor(gameTime), mapMode);
         salvarProgresso();
     }
-    showGameOverOverlay();
+    /* ITEM 4 — morte no clássico: desmonta a cobra e só depois mostra o resultado. */
+    if (!nexusFimDisparar(() => showGameOverOverlay(), 'classico', jogoRodando)) showGameOverOverlay();
 }
 
 function home() {
@@ -4625,10 +7787,17 @@ function home() {
     /* NEXUS ARENA SNAKE: a partida Arena Snake não conta para a sequência de
        conquistas (nem começa, nem abandona) — só o clássico mexe nisso. */
     if (run && !slitherAtivo && !presaAtivo) abandonarSequencia();
-    if (slitherAtivo) slitherEncerrar();
+    if (slitherAtivo) {
+        slitherEncerrar();
+        /* Voltar à Central depois da Arena restaura o modo 2D salvo: o
+           INICIAR não abre o offline e o MAPA não mostra Arena Snake. */
+        mapMode = localStorage.snakeMapMode || 'Classico';
+        if (!MAPMODES_2D.includes(mapMode)) { mapMode = 'Classico'; localStorage.snakeMapMode = 'Classico'; }
+    }
     if (presaAtivo) presaEncerrar();
     run = false;
     paused = false;
+    nexusFimCancelar(); /* ITEM 4 — sair no meio da morte cancela o efeito sem mostrar o resultado */
     const appEl = document.querySelector('.app');
     if (appEl) appEl.classList.remove('semHeader');
     $('overlay').classList.add('hide');
@@ -4638,6 +7807,49 @@ function home() {
 }
 
 let rankModoSelecionado = null;
+/* =========================================================
+   ONDA 5 — ITEM 4 · RANKING COM PERÍODO
+   Semana = vitrine viva (só entradas dos últimos 7 dias);
+   eterno = hall da fama (tudo). A ordem NÃO muda: continua
+   pontos desc, data asc — o período só filtra, nunca reordena
+   nem apaga nada. A tabela já gravava `criado_em` no servidor;
+   o ranking local passa a gravar também (em end()). Entrada
+   sem data (local antigo) só aparece no eterno, como "sem data".
+   Selo de era: quando a régua mudar, muda o NEXUS_RANKING_ERA
+   e o hall da fama passa a mostrar a era da entrada.
+========================================================= */
+const NEXUS_RANKING_ERA = { id: 'era-1', rotulo: 'Era 1 · regras atuais (desde a v57)' };
+const RANKING_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
+/* Padrão = eterno: o jogador que já tem entradas (inclusive as antigas,
+   sem data) continua vendo o ranking como antes — nada some ao abrir.
+   A semana é a vitrine viva, a um toque no seletor. */
+let rankPeriodoSelecionado = 'eterno';
+function formatarDataRanking(iso) {
+    try {
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    } catch { return ''; }
+}
+function rankingDentroDoPeriodo(entrada, periodo) {
+    if (periodo !== 'semana') return true;
+    const iso = entrada && (entrada.criado_em || entrada.data);
+    if (!iso) return false;
+    const t = new Date(iso).getTime();
+    return Number.isFinite(t) && (Date.now() - t) <= RANKING_SEMANA_MS && t <= Date.now();
+}
+function rankingTextoEra(periodo) {
+    if (periodo === 'semana') {
+        const fim = new Date();
+        const inicio = new Date(Date.now() - RANKING_SEMANA_MS);
+        return `📅 Semana · vitrine viva · ${formatarDataRanking(inicio.toISOString())} a ${formatarDataRanking(fim.toISOString())}`;
+    }
+    return `🏛 Hall da Fama · ${NEXUS_RANKING_ERA.rotulo}`;
+}
+function rankingAtualizarEra() {
+    const el = $('rankingEra');
+    if (el) el.textContent = rankingTextoEra(rankPeriodoSelecionado);
+}
 function popularSeletorModoRanking() {
     const select = $('rankModoSelect');
     if (select.options.length === 0) {
@@ -4652,34 +7864,54 @@ function popularSeletorModoRanking() {
     select.value = rankModoSelecionado;
 }
 function renderRankingLocal() {
+    rankingAtualizarEra();
     const linhas = rank
-        .filter(r => !r.modo || r.modo === rankModoSelecionado)
+        .filter(r => (!r.modo || r.modo === rankModoSelecionado) && rankingDentroDoPeriodo(r, rankPeriodoSelecionado))
         .sort((a, b) => (b.score !== a.score) ? b.score - a.score : b.time - a.time)
         .slice(0, 10);
     if (!linhas.length) {
-        $('scores').innerHTML = `<div class="row"><span>Nenhuma partida neste modo ainda.</span><b>—</b></div>`;
+        $('scores').innerHTML = `<div class="row"><span>${rankPeriodoSelecionado === 'semana' ? 'Nenhuma partida neste modo nesta semana ainda.' : 'Nenhuma partida neste modo ainda.'}</span><b>—</b></div>`;
         return;
     }
     $('scores').innerHTML =
         `<div class="row"><span>📴 Ranking local (sem conexão com o global)</span><b></b></div>` +
         linhas.map((r, i) => {
             const safeName = String(r.name || 'Jogador').replace(/[<>&]/g, '');
-            return `<div class="row rankRow"><span>${i + 1}. ${safeName}</span><b>${r.score} pts · ${formatarTempo(r.time)} · ${r.diff || ''}</b></div>`;
+            const data = formatarDataRanking(r.criado_em || r.data) || 'sem data';
+            return `<div class="row rankRow"><span>${i + 1}. ${safeName}</span><b>${r.score} pts · ${formatarTempo(r.time)} · ${r.diff || ''} · ${data}</b></div>`;
         }).join('');
 }
 async function carregarEExibirRanking() {
+    rankingAtualizarEra();
     $('scores').innerHTML = `<div class="row"><span>Carregando ranking...</span><b>...</b></div>`;
     const rankingGlobal = await carregarRanking(rankModoSelecionado);
     if (!rankingGlobal || !rankingGlobal.length) { renderRankingLocal(); return; }
-    $('scores').innerHTML = rankingGlobal.map((r, i) => {
+    const linhas = rankingGlobal.filter(r => rankingDentroDoPeriodo(r, rankPeriodoSelecionado));
+    if (!linhas.length) { renderRankingLocal(); return; }
+    $('scores').innerHTML = linhas.map((r, i) => {
         const safeName = String(r.nome).replace(/[<>&]/g, '');
         const dificuldade = String(r.dificuldade || 'Normal').replace(/[<>&]/g, '');
         const tempoFormatado = formatarTempo(r.tempo);
-        return `<div class="row rankRow"><span>${i + 1}. ${safeName}</span><b>${r.pontuacao} pts · ${tempoFormatado} · ${dificuldade}</b></div>`;
+        const data = formatarDataRanking(r.criado_em) || 'sem data';
+        return `<div class="row rankRow"><span>${i + 1}. ${safeName}</span><b>${r.pontuacao} pts · ${tempoFormatado} · ${dificuldade} · ${data}</b></div>`;
     }).join('');
 }
 async function showRank() { showScreen('ranking'); popularSeletorModoRanking(); await carregarEExibirRanking(); }
 $('rankModoSelect').onchange = () => { rankModoSelecionado = $('rankModoSelect').value; carregarEExibirRanking(); };
+/* ONDA 5 — ITEM 4 · seletor de período do ranking (semana/eterno). */
+const rankPeriodoSelectEl = $('rankPeriodoSelect');
+if (rankPeriodoSelectEl) {
+    rankPeriodoSelectEl.value = rankPeriodoSelecionado;
+    rankPeriodoSelectEl.onchange = () => { rankPeriodoSelecionado = rankPeriodoSelectEl.value; carregarEExibirRanking(); };
+}
+if (typeof window !== 'undefined' && window.__onda5) {
+    window.__onda5.ranking = {
+        era: NEXUS_RANKING_ERA,
+        dentroDoPeriodo: rankingDentroDoPeriodo,
+        textoEra: rankingTextoEra,
+        periodo: () => rankPeriodoSelecionado
+    };
+}
 
 function togglePause() {
     if (!run) return;
@@ -4720,7 +7952,11 @@ const HISTORIA_NIVEIS = [
        objetivos de pontos (onde Insano vale 2 pts por maçã). Mapa
        dimensionado pelo objetivo: maçãs 8–10 → ~30, 12–14 → ~35,
        16–20 → ~40; sobreviver → 45–55; pontos → 55–60; SemParede
-       continua grande (55–60) porque atravessar a borda é o desafio. */
+       continua grande (55–60) porque atravessar a borda é o desafio.
+       ONDA 3: o tipo 'sobreviver' é a sobrevivência pura — sobreviva N s
+       com a sombra caçando (sem meta de maçãs nem de pontos). A estreia
+       do inimigo é na fase 5, separada da estreia do Espelho (fase 9);
+       'tempo' continua sendo só o relógio. */
     { id: 1, nome: 'O Despertar', tema: 'Grama', dificuldade: 'Normal', modo: 'Classico', mapa: 30, velocidade: 0.85, objetivo: { tipo: 'macas', valor: 8 },
         historia: 'A cobrinha acorda sozinha num campo verde e silencioso. O ninho sumiu na tempestade cósmica da noite passada — só resta um brilho fraco no horizonte, chamando por ela.' },
     { id: 2, nome: 'Sinais na Floresta', tema: 'Floresta', dificuldade: 'Normal', modo: 'Classico', mapa: 45, velocidade: 0.9, objetivo: { tipo: 'tempo', valor: 20 },
@@ -4729,8 +7965,8 @@ const HISTORIA_NIVEIS = [
         historia: 'O calor do deserto engole os passos e a areia não guarda rastros. Aqui não há paredes para se apoiar: só a cobrinha, o sol e a vontade de continuar.' },
     { id: 4, nome: 'Ecos do Mar', tema: 'Oceano', dificuldade: 'Normal', modo: 'Classico', mapa: 32, velocidade: 0.95, objetivo: { tipo: 'macasEmTempo', macas: 6, tempo: 25 },
         historia: 'A costa surge de repente. Nas ondas ecoa uma canção que a cobrinha jura já ter ouvido em casa, quando era filhote. A maré está subindo — é melhor se apressar.' },
-    { id: 5, nome: 'Frio Cortante', tema: 'Gelo', dificuldade: 'Normal', modo: 'Classico', mapa: 34, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 12 },
-        historia: 'Um campo gelado se estende até onde a vista alcança, mas o brilho no horizonte pulsa mais forte aqui. Está cada vez mais perto — e o frio já não assusta tanto.' },
+    { id: 5, nome: 'Frio Cortante', tema: 'Gelo', dificuldade: 'Normal', modo: 'Classico', mapa: 45, velocidade: 1.0, inimigos: 1, objetivo: { tipo: 'sobreviver', valor: 30 },
+        historia: 'Um campo gelado se estende até onde a vista alcança, mas o brilho no horizonte pulsa mais forte aqui. Está cada vez mais perto — e o frio já não assusta tanto. Entre os flocos, uma sombra se move pela primeira vez: ela caça, mas é mais lenta que você. Resista.' },
     { id: 6, nome: 'Sob o Pôr do Sol', tema: 'PorDoSol', dificuldade: 'Normal', modo: 'Classico', mapa: 36, velocidade: 1.0, objetivo: { tipo: 'macas', valor: 14 },
         historia: 'O céu incendeia em laranja e rosa. Por um instante a cobrinha para só para admirar — e sente uma saudade tão grande de casa que até dói. Mas saudade também é combustível.' },
     { id: 7, nome: 'Trilhas de Menta', tema: 'Menta', dificuldade: 'Normal', modo: 'Infinito', mapa: 50, velocidade: 1.0, objetivo: { tipo: 'tempo', valor: 30 },
@@ -4738,7 +7974,7 @@ const HISTORIA_NIVEIS = [
     { id: 8, nome: 'Vinhas Antigas', tema: 'Vinho', dificuldade: 'Normal', modo: 'Classico', mapa: 34, velocidade: 1.05, objetivo: { tipo: 'macasEmTempo', macas: 8, tempo: 30 },
         historia: 'Ruínas cobertas de vinhas escuras escondem passagens antigas. Alguém morou aqui há muito tempo — talvez outros viajantes como ela. Se eles conseguiram, ela também consegue.' },
     { id: 9, nome: 'Veios de Cobre', tema: 'Cobre', dificuldade: 'Normal', modo: 'Espelho', mapa: 36, velocidade: 1.0, inimigos: 1, objetivo: { tipo: 'macas', valor: 14 },
-        historia: 'O chão brilha com veios metálicos avermelhados — e, pela primeira vez, a cobrinha não está sozinha. Uma sombra rasteja na direção contrária, e tudo aqui parece ao contrário.' },
+        historia: 'O chão brilha com veios metálicos avermelhados — e a cobrinha não está sozinha de novo: outra sombra rasteja na direção contrária, e tudo aqui parece ao contrário.' },
     { id: 10, nome: 'A Sombra da Ametista', tema: 'Ametista', dificuldade: 'Normal', modo: 'Obstaculos', mapa: 48, velocidade: 1.05, inimigos: 1, objetivo: { tipo: 'tempo', valor: 25 },
         historia: 'Cristais roxos gigantes bloqueiam a passagem e uma cobra sombria surge das rachaduras, caçando. Sobreviver aqui é fugir, não lutar — e a cobrinha já está na metade do caminho.' },
     { id: 11, nome: 'Campos de Esmeralda', tema: 'Esmeralda', dificuldade: 'Insano', modo: 'Classico', mapa: 58, velocidade: 1.05, objetivo: { tipo: 'pontos', valor: 50 },
@@ -4807,17 +8043,30 @@ let historiaProgresso = (() => {
         const desbloqueado = Number.isInteger(salvo.desbloqueado)
             ? Math.min(HISTORIA_NIVEIS.length + 1, Math.max(1, salvo.desbloqueado))
             : 1;
+        /* Melhores tempos por fase (segundos): só vitórias contam, e só o
+           menor tempo fica guardado. Save antigo não tem o campo — começa
+           vazio e ninguém perde progresso. */
+        const melhoresTempos = {};
+        if (salvo.melhoresTempos && typeof salvo.melhoresTempos === 'object') {
+            for (const [k, v] of Object.entries(salvo.melhoresTempos)) {
+                const id = Number(k);
+                if (Number.isInteger(id) && id >= 1 && id <= HISTORIA_NIVEIS.length &&
+                    typeof v === 'number' && isFinite(v) && v > 0) melhoresTempos[id] = v;
+            }
+        }
         return {
             desbloqueado,
-            completos
+            completos,
+            melhoresTempos
         };
-    } catch { return { desbloqueado: 1, completos: [] }; }
+    } catch { return { desbloqueado: 1, completos: [], melhoresTempos: {} }; }
 })();
 
 function descreverObjetivoHistoria(o) {
     if (o.tipo === 'macas') return `🎯 Coma ${o.valor} maçãs`;
     if (o.tipo === 'pontos') return `🎯 Alcance ${o.valor} pontos`;
     if (o.tipo === 'tempo') return `🎯 Sobreviva ${o.valor} segundos`;
+    if (o.tipo === 'sobreviver') return `🎯 Sobreviva ${o.valor} s fugindo das sombras`;
     if (o.tipo === 'macasEmTempo') return `🎯 Coma ${o.macas} maçãs em ${o.tempo}s!`;
     return '';
 }
@@ -4832,6 +8081,7 @@ function textoProgressoHistoria() {
     if (o.tipo === 'macas') return `🍎 ${historiaMacasComidas}/${o.valor}`;
     if (o.tipo === 'pontos') return `⭐ ${score}/${o.valor} pts`;
     if (o.tipo === 'tempo') return `⏱ ${Math.max(0, o.valor - Math.floor(gameTime))} s restantes`;
+    if (o.tipo === 'sobreviver') return `⏱ ${Math.max(0, o.valor - Math.floor(gameTime))} s restantes`;
     if (o.tipo === 'macasEmTempo') return `🍎 ${historiaMacasComidas}/${o.macas} · ⏱ ${Math.max(0, o.tempo - Math.floor(gameTime))} s`;
     return '';
 }
@@ -4867,6 +8117,7 @@ function verificarObjetivoHistoria() {
     if (historiaObjetivo.tipo === 'macas' && historiaMacasComidas >= historiaObjetivo.valor) atingiu = true;
     if (historiaObjetivo.tipo === 'pontos' && score >= historiaObjetivo.valor) atingiu = true;
     if (historiaObjetivo.tipo === 'tempo' && gameTime >= historiaObjetivo.valor) atingiu = true;
+    if (historiaObjetivo.tipo === 'sobreviver' && gameTime >= historiaObjetivo.valor) atingiu = true;
     if (historiaObjetivo.tipo === 'macasEmTempo') {
         if (historiaMacasComidas >= historiaObjetivo.macas) {
             atingiu = true;
@@ -4880,15 +8131,19 @@ function verificarObjetivoHistoria() {
 
 function falharNivelHistoriaPorTempo() {
     if (!run) return;
+    /* ITEM 4 — o jogo estava rodando: a morte pode desmontar a cobra. */
+    const jogoRodando = run;
     run = false;
     if (!devAtivo()) {
         coins += coinsThisRun;
-        totalXP += score;
+        somarXP(score);
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
     }
     vibrar([180]);
-    mostrarResultadoHistoria(false, HISTORIA_NIVEIS[historiaNivelAtual - 1]);
+    /* ITEM 4 — derrota por tempo na História: desmonta a cobra antes do resultado. */
+    const mostrarDerrotaTempo = () => mostrarResultadoHistoria(false, HISTORIA_NIVEIS[historiaNivelAtual - 1]);
+    if (!nexusFimDisparar(mostrarDerrotaTempo, 'historia', jogoRodando)) mostrarDerrotaTempo();
 }
 
 /* =========================================================
@@ -4981,19 +8236,42 @@ function desenharInimigosHistoria(area, cell) {
     });
 }
 
+/* Regra da reprise (correção do bug achado na pesquisa da Ginga, rodada 439):
+   a recompensa da fase (20+id×5 🪙 e 30+id×8 XP) só é paga na PRIMEIRA
+   conclusão. Rejogar uma fase já concluída NÃO paga a recompensa da fase:
+   só a economia normal da partida — as moedas das maçãs comidas
+   (coinsThisRun, 2 por maçã) e o XP dos pontos (score), como no resto do
+   jogo. A primeira conclusão continua pagando cheio, exatamente como antes
+   (sem moedas de maçã nem XP de pontos — só a recompensa da fase). */
 function venceuNivelHistoria() {
     if (!run) return;
     run = false;
     const nivel = HISTORIA_NIVEIS[historiaNivelAtual - 1];
+    const jaConcluida = historiaProgresso.completos.includes(nivel.id);
+    const tempoFim = gameTime;
     let recompensaMoedas = 0;
+    let reprise = false;
+    let novoMelhor = false;
     if (!devAtivo()) {
-        if (!historiaProgresso.completos.includes(nivel.id)) historiaProgresso.completos.push(nivel.id);
-        historiaProgresso.desbloqueado = Math.max(historiaProgresso.desbloqueado, nivel.id + 1);
+        if (!jaConcluida) {
+            historiaProgresso.completos.push(nivel.id);
+            historiaProgresso.desbloqueado = Math.max(historiaProgresso.desbloqueado, nivel.id + 1);
+            recompensaMoedas = 20 + nivel.id * 5;
+            const recompensaXP = 30 + nivel.id * 8;
+            coins += recompensaMoedas;
+            somarXP(recompensaXP);
+        } else {
+            reprise = true;
+            coins += coinsThisRun;
+            somarXP(score);
+        }
+        /* Melhor tempo da fase: só vitória oficial conta, e só o menor fica. */
+        const anterior = historiaProgresso.melhoresTempos[nivel.id];
+        if (anterior === undefined || tempoFim < anterior) {
+            historiaProgresso.melhoresTempos[nivel.id] = Math.round(tempoFim * 10) / 10;
+            novoMelhor = true;
+        }
         localStorage.snakeHistoriaProgresso = JSON.stringify(historiaProgresso);
-        recompensaMoedas = 20 + nivel.id * 5;
-        const recompensaXP = 30 + nivel.id * 8;
-        coins += recompensaMoedas;
-        totalXP += recompensaXP;
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
         atualizarConquistasSeVisivel();
@@ -5006,7 +8284,8 @@ function venceuNivelHistoria() {
         dragaoNovo = true;
     }
     vibrar([40, 30, 40, 30, 80]);
-    mostrarResultadoHistoria(true, nivel, recompensaMoedas, dragaoNovo);
+    mostrarResultadoHistoria(true, nivel, recompensaMoedas, dragaoNovo,
+        { reprise, moedasMacas: coinsThisRun, tempoFim, novoMelhor });
 }
 
 function concederDragaoHistoria() {
@@ -5019,22 +8298,157 @@ function concederDragaoHistoria() {
     }
     return false;
 }
-function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas, dragaoNovo) {
+/* ONDA 3 — HISTÓRIA COM MEMÓRIA: texto de derrota com o que faltou.
+   Usa o estado da tentativa que acabou (historiaMacasComidas, score,
+   gameTime) — por isso só é chamado dentro de mostrarResultadoHistoria,
+   antes de qualquer reset da partida. */
+function textoDerrotaHistoria(nivel) {
+    const o = nivel.objetivo;
+    if (!o) return `Você não completou "${nivel.nome}". Tente de novo!`;
+    if (o.tipo === 'macas') {
+        const faltam = Math.max(0, o.valor - historiaMacasComidas);
+        return `Faltaram ${faltam} maçã${faltam === 1 ? '' : 's'} — você comeu ${historiaMacasComidas} de ${o.valor} em "${nivel.nome}". Tente de novo!`;
+    }
+    if (o.tipo === 'pontos') {
+        const faltam = Math.max(0, o.valor - score);
+        return `Faltaram ${faltam} pontos — você fez ${score} de ${o.valor} em "${nivel.nome}". Tente de novo!`;
+    }
+    if (o.tipo === 'tempo' || o.tipo === 'sobreviver') {
+        const resto = Math.max(0, Math.ceil(o.valor - gameTime));
+        const vivido = Math.floor(gameTime);
+        return `Faltaram ${resto} s — você resistiu ${vivido} s de ${o.valor} s em "${nivel.nome}". Tente de novo!`;
+    }
+    if (o.tipo === 'macasEmTempo') {
+        const faltam = Math.max(0, o.macas - historiaMacasComidas);
+        return `Faltaram ${faltam} maçã${faltam === 1 ? '' : 's'} — você comeu ${historiaMacasComidas} de ${o.macas} em ${o.tempo} s em "${nivel.nome}". Tente de novo!`;
+    }
+    return `Você não completou "${nivel.nome}". Tente de novo!`;
+}
+
+/* ONDA 3 — cutscene curta de vitória/derrota por fase (1 beat, ~1,2 s):
+   reutiliza os 4 sprites PixelLab da cutscene de entrada (cabeça da
+   cobrinha, maçã dourada, orbe de luz, sombra inimiga), com desenho
+   procedural como fallback se o sprite não carregou. É só um enfeite no
+   topo do overlay de resultado: os botões já estão visíveis e clicáveis
+   desde o primeiro quadro — nada bloqueia, nada alonga a tela, e clicar
+   em qualquer botão esconde o overlay e para a animação. Com EFEITOS
+   desligado ou prefers-reduced-motion, desenha só o quadro final parado.
+   Custo: 1 canvas 360×72, no máximo 3 drawImage + alguns círculos por
+   quadro, por 1,2 s — e só no resultado da História. */
+const HISTORIA_RESULTADO_DURACAO_MS = 1200;
+let historiaResultadoRaf = null;
+let historiaResultadoTipo = null;   /* 'vitoria' | 'derrota' | null */
+let historiaResultadoTerminou = false;
+function historiaResultadoCutsceneParar() {
+    if (historiaResultadoRaf !== null) { cancelAnimationFrame(historiaResultadoRaf); historiaResultadoRaf = null; }
+    const cv = $('historiaResultadoCutscene');
+    if (cv) cv.classList.add('hide');
+    historiaResultadoTipo = null;
+}
+function historiaResultadoCutsceneDesenhar(t, sucesso) {
+    const cv = $('historiaResultadoCutscene');
+    if (!cv) return;
+    const c = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    c.clearRect(0, 0, W, H);
+    const meio = H / 2;
+    if (sucesso) {
+        /* Vitória: o orbe guia a cobrinha até a maçã dourada; ao chegar,
+           uma explosão pequena de 6 faíscas douradas. */
+        const chegada = Math.min(1, t / 0.6);
+        const ease = 1 - (1 - chegada) * (1 - chegada);
+        const xMaca = W - 52, xOrbe = 30 + ease * (xMaca - 90), xCobra = xOrbe - 34;
+        if (spritePronto(SPRITE_MACA_CUTSCENE)) c.drawImage(SPRITE_MACA_CUTSCENE, xMaca - 22, meio - 22, 44, 44);
+        else { c.fillStyle = '#ffd75a'; c.beginPath(); c.arc(xMaca, meio, 16, 0, Math.PI * 2); c.fill(); }
+        if (spritePronto(SPRITE_ORBE_CUTSCENE)) c.drawImage(SPRITE_ORBE_CUTSCENE, xOrbe - 16, meio - 34, 32, 32);
+        else { c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(xOrbe, meio - 18, 9, 0, Math.PI * 2); c.fill(); }
+        if (spritePronto(SPRITE_COBRA_CUTSCENE)) c.drawImage(SPRITE_COBRA_CUTSCENE, xCobra - 24, meio - 16, 48, 32);
+        else { c.fillStyle = '#37c978'; c.beginPath(); c.arc(xCobra, meio, 15, 0, Math.PI * 2); c.fill(); }
+        if (t >= 0.6) {
+            const k = (t - 0.6) / 0.4;
+            c.fillStyle = `rgba(255, 215, 90, ${Math.max(0, 1 - k)})`;
+            for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * Math.PI * 2;
+                c.beginPath();
+                c.arc(xMaca + Math.cos(ang) * k * 26, meio + Math.sin(ang) * k * 20, 3, 0, Math.PI * 2);
+                c.fill();
+            }
+        }
+    } else {
+        /* Derrota: a sombra avança da direita e a cobrinha recua e some. */
+        const xSombra = (W - 10) - Math.min(1, t / 0.7) * (W / 2 - 10);
+        const xCobra = 96 - Math.min(1, t) * 34;
+        const alfaCobra = t < 0.5 ? 1 : Math.max(0.2, 1 - (t - 0.5) * 1.6);
+        c.save();
+        c.globalAlpha = alfaCobra;
+        if (spritePronto(SPRITE_COBRA_CUTSCENE)) c.drawImage(SPRITE_COBRA_CUTSCENE, xCobra - 24, meio - 16, 48, 32);
+        else { c.fillStyle = '#37c978'; c.beginPath(); c.arc(xCobra, meio, 15, 0, Math.PI * 2); c.fill(); }
+        c.restore();
+        if (spritePronto(SPRITE_SOMBRA_CUTSCENE)) c.drawImage(SPRITE_SOMBRA_CUTSCENE, xSombra - 26, meio - 18, 52, 36);
+        else {
+            c.fillStyle = '#3a0d1e';
+            c.beginPath(); c.arc(xSombra, meio, 20, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ff2d4e'; c.fillRect(xSombra - 8, meio - 6, 5, 5); c.fillRect(xSombra + 3, meio - 6, 5, 5);
+        }
+    }
+}
+function historiaResultadoCutsceneIniciar(sucesso) {
+    const cv = $('historiaResultadoCutscene');
+    if (!cv) return;
+    historiaResultadoCutsceneParar();
+    historiaResultadoTipo = sucesso ? 'vitoria' : 'derrota';
+    historiaResultadoTerminou = false;
+    cv.classList.remove('hide');
+    /* Quadro final parado quando não há movimento (EFEITOS off ou
+       prefers-reduced-motion): sem rAF, sem animação. */
+    if (!nexusEfeitosLigados()) { historiaResultadoCutsceneDesenhar(1, sucesso); historiaResultadoTerminou = true; return; }
+    const inicio = performance.now();
+    const passo = (agora) => {
+        /* Overlay escondido (jogador clicou num botão) = para aqui. */
+        if ($('overlay').classList.contains('hide')) { historiaResultadoRaf = null; return; }
+        const t = Math.min(1, (agora - inicio) / HISTORIA_RESULTADO_DURACAO_MS);
+        historiaResultadoCutsceneDesenhar(t, sucesso);
+        if (t < 1) historiaResultadoRaf = requestAnimationFrame(passo);
+        else { historiaResultadoRaf = null; historiaResultadoTerminou = true; }
+    };
+    historiaResultadoRaf = requestAnimationFrame(passo);
+}
+
+function mostrarResultadoHistoria(sucesso, nivel, recompensaMoedas, dragaoNovo, opcoes) {
+    if (sucesso) somVitoria(); else somDerrota(); /* ITEM 1 — som: vitória/derrota da História */
+    historiaResultadoCutsceneIniciar(sucesso); /* ONDA 3 — cutscene curta de 1 beat no topo do resultado */
     const overlayEl = $('overlay');
     overlayEl.classList.remove('anim-vitoria', 'anim-falha');
     void overlayEl.offsetWidth; /* reinicia a animação a cada resultado */
     overlayEl.classList.add(sucesso ? 'anim-vitoria' : 'anim-falha');
     document.querySelector('#overlay h2').textContent = sucesso ? '⭐ FASE CONCLUÍDA!' : '💀 FASE NÃO CONCLUÍDA';
     const info = ensureOverlayInfo();
-    info.textContent = sucesso
-        ? `"${nivel.nome}" concluída! +${recompensaMoedas} 🪙`
-        : `Você não completou "${nivel.nome}" a tempo. Tente de novo!`;
+    if (sucesso) {
+        if (opcoes && opcoes.reprise) {
+            /* Reprise: a recompensa da fase já foi paga na primeira vez. */
+            info.textContent = `"${nivel.nome}" concluída! Recompensa já recebida (reprise)` +
+                (opcoes.moedasMacas ? ` · +${opcoes.moedasMacas} 🪙 das maçãs` : '');
+        } else {
+            info.textContent = `"${nivel.nome}" concluída! +${recompensaMoedas} 🪙`;
+        }
+        if (opcoes && !devAtivo()) {
+            const melhor = historiaProgresso.melhoresTempos[nivel.id];
+            if (melhor !== undefined) info.textContent += opcoes.novoMelhor
+                ? ` · ⏱ Novo melhor tempo: ${formatarTempo(melhor)}!`
+                : ` · ⏱ Melhor tempo: ${formatarTempo(melhor)}`;
+        }
+    } else {
+        /* ONDA 3 — a derrota explica o que faltou, com o número: quantas
+           maçãs, quantos pontos ou quantos segundos faltaram. */
+        info.textContent = textoDerrotaHistoria(nivel);
+    }
     if (sucesso && nivel.id === 20) info.textContent += ' · Primeira jornada completa! Mas o ninho voltou apagado — a luz dele precisa de você. A jornada continua…';
     if (sucesso && dragaoNovo) info.textContent += ' · 🐉 SKIN DRAGÃO DESBLOQUEADA!';
     if (devAtivo()) info.textContent += ' · 🛠 dev: nada foi salvo';
     const ultimaFase = nivel.id >= HISTORIA_NIVEIS.length;
     $('cont').textContent = sucesso ? (ultimaFase ? '🏁 FIM DA HISTÓRIA' : '➡ PRÓXIMA FASE') : '🔁 TENTAR DE NOVO';
     $('reset').classList.add('hide');
+    nexusFimMarcarPainel(); /* ITEM 4 — scanlines + varredura no painel de resultado (vitória e derrota) */
     $('overlay').classList.remove('hide');
     overlayModoHistoria = { sucesso, nivelId: nivel.id };
     revisaoFaseAtual = { nivel, sucesso, recompensaMoedas }; /* Etapa 2: dados da revisão de resultado. */
@@ -5107,6 +8521,21 @@ const PRESA_CORES_INIMIGAS = [
     ['#b5179e', '#5c0a52'],
     ['#ff7b00', '#7a3a00']
 ];
+/* ONDA 5 — ITEM 5 · as 3 caçadoras têm nome (na ordem das cores:
+   vermelha, violeta, laranja). O nome aparece sobre a cabeça
+   delas na arena e no estado de teste — antes eram só "inimiga 1/2/3". */
+const PRESA_NOMES_CACADORAS = ['Rubra', 'Violeta', 'Âmbar'];
+/* ONDA 5 — ITEM 5 · sinal da skin na maçã-jogador: uma cor estável
+   por skin (matiz do hash do id), desenhada como um pingente pequeno
+   no topo da maçã. O corpo da maçã continua vermelho — a fronteira
+   do vermelho não se apaga — e o sinal é estático (sem animação),
+   por isso desenha mesmo com EFEITOS desligado. */
+function presaCorSinalSkin() {
+    let h = 0;
+    const id = skin || 'Solida';
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return `hsl(${h % 360}, 85%, 60%)`;
+}
 
 let presaAtivo = false;              /* true do início ao fim da partida Presa */
 let presaJogador = null;             /* {x, y, angulo, anguloAlvo, raio} em células */
@@ -5167,7 +8596,8 @@ function presaCriarInimigo(indice) {
     for (let i = 0; i < 16; i++) pontos.push({ x: p.x - Math.cos(ang) * i * 0.5, y: p.y - Math.sin(ang) * i * 0.5 });
     return {
         pontos, caminho: 7.5, comprimento: 8, angulo: ang, anguloAlvo: ang,
-        raio: 0.6, cor, corEscura, ladoCerco: indice % 2 === 0 ? 1 : -1,
+        raio: 0.6, cor, corEscura, nome: PRESA_NOMES_CACADORAS[indice % PRESA_NOMES_CACADORAS.length],
+        ladoCerco: indice % 2 === 0 ? 1 : -1,
         fatorVel: [1, 0.94, 1.05][indice % 3], /* cada inimiga tem seu ritmo: a caçada não é perfeita */
         giroDir: 1, giroAte: 0, decisaoEm: 0,
         checkX: p.x, checkY: p.y, checkAte: performance.now() + 2000,
@@ -5259,12 +8689,25 @@ function presaLoop(now) {
 function presaAtualizar(dt, agora) {
     if (!run) return;
     if (gameTime >= PRESA_DURACAO) { presaFimDeJogo(true, 'tempo'); return; }
-    presaMoverJogador(dt, agora);
-    if (!run) return;
-    presaMoverInimigos(dt, agora);
-    presaComerEnergia(agora);
+    /* ONDA 1 — subpassos de colisão: com impulso (21 células/s) a maçã
+       foge e a inimiga mais rápida (11,8 células/s) fecha 32,8
+       células/s — num quadro de 50 ms isso é 1,64 célula, mais que a
+       menor distância de captura (1,06), e a captura podia ser pulada.
+       Divide o passo em n subpassos de no máximo 0,64 célula de
+       aproximação relativa e verifica a colisão em cada um (n=1 a
+       60 fps). A pontuação de sobrevivência usa o dt cheio, uma vez
+       por quadro, para não multiplicar os pontos. */
+    const nSub = Math.min(3, Math.max(1, Math.ceil(32.8 * dt / 0.636)));
+    const dts = dt / nSub;
+    for (let s = 0; s < nSub; s++) {
+        presaMoverJogador(dts, agora);
+        if (!run) return;
+        presaMoverInimigos(dts, agora);
+        presaComerEnergia(agora);
+        presaVerificarColisoes(agora);
+        if (!run) return;
+    }
     presaPontuarSobrevivencia(dt);
-    presaVerificarColisoes(agora);
 }
 function presaMoverJogador(dt, agora) {
     const j = presaJogador;
@@ -5354,9 +8797,11 @@ function presaComerEnergia(agora) {
             presaBoostAte = agora + PRESA_BOOST_MS;
             presaMensagem = '⚡ IMPULSO! +5 pts';
             presaMensagemAte = gameTime + 1.5;
-            criarExplosaoNexus();
-            ativarPulsoComidaNexus();
+            /* ITEM 2 — explosão + anel no ponto exato do bit (cores dele). */
+            nexusComerFeedback(b.x, b.y, { cores: NEXUS_COMER_CORES_ENERGIA });
+            nexusPulsoCorpoDisparar(); /* ITEM 3 — flash na maçã ao pegar o bit */
             presaSpawnEnergia();
+            somComer(); /* ITEM 1 — som: pegar bit de energia na Presa */
             break;
         }
     }
@@ -5406,16 +8851,18 @@ function presaVerificarColisoes(agora) {
    registrarEstatisticaPartida — como a Arena Snake). */
 function presaFimDeJogo(vitoria, motivo) {
     if (!run) return;
+    /* ITEM 4 — o jogo estava rodando: a morte pode estourar a maçã. */
+    const jogoRodando = run;
     run = false;
     presaFim = { vitoria, motivo };
     const oficial = !devAtivo();
     if (oficial) {
         if (vitoria) coinsThisRun += 10;
         coins += coinsThisRun;
-        totalXP += score;
+        somarXP(score);
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
-        rank.push({ name, score, time: Math.floor(gameTime), modo: 'Presa', diff });
+        rank.push({ name, score, time: Math.floor(gameTime), modo: 'Presa', diff, criado_em: new Date().toISOString() });
         rank.sort((a, b) => (b.score !== a.score) ? b.score - a.score : b.time - a.time);
         rank = rank.slice(0, 50);
         localStorage.snakeRank = JSON.stringify(rank);
@@ -5423,9 +8870,14 @@ function presaFimDeJogo(vitoria, motivo) {
         salvarProgresso();
     }
     vibrar(vitoria ? [40, 30, 40, 30, 80] : [120, 60, 140]);
-    presaMostrarResultado(vitoria, motivo);
+    /* ITEM 4 — vitória não desmonta nada (só o painel com scan);
+       derrota estoura a maçã em quadrados antes do resultado. */
+    if (vitoria) { presaMostrarResultado(true, motivo); return; }
+    if (!nexusFimDisparar(() => presaMostrarResultado(false, motivo), 'presa', jogoRodando)) presaMostrarResultado(false, motivo);
 }
 function presaMostrarResultado(vitoria, motivo) {
+    if (vitoria) somVitoria(); else somDerrota(); /* ITEM 1 — som: vitória/derrota da Presa */
+    historiaResultadoCutsceneParar(); /* ONDA 3 — a cutscene de resultado é só da História */
     const titulo = vitoria ? '🍎 ESCAPOU!' : (motivo === 'parede' ? '💀 SEM SAÍDA!' : '💀 CAPTURADO!');
     document.querySelector('#overlay h2').textContent = titulo;
     ensureOverlayInfo().textContent = devAtivo()
@@ -5437,6 +8889,7 @@ function presaMostrarResultado(vitoria, motivo) {
     if (btnRevisaoFim) btnRevisaoFim.classList.add('hide');
     const painelFim = $('overlayAvaliacao');
     if (painelFim) painelFim.innerHTML = '';
+    nexusFimMarcarPainel(); /* ITEM 4 — scanlines + varredura no painel de resultado (vitória e derrota) */
     $('overlay').classList.remove('hide');
 }
 function presaAtualizarHud() {
@@ -5449,7 +8902,9 @@ function presaAtualizarHud() {
     if (badge) {
         badge.classList.remove('hide');
         const boost = performance.now() < presaBoostAte;
-        badge.textContent = boost ? `⚡ IMPULSO! · 🔋 ${presaBits} bits` : `🍎 PRESA · 🔋 ${presaBits} bits`;
+        /* ONDA 5 — ITEM 5 · o selo mostra a skin que a maçã veste. */
+        const nomeSkinPresa = (SKIN_INFO[skin] && SKIN_INFO[skin].nome) || skin;
+        badge.textContent = boost ? `⚡ IMPULSO! · 🔋 ${presaBits} bits · ${nomeSkinPresa}` : `🍎 PRESA · ${nomeSkinPresa} · 🔋 ${presaBits} bits`;
         badge.classList.toggle('impulso', boost);
     }
     if (gameTime < presaMensagemAte) {
@@ -5470,12 +8925,8 @@ function presaDraw() {
     ctx.clearRect(0, 0, r.width, r.height);
     ctx.fillStyle = col(t[0]);
     ctx.fillRect(0, 0, r.width, r.height);
-    for (let y = 0; y < mapSize; y++) {
-        for (let x = 0; x < mapSize; x++) {
-            ctx.fillStyle = (x + y) % 2 ? col(t[2]) : col(t[1]);
-            ctx.fillRect(area.x + x * cell, area.y + y * cell, Math.ceil(cell) + 1, Math.ceil(cell) + 1);
-        }
-    }
+    const fundoTabuleiroPresa = obterFundoTabuleiro(area, cell, t);
+    if (fundoTabuleiroPresa) ctx.drawImage(fundoTabuleiroPresa, area.x, area.y, area.size, area.size);
     /* Borda vermelha quando o perigo está no máximo — um traço só, sem repintura pesada. */
     ctx.strokeStyle = presaMult >= 4 ? '#ff2d4e' : col(t[3]);
     ctx.lineWidth = Math.max(2, cell * 0.08);
@@ -5504,6 +8955,13 @@ function presaDraw() {
         const hx = area.x + cab.x * cell, hy = area.y + cab.y * cell;
         ctx.fillStyle = e.cor;
         ctx.beginPath(); ctx.arc(hx, hy, cell * 0.68, 0, Math.PI * 2); ctx.fill();
+        /* ONDA 5 — ITEM 5 · nome da caçadora sobre a cabeça (texto
+           estático, 3 fillText por quadro — sem custo de efeito). */
+        ctx.fillStyle = e.cor;
+        ctx.font = `600 ${Math.max(10, cell * 0.5)}px 'Space Grotesk', system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(e.nome || '', hx, hy - cell * 0.85);
         ctx.fillStyle = '#fff';
         const olho = Math.max(1.5, cell * 0.12);
         const ex = Math.cos(e.angulo), ey = Math.sin(e.angulo);
@@ -5512,7 +8970,9 @@ function presaDraw() {
         ctx.beginPath(); ctx.arc(hx + ex * cell * 0.22 - pxn * cell * 0.24, hy + ey * cell * 0.22 - pyn * cell * 0.24, olho, 0, Math.PI * 2); ctx.fill();
     }
     const j = presaJogador;
-    if (j) {
+    /* ITEM 4 — morte tecnológica: com a maçã estourada, ela não é
+       desenhada (os quadrados do estouro ocupam o lugar dela). */
+    if (j && !nexusFimOcultarCobra) {
         /* Anel pulsante ao redor da maçã — ela é pequena no celular e precisa ser achada num relance. */
         const jx = area.x + j.x * cell, jy = area.y + j.y * cell;
         const halo = 0.5 + Math.sin(agoraDesenho / 350) * 0.5;
@@ -5520,6 +8980,14 @@ function presaDraw() {
         ctx.lineWidth = Math.max(1.5, cell * 0.06);
         ctx.beginPath(); ctx.arc(jx, jy, cell * (0.95 + halo * 0.12), 0, Math.PI * 2); ctx.stroke();
         desenharMaca(ctx, area.x + (j.x - 0.75) * cell, area.y + (j.y - 0.75) * cell, cell * 1.5, agoraDesenho);
+        /* ONDA 5 — ITEM 5 · a maçã veste a skin: um pingente pequeno na
+           cor da skin equipada, no topo da maçã (o corpo continua
+           vermelho). Estático — desenha mesmo com EFEITOS off. */
+        ctx.fillStyle = presaCorSinalSkin();
+        ctx.beginPath(); ctx.arc(jx + cell * 0.32, jy - cell * 0.52, Math.max(2, cell * 0.17), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, .9)';
+        ctx.lineWidth = Math.max(1, cell * 0.04);
+        ctx.beginPath(); ctx.arc(jx + cell * 0.32, jy - cell * 0.52, Math.max(2, cell * 0.17), 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#111';
         const olhoJ = Math.max(1.5, cell * 0.13);
         const ex = Math.cos(j.angulo), ey = Math.sin(j.angulo);
@@ -5531,6 +8999,10 @@ function presaDraw() {
             ctx.lineWidth = Math.max(2, cell * 0.08);
             ctx.beginPath(); ctx.arc(jx, jy, cell * 0.95, 0, Math.PI * 2); ctx.stroke();
         }
+        /* ITEM 3 — flash na maçã ao pegar o bit + linhas de velocidade no impulso. */
+        const alfaPulsoPresa = nexusPulsoCorpoAlfa(agoraDesenho);
+        if (alfaPulsoPresa > 0) nexusDesenharPulsoSegmento(ctx, jx - cell * 0.75, jy - cell * 0.75, cell * 1.5, alfaPulsoPresa);
+        if (nexusLinhasBoostAtivas(agoraDesenho, presaBoostAte)) nexusDesenharLinhasVelocidade(ctx, jx, jy, cell, j.angulo, agoraDesenho);
     }
     desenharEfeitosNexus(area, cell, agoraDesenho);
 }
@@ -5539,20 +9011,41 @@ function presaMirarTeclado(angulo) {
     if (!presaAtivo || !presaJogador) return;
     presaJogador.anguloAlvo = angulo;
 }
-/* Arrastar o dedo/mouse na arena mira a maçã para o ponto (como na Arena Snake). */
+/* Arrastar o dedo/mouse na arena mira a maçã para o ponto (como na Arena Snake).
+   ONDA 5 — ITEM 5 · mira contínua no mobile: antes só havia
+   pointermove/pointerdown — no toque, o arrastar podia ser
+   interrompido pela rolagem do navegador e o pointermove parava
+   quando o dedo saía do canvas. Agora há também touchstart/
+   touchmove com preventDefault (o dedo comanda sem rolar a página)
+   e captura do ponteiro no pointerdown (o arrastar continua mesmo
+   fora do canvas), para mouse e toque mirarem sem soltar. */
 (function presaLigarControles() {
-    const paraAngulo = e => {
-        if (!presaAtivo || !run || paused || !presaJogador) return;
+    const mirarPonto = (clientX, clientY) => {
+        if (!presaAtivo || !run || paused || !presaJogador) return false;
         const r = cv.getBoundingClientRect();
         const area = getMapArea();
         const px = area.x + presaJogador.x * area.cell;
         const py = area.y + presaJogador.y * area.cell;
-        const mx = e.clientX - r.left, my = e.clientY - r.top;
-        if (Math.hypot(mx - px, my - py) < 12) return;
+        const mx = clientX - r.left, my = clientY - r.top;
+        if (Math.hypot(mx - px, my - py) < 12) return false;
         presaJogador.anguloAlvo = Math.atan2(my - py, mx - px);
+        return true;
     };
+    const paraAngulo = e => { mirarPonto(e.clientX, e.clientY); };
     cv.addEventListener('pointermove', paraAngulo);
-    cv.addEventListener('pointerdown', paraAngulo);
+    cv.addEventListener('pointerdown', e => {
+        paraAngulo(e);
+        /* Captura o ponteiro: o arrastar continua fora do canvas. */
+        try { if (e.pointerId !== undefined && cv.setPointerCapture) cv.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
+    });
+    const mirarToque = e => {
+        if (!presaAtivo || !run || paused || !presaJogador) return;
+        if (!e.touches || !e.touches.length) return;
+        e.preventDefault();
+        mirarPonto(e.touches[0].clientX, e.touches[0].clientY);
+    };
+    cv.addEventListener('touchstart', mirarToque, { passive: false });
+    cv.addEventListener('touchmove', mirarToque, { passive: false });
 })();
 /* Leitura e ações de estado para testes automatizados (somente testes). */
 window.__presa = {
@@ -5560,7 +9053,10 @@ window.__presa = {
         return {
             ativo: presaAtivo, rodando: run, pausado: paused, modo: mapMode,
             jogador: presaJogador ? { x: presaJogador.x, y: presaJogador.y, angulo: presaJogador.angulo, anguloAlvo: presaJogador.anguloAlvo } : null,
-            inimigos: presaInimigos.map(e => ({ x: e.pontos[0].x, y: e.pontos[0].y, angulo: e.angulo })),
+            inimigos: presaInimigos.map(e => ({ x: e.pontos[0].x, y: e.pontos[0].y, angulo: e.angulo, nome: e.nome })),
+            nomesCacadoras: PRESA_NOMES_CACADORAS.slice(),
+            skinEquipada: skin,
+            corSinalSkin: presaCorSinalSkin(),
             energia: presaEnergia.map(b => ({ ...b })),
             bits: presaBits, quase: presaQuase, mult: presaMult, distMin: presaDistMin,
             score, gameTime, run, fim: presaFim,
@@ -5605,6 +9101,9 @@ window.__presa = {
     definirTempo(seg) { start = performance.now() - seg * 1000; totalPaused = 0; },
     matarJogador() { presaProtecaoAte = 0; presaFimDeJogo(false, 'captura'); }
 };
+if (typeof window !== 'undefined' && window.__onda5) {
+    window.__onda5.presa = { nomes: PRESA_NOMES_CACADORAS, corSinalSkin: presaCorSinalSkin };
+}
 
 function renderHistoriaNiveis() {
     const capitulos = [
@@ -5620,21 +9119,101 @@ function renderHistoriaNiveis() {
             if (!desbloqueado) classes.push('bloqueada');
             const icone = completo ? '⭐' : (desbloqueado ? '▶' : '🔒');
             const dif = nivel.dificuldade === 'Insano' ? 'dif-insano' : 'dif-normal';
+            /* Regra da reprise escrita no cartão: fase concluída já pagou a
+               recompensa (não paga de novo) e mostra o melhor tempo. */
+            const melhor = historiaProgresso.melhoresTempos[nivel.id];
+            const linhaRecompensa = completo
+                ? `<span class="faseRecompensa">✅ Recompensa já recebida${melhor !== undefined ? ` · ⏱ Melhor: ${formatarTempo(melhor)}` : ''}</span>`
+                : '';
+            /* Opinião visível no cartão: depois de avaliar, a avaliação
+               aparece aqui (e muda quando for editada). */
+            const avFase = avaliacaoRegistrada('fase', `fase-${nivel.id}`);
+            const linhaAvaliacao = avFase
+                ? `<span class="faseAvaliacao">Sua avaliação: ${AJUDA_AVALIACAO_NIVEIS[avFase.nivel]}${avFase.atual ? ` · ${formatarDataCurta(avFase.atual.data)}` : ''}</span>`
+                : '';
             return `
+            <div class="cartaoFaseHistoria">
             <button class="${classes.join(' ')}" ${desbloqueado ? `data-fase="${nivel.id}"` : 'disabled'}>
                 <span class="faseNumero">${icone} Fase ${nivel.id} <span class="faseDif ${dif}">${nivel.dificuldade}</span></span>
                 <span class="faseNome">${desbloqueado ? nivel.nome : '???'}</span>
                 <span class="faseObjetivo">${desbloqueado ? descreverObjetivoHistoria(nivel.objetivo).replace('🎯 ', '') : 'Complete a fase anterior'}</span>
-            </button>`;
+                ${linhaRecompensa}
+                ${linhaAvaliacao}
+            </button>${completo ? `
+            <button type="button" class="botaoLerFase" data-ler-fase="${nivel.id}" title="Reler o capítulo ${nivel.id} no Livro da Jornada">📖 Reler</button>` : ''}
+            </div>`;
         }).join('');
         return `<h3 class="historiaCapitulo">${cap.titulo}</h3><p class="historiaCapituloSub">${cap.sub}</p><div class="historiaNiveisGrid">${cards}</div>`;
     }).join('');
     $('historiaNiveisLista').querySelectorAll('[data-fase]').forEach(btn => {
         btn.onclick = () => abrirCutsceneHistoria(parseInt(btn.dataset.fase, 10));
     });
+    /* ONDA 3 — "Reler" abre o livro no capítulo, sem abrir a fase. */
+    $('historiaNiveisLista').querySelectorAll('[data-ler-fase]').forEach(btn => {
+        btn.onclick = () => abrirLivroHistoria(parseInt(btn.dataset.lerFase, 10));
+    });
+    renderTrilhaHistoria();
     const total = HISTORIA_NIVEIS.length;
     const feitos = historiaProgresso.completos.length;
     $('historiaProgressoTexto').textContent = `${feitos} / ${total} fases concluídas${historiaZerada() ? ' · 🐉 Dragão despertado!' : ''}`;
+}
+
+/* =========================================================
+   ONDA 3 — TRILHA DA JORNADA
+   Segunda vista da lista de fases: um caminho vertical com um
+   nó por fase. Cada nó é pintado com a cor do tema da fase
+   (T[tema][3], a cor clara do tema) e acende quando a fase é
+   concluída — a iluminação é por conclusão de fase, sem
+   contador de brasas e sem mencionar número de brasas. A
+   cobrinha equipada marca o ponto atual (a próxima fase a
+   vencer) com o nome da skin. Entre a Jornada I e a Jornada II
+   fica o portão do ninho. Clicar num nó desbloqueado abre a
+   cutscene da fase, igual ao cartão da lista.
+   ========================================================= */
+let historiaVista = 'lista'; /* 'lista' | 'trilha' */
+function corTemaHistoria(tema) {
+    const t = T[tema] || T.Grama;
+    return col(t[3]);
+}
+function renderTrilhaHistoria() {
+    const trilho = $('historiaTrilha');
+    if (!trilho) return;
+    const atualId = historiaProgresso.desbloqueado <= HISTORIA_NIVEIS.length ? historiaProgresso.desbloqueado : null;
+    const nomeSkin = (typeof SKIN_INFO !== 'undefined' && SKIN_INFO[skin]) ? SKIN_INFO[skin].nome : skin;
+    let html = '';
+    HISTORIA_NIVEIS.forEach(nivel => {
+        const desbloqueado = nivel.id <= historiaProgresso.desbloqueado || (devAtivo() && devConfig.desbloquearFases);
+        const completo = historiaProgresso.completos.includes(nivel.id);
+        const atual = desbloqueado && !completo && nivel.id === atualId;
+        const classes = ['trilhaNo'];
+        if (completo) classes.push('trilhaNoCompleto');
+        if (atual) classes.push('trilhaNoAtual');
+        if (!desbloqueado) classes.push('trilhaNoBloqueado');
+        const cor = corTemaHistoria(nivel.tema);
+        const marcador = atual ? `<span class="trilhaVoce">🐍 Você está aqui · ${nomeSkin}</span>` : '';
+        const corpo = `<span class="trilhaPonto" style="background:${cor};${completo ? `box-shadow:0 0 10px 2px ${cor};` : ''}">${completo ? '✓' : nivel.id}</span>
+            <span class="trilhaTexto"><b>Fase ${nivel.id} — ${desbloqueado ? nivel.nome : '???'}</b>
+            <span>${desbloqueado ? descreverObjetivoHistoria(nivel.objetivo).replace('🎯 ', '') : 'Complete a fase anterior'}</span>${marcador}</span>`;
+        html += desbloqueado
+            ? `<button type="button" class="${classes.join(' ')}" data-trilha-fase="${nivel.id}">${corpo}</button>`
+            : `<div class="${classes.join(' ')}">${corpo}</div>`;
+        /* Portão do ninho entre a Jornada I (1–20) e a Jornada II (21–30). */
+        if (nivel.id === 20) html += `<div class="trilhaPortao" aria-label="Portão do ninho"><span class="trilhaPortaoArco">🚪</span><b>PORTÃO DO NINHO</b><span>daqui em diante, a Jornada II</span></div>`;
+    });
+    trilho.innerHTML = html;
+    trilho.querySelectorAll('[data-trilha-fase]').forEach(btn => {
+        btn.onclick = () => abrirCutsceneHistoria(parseInt(btn.dataset.trilhaFase, 10));
+    });
+}
+function alternarVistaHistoria(vista) {
+    historiaVista = vista === 'trilha' ? 'trilha' : 'lista';
+    const lista = $('historiaNiveisLista'), trilho = $('historiaTrilha');
+    if (lista) lista.classList.toggle('hide', historiaVista !== 'lista');
+    if (trilho) trilho.classList.toggle('hide', historiaVista !== 'trilha');
+    const bLista = $('historiaVistaLista'), bTrilha = $('historiaVistaTrilha');
+    if (bLista) bLista.classList.toggle('ativo', historiaVista === 'lista');
+    if (bTrilha) bTrilha.classList.toggle('ativo', historiaVista === 'trilha');
+    if (historiaVista === 'trilha') renderTrilhaHistoria();
 }
 
 /* Acessor de teste (só leitura de estado + atalhos de navegação; não muda
@@ -5652,7 +9231,7 @@ window.__historia = {
             obs: [...obstacles].map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; }),
             inimigos: (historiaInimigos || []).flatMap(e => e.segs),
             mapSize, dir, modo: mapMode, tema: theme,
-            progresso: { ...historiaProgresso, completos: [...historiaProgresso.completos] },
+            progresso: { ...historiaProgresso, completos: [...historiaProgresso.completos], melhoresTempos: { ...(historiaProgresso.melhoresTempos || {}) } },
             dragao: ownedSkins.has('DragaoLendario'), skin, coins, totalXP
         };
     },
@@ -5669,11 +9248,56 @@ window.__historia = {
         if (historiaObjetivo.tipo === 'macas') historiaMacasComidas = historiaObjetivo.valor;
         if (historiaObjetivo.tipo === 'pontos') score = historiaObjetivo.valor;
         if (historiaObjetivo.tipo === 'tempo') { /* gameTime é derivado do relógio; usa o fim por tempo do modo Tempo? não — só marca e vence direto */ }
+        if (historiaObjetivo.tipo === 'sobreviver') { venceuNivelHistoria(); return true; }
         if (historiaObjetivo.tipo === 'macasEmTempo') historiaMacasComidas = historiaObjetivo.macas;
         if (historiaObjetivo.tipo === 'tempo') { venceuNivelHistoria(); return true; }
         verificarObjetivoHistoria();
         return true;
     }
+};
+
+/* ONDA 3 — acessor de teste do Livro, da Trilha, da cutscene de resultado
+   e do objetivo de sobrevivência (só leitura de estado + atalhos de
+   navegação; não muda regras do jogo). */
+window.__onda3 = {
+    livro() {
+        return {
+            pagina: historiaLivroPagina,
+            paginas: historiaLivroPaginas().map(p => ({ n: p.n, titulo: p.titulo, legivel: p.legivel, epilogo: p.epilogo })),
+            salvo: lerLivroHistoria(),
+            chave: HISTORIA_LIVRO_CHAVE
+        };
+    },
+    abrirLivro(pagina) { abrirLivroHistoria(pagina); return historiaLivroPagina; },
+    irPagina(n) { irParaPaginaLivro(n); return historiaLivroPagina; },
+    trilha() {
+        const nos = [...document.querySelectorAll('#historiaTrilha .trilhaNo')].map(el => ({
+            fase: +(el.dataset.trilhaFase || (/Fase (\d+)/.exec(el.textContent) || [])[1] || 0),
+            texto: el.textContent,
+            cor: el.querySelector('.trilhaPonto')?.style.background || '',
+            completo: el.classList.contains('trilhaNoCompleto'),
+            atual: el.classList.contains('trilhaNoAtual'),
+            bloqueado: el.classList.contains('trilhaNoBloqueado')
+        }));
+        return {
+            vista: historiaVista,
+            nos,
+            portao: !!document.querySelector('#historiaTrilha .trilhaPortao'),
+            texto: document.getElementById('historiaTrilha')?.textContent || ''
+        };
+    },
+    resultado() {
+        const cv = $('historiaResultadoCutscene');
+        return {
+            tipo: historiaResultadoTipo,
+            terminou: historiaResultadoTerminou,
+            duracaoMs: HISTORIA_RESULTADO_DURACAO_MS,
+            visivel: !!(cv && !cv.classList.contains('hide')),
+            texto: document.getElementById('overlayInfo')?.textContent || ''
+        };
+    },
+    textoDerrota(id) { return textoDerrotaHistoria(HISTORIA_NIVEIS[id - 1]); },
+    corTema(tema) { return corTemaHistoria(tema); }
 };
 
 function resetarHistoria() {
@@ -5682,7 +9306,7 @@ function resetarHistoria() {
         'As fases concluídas e desbloqueadas voltarão ao início. Moedas, XP e skins serão mantidos.'
     );
     if (!confirmou) return;
-    historiaProgresso = { desbloqueado: 1, completos: [] };
+    historiaProgresso = { desbloqueado: 1, completos: [], melhoresTempos: {} };
     localStorage.snakeHistoriaProgresso = JSON.stringify(historiaProgresso);
     historiaAtiva = false;
     historiaNivelAtual = null;
@@ -5711,6 +9335,14 @@ function abrirCutsceneHistoria(id) {
         ? ` ⚠️ Fuja de ${nivel.inimigos} cobra${nivel.inimigos > 1 ? 's' : ''} inimiga${nivel.inimigos > 1 ? 's' : ''}!`
         : '';
     $('historiaCutsceneObjetivo').textContent = descreverObjetivoHistoria(nivel.objetivo) + avisoInimigos;
+    /* Regra da reprise escrita no briefing: quanto paga na primeira vez,
+       ou que a recompensa já foi recebida — mais o melhor tempo, se houver. */
+    const jaConcluidaBriefing = historiaProgresso.completos.includes(id);
+    const melhorBriefing = historiaProgresso.melhoresTempos[id];
+    $('historiaCutsceneObjetivo').textContent += jaConcluidaBriefing
+        ? ' · 🎁 Recompensa já recebida'
+        : ` · 🎁 Recompensa: +${20 + id * 5} 🪙 · +${30 + id * 8} XP`;
+    if (melhorBriefing !== undefined) $('historiaCutsceneObjetivo').textContent += ` · ⏱ Melhor tempo: ${formatarTempo(melhorBriefing)}`;
     renderDificuldadeHistoria();
     showScreen('historiaCutscene');
     animarCutsceneHistoria(nivel);
@@ -6171,16 +9803,99 @@ function iniciarNivelHistoria() {
     mostrarPainelHistoria(nivel);
 }
 
+/* ONDA 3 — texto do epílogo num só lugar: a tela de encerramento e a
+   "página 31" do Livro da Jornada mostram o mesmo texto. */
+function textoEpilogoHistoria() {
+    const dragao = ownedSkins.has('DragaoLendario');
+    return dragao
+        ? 'Trinta terras. Dez brasas. Um ninho reacendido entre as estrelas — e, no centro dele, um Dragão que sempre esteve dentro da cobrinha. A tempestade cósmica levou o ninho, mas devolveu uma lenda: você.'
+        : 'Trinta terras atravessadas e o ninho brilhando de novo entre as estrelas. A tempestade cósmica ficou para trás — obrigado por jogar até aqui!';
+}
 function mostrarEpilogoHistoria() {
     concederDragaoHistoria();
     const dragao = ownedSkins.has('DragaoLendario');
     const elDragao = $('historiaEpilogoDragao');
     if (elDragao) elDragao.classList.toggle('hide', !dragao);
     const elTexto = $('historiaEpilogoTexto');
-    if (elTexto) elTexto.textContent = dragao
-        ? 'Trinta terras. Dez brasas. Um ninho reacendido entre as estrelas — e, no centro dele, um Dragão que sempre esteve dentro da cobrinha. A tempestade cósmica levou o ninho, mas devolveu uma lenda: você.'
-        : 'Trinta terras atravessadas e o ninho brilhando de novo entre as estrelas. A tempestade cósmica ficou para trás — obrigado por jogar até aqui!';
+    if (elTexto) elTexto.textContent = textoEpilogoHistoria();
     showScreen('historiaEpilogo');
+}
+
+/* =========================================================
+   ONDA 3 — LIVRO DA JORNADA
+   Capítulos concluídos podem ser relidos (anterior/próximo),
+   e o epílogo vira a "página 31", aberta para sempre depois de
+   zerar — sem precisar vencer a fase 30 de novo. A leitura é
+   separada do botão de jogar: o livro nunca abre uma fase.
+   Nomes de fases não concluídas continuam "???" (sem spoiler).
+   O progresso de leitura (só a última página lida) fica numa
+   chave SEPARADA (snakeHistoriaLivro) e nunca toca no save de
+   progresso (snakeHistoriaProgresso): a leitura não sobrescreve
+   saves, e o formato tem schemaVersion para migrar no futuro.
+   ========================================================= */
+const HISTORIA_LIVRO_CHAVE = 'snakeHistoriaLivro';
+const HISTORIA_LIVRO_TOTAL_PAGINAS = 31; /* 30 capítulos + epílogo */
+let historiaLivroPagina = 1;
+function lerLivroHistoria() {
+    try {
+        const salvo = JSON.parse(localStorage.getItem(HISTORIA_LIVRO_CHAVE) || 'null');
+        if (salvo && salvo.schemaVersion === 1 && Number.isInteger(salvo.ultimaPagina)) {
+            return { schemaVersion: 1, ultimaPagina: Math.min(HISTORIA_LIVRO_TOTAL_PAGINAS, Math.max(1, salvo.ultimaPagina)) };
+        }
+        /* Formato antigo ou corrompido: migração = recomeça do capítulo 1,
+           sem tocar em nenhum outro save. */
+        return { schemaVersion: 1, ultimaPagina: 1 };
+    } catch { return { schemaVersion: 1, ultimaPagina: 1 }; }
+}
+function salvarLivroHistoria(estado) {
+    try { localStorage.setItem(HISTORIA_LIVRO_CHAVE, JSON.stringify({ schemaVersion: 1, ultimaPagina: estado.ultimaPagina })); } catch { /* leitura é opcional: sem save, sem livro salvo */ }
+}
+function historiaLivroPaginas() {
+    const paginas = HISTORIA_NIVEIS.map(nivel => {
+        const legivel = historiaProgresso.completos.includes(nivel.id);
+        return { n: nivel.id, id: nivel.id, epilogo: false, legivel, titulo: legivel ? nivel.nome : '???', jornada: nivel.id <= 20 ? 'JORNADA I · O CAMINHO DE VOLTA' : 'JORNADA II · A LUZ QUE FALTAVA', tema: nivel.tema, texto: legivel ? nivel.historia : '' };
+    });
+    paginas.push({ n: 31, id: 31, epilogo: true, legivel: historiaZerada(), titulo: 'O Ninho Reacendeu', jornada: 'EPÍLOGO', tema: null, texto: '' });
+    return paginas;
+}
+function renderLivroHistoria() {
+    const paginas = historiaLivroPaginas();
+    const pagina = paginas[historiaLivroPagina - 1];
+    const elCap = $('historiaLivroCapitulo'), elTit = $('historiaLivroTitulo'), elTxt = $('historiaLivroTexto'), elPag = $('historiaLivroPagina');
+    if (elCap) elCap.textContent = pagina.epilogo ? 'EPÍLOGO' : `${pagina.jornada} · CAPÍTULO ${pagina.n}`;
+    if (elTit) elTit.textContent = pagina.epilogo ? `Epílogo — ${pagina.titulo}` : `Capítulo ${pagina.n} — ${pagina.titulo}`;
+    if (elTxt) elTxt.textContent = pagina.legivel
+        ? (pagina.epilogo ? textoEpilogoHistoria() : pagina.texto)
+        : (pagina.epilogo
+            ? 'O final ainda não foi vivido. Conclua as 30 fases para ler o epílogo aqui — sem precisar vencer a fase 30 de novo depois de zerar.'
+            : `Este capítulo ainda não foi vivido. Conclua a fase ${pagina.n} para lê-lo aqui.`);
+    if (elPag) elPag.textContent = `Página ${pagina.n} de ${HISTORIA_LIVRO_TOTAL_PAGINAS}`;
+    const btnAnt = $('historiaLivroAnterior'), btnProx = $('historiaLivroProximo');
+    if (btnAnt) btnAnt.disabled = historiaLivroPagina <= 1;
+    if (btnProx) btnProx.disabled = historiaLivroPagina >= HISTORIA_LIVRO_TOTAL_PAGINAS;
+    const indice = $('historiaLivroIndice');
+    if (indice) {
+        indice.innerHTML = paginas.map(p => {
+            const rotulo = p.epilogo ? '31 · Epílogo' : `${p.n} · ${p.legivel ? p.titulo : '???'}`;
+            return `<button type="button" class="livroIndiceBtn${p.n === historiaLivroPagina ? ' atual' : ''}" data-livro-pagina="${p.n}" ${p.legivel ? '' : 'disabled'}>${rotulo}</button>`;
+        }).join('');
+        indice.querySelectorAll('[data-livro-pagina]').forEach(btn => {
+            btn.onclick = () => irParaPaginaLivro(parseInt(btn.dataset.livroPagina, 10));
+        });
+    }
+}
+function irParaPaginaLivro(n) {
+    historiaLivroPagina = Math.min(HISTORIA_LIVRO_TOTAL_PAGINAS, Math.max(1, n));
+    salvarLivroHistoria({ ultimaPagina: historiaLivroPagina });
+    renderLivroHistoria();
+}
+function abrirLivroHistoria(pagina) {
+    const salvo = lerLivroHistoria();
+    historiaLivroPagina = Number.isInteger(pagina)
+        ? Math.min(HISTORIA_LIVRO_TOTAL_PAGINAS, Math.max(1, pagina))
+        : salvo.ultimaPagina;
+    renderLivroHistoria();
+    showScreen('historiaLivro');
 }
 
 function abrirSelecaoHistoria() {
@@ -6195,6 +9910,7 @@ function sairHistoriaParaHome() {
     if (!T[theme]) theme = 'Grama';
     diff = localStorage.snakeDiff || 'Normal';
     mapMode = localStorage.snakeMapMode || 'Classico';
+    if (!MAPMODES_2D.includes(mapMode)) mapMode = 'Classico';
     apply();
     renderTemas();
     renderDificuldades();
@@ -6222,6 +9938,21 @@ function ligarBotaoHistoriaInicial() {
         skin = 'DragaoLendario'; localStorage.snakeSkin = skin; apply(); renderSkins(); salvarProgresso();
         showScreen('menuSkins');
     };
+    /* ONDA 3 — Livro da Jornada e Trilha. */
+    const btnLivroAbrir = document.getElementById('historiaLivroAbrir');
+    if (btnLivroAbrir) btnLivroAbrir.onclick = () => abrirLivroHistoria();
+    const btnEpilogoLivro = document.getElementById('historiaEpilogoLivro');
+    if (btnEpilogoLivro) btnEpilogoLivro.onclick = () => abrirLivroHistoria(31);
+    const btnLivroVoltar = document.getElementById('historiaLivroVoltar');
+    if (btnLivroVoltar) btnLivroVoltar.onclick = () => { renderHistoriaNiveis(); showScreen('historiaNiveis'); };
+    const btnLivroAnt = document.getElementById('historiaLivroAnterior');
+    if (btnLivroAnt) btnLivroAnt.onclick = () => irParaPaginaLivro(historiaLivroPagina - 1);
+    const btnLivroProx = document.getElementById('historiaLivroProximo');
+    if (btnLivroProx) btnLivroProx.onclick = () => irParaPaginaLivro(historiaLivroPagina + 1);
+    const btnVistaLista = document.getElementById('historiaVistaLista');
+    if (btnVistaLista) btnVistaLista.onclick = () => alternarVistaHistoria('lista');
+    const btnVistaTrilha = document.getElementById('historiaVistaTrilha');
+    if (btnVistaTrilha) btnVistaTrilha.onclick = () => alternarVistaHistoria('trilha');
 }
 
 /* =========================================================
@@ -6241,7 +9972,19 @@ const devConfig = { ativo: false, valores: {}, semEncolher: false, desbloquearFa
 function devAtivo() { return false; }
 function devVal(id) { return null; }
 
-$('play').onclick = begin;
+$('play').onclick = () => {
+    /* INICIAR PARTIDA é o jogo 2D principal: se o modo em memória for a
+       Arena Snake (o jogador acabou de jogar nela), volta para o modo 2D
+       salvo — ou Clássico, se o salvo também for a Arena. A Arena Snake
+       NUNCA começa por aqui: só pelo botão da própria aba. */
+    if (mapMode === 'Slither') {
+        mapMode = localStorage.snakeMapMode || 'Classico';
+        if (!MAPMODES_2D.includes(mapMode)) mapMode = 'Classico';
+        localStorage.snakeMapMode = mapMode;
+        atualizarStatusJogador();
+    }
+    begin();
+};
 $('rank').onclick = showRank;
 $('back').onclick = home;
 $('menu').onclick = () => { if (run) togglePause(); else home(); };
@@ -6347,6 +10090,11 @@ ligarBotao('settingsToggleEfeitos', () => {
     localStorage.nexus_efeitos = nexusEfeitosAtivos ? 'on' : 'off';
     atualizarStatusJogador();
 });
+ligarBotao('settingsToggleSom', () => { nexusSomAlternarMudo(); atualizarStatusJogador(); }); /* ITEM 1 — som: mudo nas Configurações */
+ligarBotao('settingsVolumeEfeitos', () => { nexusSomCiclarNivel(); atualizarStatusJogador(); }); /* ONDA 5 — ITEM 3 · degrau de volume dos efeitos */
+ligarBotao('settingsVolumeMusica', () => { nexusMusicaCiclarNivel(); atualizarStatusJogador(); }); /* ONDA 5 — ITEM 3 · degrau de volume da música (desacoplado) */
+ligarBotao('nexusBtnSom', () => { nexusSomAlternarMudo(); }); /* ITEM 1 — som: mudo discreto no HUD */
+ligarBotao('pomarPlantarBtn', () => { pomarPlantar(); }); /* ONDA 4 — Pomar: botão PLANTAR no HUD (celular e PC) */
 ligarBotao('profileSkins', () => showScreen('menuSkins'));
 ligarBotao('profileRank', showRank);
 document.querySelectorAll('[data-home]').forEach(btn => btn.addEventListener('click', home));
@@ -6396,7 +10144,10 @@ const MODE_DESCRIPTIONS = {
     Gigante: 'A cobra ocupa o dobro da largura. Espaço e curvas exigem mais atenção.',
     Mitose: 'A maçã dourada divide a cobra em duas: um comando, duas bocas. Funda no portal ou com outra dourada.',
     Slither: 'Movimento contínuo estilo arena: siga o mouse ou o dedo, coma pelotas de vários tamanhos, use o turbo e desvie dos corpos. Arena gigante, offline, contra 8 bots — com aba própria, skins e temas.',
-    Presa: 'Você é a maçã: fuja de 3 cobras caçadoras, pegue energia para ganhar impulso e sobreviva 60 segundos.'
+    Presa: 'Você é a maçã: fuja de 3 cobras caçadoras, pegue energia para ganhar impulso e sobreviva 60 segundos.',
+    Pomar: 'Cultive em vez de só colher: plante uma semente (tecla E ou botão PLANTAR) — custa 2 segmentos da cauda. Em 20 s nasce uma árvore com 3 maçãs, que fica até o fim da partida. A árvore não bloqueia a cobra.',
+    Metamorfose: 'A cada 15 maçãs a cobra muda de estágio: Filhote (rápida) → Adulta → Ancestral (lenta, cresce +1 segmento extra por maçã). Cada metamorfose troca a pele e custa 3 segmentos — o aviso chega 3 maçãs antes.',
+    RelogioVivo: 'A arena segue a hora real do seu relógio: de manhã clara, à tarde quente, à noite escura — e à noite as maçãs valem o dobro. Às 03:33 nasce uma maçã lendária; a cada 33 maçãs comidas também nasce uma, com o mesmo bônus.'
 };
 function atualizarPreviaTema() {
     const t = draftTheme, cores = T[t];
@@ -6421,7 +10172,9 @@ function renderDificuldades() {
 }
 function renderModos() {
     const el = $('listaModos'); if (!el) return;
-    el.innerHTML = MAPMODES.map((m, i) => `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b>${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : m === 'Mitose' ? 'DUAS COBRAS · RANKING PRÓPRIO' : m === 'Slither' ? 'OFFLINE · 8 BOTS' : m === 'Presa' ? 'FUJA · SOBREVIVA 60 S' : 'REGRAS DO MODO'}</small></button>`).join('');
+    /* A lista de Mapa só tem os modos 2D: a Arena Snake tem aba própria. */
+    if (!MAPMODES_2D.includes(draftMode)) draftMode = 'Classico';
+    el.innerHTML = MAPMODES_2D.map((m, i) => { const ass = assinaturaModo(m); return `<button class="nexus-mode-card ${m === draftMode ? 'selected' : ''}" data-modo="${m}" aria-pressed="${m === draftMode}" style="--cor-assinatura:${ass.cor}"><span class="nexus-mode-index">0${i + 1}</span><span class="nexus-mode-mini" data-mode-preview="${m}" aria-hidden="true"><i></i><i></i><i></i><b></b></span><b><span class="nexus-mode-assinatura" aria-hidden="true">${ass.icone}</span> ${MAPMODE_LABEL[m]}</b><p>${MODE_DESCRIPTIONS[m]}</p><small>${m === 'SemParede' ? 'BORDA CONECTADA' : m === 'Tempo' ? `${LIMITE_TEMPO_MODO} SEGUNDOS` : m === 'Gigante' ? 'COBRA 2×' : m === 'Mitose' ? 'DUAS COBRAS · RANKING PRÓPRIO' : m === 'Presa' ? 'FUJA · SOBREVIVA 60 S' : m === 'Pomar' ? 'PLANTAR CUSTA 2 SEGMENTOS · RANKING PRÓPRIO' : m === 'Metamorfose' ? '3 ESTÁGIOS · TROCA DE PELE −3' : m === 'RelogioVivo' ? 'HORA REAL · LENDÁRIA ÀS 03:33' : 'REGRAS DO MODO'}</small></button>`; }).join('');
     el.querySelectorAll('[data-modo]').forEach(btn => btn.addEventListener('click', () => { draftMode = btn.dataset.modo; renderModos(); }));
 }
 function confirmarTema() { theme = draftTheme; localStorage.snakeTheme = theme; apply(); atualizarStatusJogador(); renderTemas(); salvarProgresso(); registrarTemaUsado(theme); showScreen('home'); }
@@ -6469,6 +10222,34 @@ function simPrevPasso() {
         s.snake.pop();
     }
 }
+/* DRAGÃO ORIENTAL — prévia da loja (28/12/2026, correção): a prévia
+   desenhava a cobrinha elo a elo com desenharSegmento, e o ramo
+   DragaoLendario de lá desenha UM CÍRCULO por elo (raio 0,55 célula,
+   centros a 1 célula — a cintura entre elos afina para ~45% do
+   diâmetro e cada elo ainda ganha arco dourado no topo + 2 fileiras
+   de escamas). No tamanho real da prévia (cellP 40 px, canvas
+   400×600) isso lia como um monte de discos marrons com arco
+   dourado — "moedas/biscoitos", não um dragão — e a cabeça ganhava
+   dois quadradinhos brancos de olho por cima. A correção desenha na
+   prévia O MESMO dragão do jogo (desenharCorpoDragaoOriental +
+   desenharCaudaDragao + desenharCabecaDragao, com o contexto da
+   prévia): um tubo contínuo, sem forma por segmento, com cabeça de
+   dragão de verdade (chifres, olhos âmbar, bigodes). Os olhos
+   brancos quadrados das prévias passam a ser pulados para o dragão.
+   Custo igual ao do jogo (5 traços + arcos, sem gradiente por
+   quadro, sem brilho difuso); tSkin 0 = estático (mini), agora =
+   animado (prévia grande e mini animada). */
+function desenharDragaoOrientalPrevia(g, centrosPx, cell, tSkin, dirV) {
+    if (!centrosPx || centrosPx.length < 2 || !cell) return;
+    const seg = centrosPx.map(([x, y]) => ({ x: x / cell - 0.5, y: y / cell - 0.5 }));
+    const prev = seg.map(p => ({ ...p }));
+    const area = { x: 0, y: 0 };
+    desenharCorpoDragaoOriental(seg, prev, area, cell, 1, tSkin, false, g, cell);
+    desenharCaudaDragao(seg, prev, area, cell, 1, g, cell, dirV);
+    const hc = centrosPx[0];
+    desenharCabecaDragao(hc[0] - cell / 2, hc[1] - cell / 2, cell, tSkin, g, dirV);
+    nexusDragaoCorpoAtivo = false;
+}
 function desenharMiniEstatica(cnv) {
     const g = cnv.getContext('2d');
     const w = cnv.width, h = cnv.height;
@@ -6478,17 +10259,22 @@ function desenharMiniEstatica(cnv) {
     const n = 5;
     const cell = h * 0.30;
     let hx = 0, hy = 0;
+    const centrosPx = [];
     for (let i = n - 1; i >= 0; i--) {
         const t = i * 0.75;
         const x = w * 0.16 + i * (w * 0.68 / (n - 1));
         const y = h / 2 + Math.sin(t) * h * 0.14;
-        desenharSegmento(x - cell / 2, y - cell / 2, cell, i, n, g);
+        centrosPx[n - 1 - i] = [x, y];
+        if (skin !== 'DragaoLendario') desenharSegmento(x - cell / 2, y - cell / 2, cell, i, n, g);
         if (i === 0) { hx = x - cell / 2; hy = y - cell / 2; }
     }
+    if (skin === 'DragaoLendario') desenharDragaoOrientalPrevia(g, centrosPx.slice().reverse(), cell, 0, 'LEFT');
     const olho = Math.max(1.5, cell * 0.13);
+    if (skin !== 'DragaoLendario') {
     g.fillStyle = '#fff';
     g.fillRect(hx + cell * 0.25, hy + cell * 0.25, olho, olho);
     g.fillRect(hx + cell * 0.65, hy + cell * 0.25, olho, olho);
+    }
     skin = skinOrig;
     color = corOrig;
 }
@@ -6510,17 +10296,36 @@ function animarPreviasSkins() {
         const n = 5;
         const cell = h * 0.30;
         let hx = 0, hy = 0;
+        const centrosPx = [];
         for (let i = n - 1; i >= 0; i--) {
             const t = agora / 320 + i * 0.75;
             const x = w * 0.16 + i * (w * 0.68 / (n - 1));
             const y = h / 2 + Math.sin(t) * h * 0.14;
-            desenharSegmento(x - cell / 2, y - cell / 2, cell, i, n, g);
+            centrosPx[n - 1 - i] = [x, y];
+            if (skin !== 'DragaoLendario') desenharSegmento(x - cell / 2, y - cell / 2, cell, i, n, g);
             if (i === 0) { hx = x - cell / 2; hy = y - cell / 2; }
         }
+        if (skin === 'DragaoLendario') desenharDragaoOrientalPrevia(g, centrosPx.slice().reverse(), cell, nexusEfeitosLigados() ? agora : 0, 'LEFT');
         const olho = Math.max(1.5, cell * 0.13);
+        if (skin !== 'DragaoLendario') {
         g.fillStyle = '#fff';
         g.fillRect(hx + cell * 0.25, hy + cell * 0.25, olho, olho);
         g.fillRect(hx + cell * 0.65, hy + cell * 0.25, olho, olho);
+        }
+        /* DRAGÃO ORIENTAL — explosão curta de brasas na prévia ao
+           selecionar o dragão na loja (1,2 s, só com EFEITOS ligado). */
+        if (cnv.dataset.skin === 'DragaoLendario' && agora < nexusSelecaoDragaoAte) {
+            const pSel = 1 - (nexusSelecaoDragaoAte - agora) / 1200;
+            g.save(); g.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < 8; k++) {
+                const ang = k * Math.PI / 4 + pSel * 0.6;
+                const dist = w * 0.1 + pSel * w * 0.42;
+                g.globalAlpha = (1 - pSel) * 0.9;
+                g.fillStyle = k % 2 ? '#ff9a2a' : '#ffd75a';
+                g.beginPath(); g.arc(w / 2 + Math.cos(ang) * dist, h / 2 + Math.sin(ang) * dist, Math.max(1.5, 3.5 * (1 - pSel * 0.5)), 0, Math.PI * 2); g.fill();
+            }
+            g.restore();
+        }
         skin = skinOrig;
         color = corOrig;
     });
@@ -6552,12 +10357,22 @@ function animarPreviasSkins() {
         const skinOrig2 = skin, corOrig2 = color;
         skin = nomePg;
         const nG = simPrev.snake.length;
+        if (nomePg === 'DragaoLendario') {
+            /* CORREÇÃO 28/12 — a prévia grande desenhava o dragão elo a
+               elo (círculos de raio 0,55 célula): no tamanho real lia
+               como discos separados com arco dourado, e a cabeça ganhava
+               dois quadradinhos brancos. Aqui vai o mesmo dragão do
+               jogo: tubo contínuo + cauda + cabeça de dragão. */
+            const dirPrev = simPrev.dir[0] === 1 ? 'RIGHT' : simPrev.dir[0] === -1 ? 'LEFT' : simPrev.dir[1] === 1 ? 'DOWN' : 'UP';
+            desenharDragaoOrientalPrevia(gP, simPrev.snake.map(c => [(c[0] + 0.5) * cellP, (c[1] + 0.5) * cellP]), cellP, nexusEfeitosLigados() ? agora : 0, dirPrev);
+        } else {
         for (let i = nG - 1; i >= 0; i--) { const c = simPrev.snake[i]; desenharSegmento(c[0] * cellP, c[1] * cellP, cellP, i, nG, gP); }
         const hc = simPrev.snake[0];
         const olhoG = Math.max(2, cellP * 0.13);
         gP.fillStyle = '#fff';
         gP.fillRect(hc[0] * cellP + cellP * 0.25, hc[1] * cellP + cellP * 0.25, olhoG, olhoG);
         gP.fillRect(hc[0] * cellP + cellP * 0.65, hc[1] * cellP + cellP * 0.25, olhoG, olhoG);
+        }
         skin = skinOrig2;
         color = corOrig2;
         const infoPg = SKIN_INFO[nomePg] || { nome: nomePg };
@@ -6575,10 +10390,23 @@ function animarPreviasSkins() {
 function renderSkins() {
     $('skinsCoins').textContent = coins;
     $('skinsLevel').textContent = playerLevel();
-    $('listaSkins').innerHTML = SKINS.map(nomeSkin => {
+    /* ONDA 5 — ITEM 1 · filtro por faixa: 'todas' ou o id da faixa.
+       A contagem por faixa vive nos botões do filtro (index.html). */
+    const skinsVisiveis = SKINS.filter(nomeSkin => filtroRaridadeLoja === 'todas' || (faixaRaridadeSkin(nomeSkin) || {}).id === filtroRaridadeLoja);
+    document.querySelectorAll('[data-faixa-loja]').forEach(btn => {
+        btn.classList.toggle('is-ativo', btn.dataset.faixaLoja === filtroRaridadeLoja);
+        btn.setAttribute('aria-pressed', btn.dataset.faixaLoja === filtroRaridadeLoja ? 'true' : 'false');
+        /* Contagem da faixa no botão (Todas = 51 skins). */
+        const contagem = btn.querySelector('b');
+        if (contagem) contagem.textContent = btn.dataset.faixaLoja === 'todas'
+            ? SKINS.length
+            : SKINS.filter(nSk => (faixaRaridadeSkin(nSk) || {}).id === btn.dataset.faixaLoja).length;
+    });
+    $('listaSkins').innerHTML = skinsVisiveis.map(nomeSkin => {
         const info = SKIN_INFO[nomeSkin];
         const desbloqueada = skinDesbloqueada(nomeSkin);
         const ativa = (nomeSkin === skin);
+        const faixa = faixaRaridadeSkin(nomeSkin) || { id: 'comum', rotulo: 'Comum' };
         let acaoHtml;
         if (ativa) acaoHtml = `<span class="tagSelecionada">SELECIONADA</span>`;
         else if (desbloqueada) acaoHtml = `<button class="botaoSelecionar" data-selecionar="${nomeSkin}">Selecionar</button>`;
@@ -6588,8 +10416,13 @@ function renderSkins() {
             acaoHtml = `<span class="infoBloqueio">Nível ${info.nivel} ou</span><button class="botaoComprar" data-comprar="${nomeSkin}" ${podeComprar ? '' : 'disabled'}>🪙 ${info.custo}</button>`;
         }
         const selo = info.lendaria ? `<span class="tagLendaria">LENDÁRIA · HISTÓRIA</span>` : '';
-        return `<div class="linhaSkin ${ativa ? 'ativa' : ''} ${info.lendaria ? 'lendaria' : ''}"><div class="previaSkin previa-${nomeSkin}"><canvas class="previaCanvas" data-skin="${nomeSkin}" width="84" height="84"></canvas>${ehMobile ? `<button class="btnOlhoPrev" data-olho="${nomeSkin}" aria-label="Ver prévia de ${info.nome}">👁</button>` : ''}</div><div class="infoSkin"><b>${info.nome}</b>${selo}</div><div class="acaoSkin">${acaoHtml}</div></div>`;
+        /* ONDA 5 — ITEM 1 · faixa de raridade de cada skin, visível no card. */
+        const tagFaixa = `<span class="tagFaixa tagFaixa-${faixa.id}">${faixa.rotulo.toUpperCase()}</span>`;
+        /* DRAGÃO ORIENTAL — pulsação dourada no card ao selecionar o dragão. */
+        const pulsoDragao = (ativa && nomeSkin === 'DragaoLendario' && Date.now() < nexusSelecaoDragaoAte) ? ' pulso-dourado' : '';
+        return `<div class="linhaSkin ${ativa ? 'ativa' : ''} ${info.lendaria ? 'lendaria' : ''}${pulsoDragao}" data-faixa="${faixa.id}"><div class="previaSkin previa-${nomeSkin}"><canvas class="previaCanvas" data-skin="${nomeSkin}" width="84" height="84"></canvas>${ehMobile ? `<button class="btnOlhoPrev" data-olho="${nomeSkin}" aria-label="Ver prévia de ${info.nome}">👁</button>` : ''}</div><div class="infoSkin"><b>${info.nome}</b>${selo}${tagFaixa}</div><div class="acaoSkin">${acaoHtml}</div></div>`;
     }).join('');
+    if (!$('listaSkins').children.length) $('listaSkins').innerHTML = `<p class="lojaVazia">Nenhuma skin nesta faixa ainda.</p>`;
     if (ehMobile) $('listaSkins').querySelectorAll('.previaCanvas').forEach(desenharMiniEstatica);
     if (!previaAnimRaf) previaAnimRaf = requestAnimationFrame(animarPreviasSkins);
     previaGrandeSkin = null;
@@ -6605,7 +10438,12 @@ function renderSkins() {
         };
     });
     $('listaSkins').querySelectorAll('[data-selecionar]').forEach(btn => {
-        btn.onclick = () => { skin = btn.dataset.selecionar; localStorage.snakeSkin = skin; apply(); renderSkins(); salvarProgresso(); };
+        btn.onclick = () => {
+            /* DRAGÃO ORIENTAL — ao selecionar o dragão: explosão de
+               brasas na prévia + pulsação dourada no card (só com EFEITOS). */
+            if (btn.dataset.selecionar === 'DragaoLendario' && nexusEfeitosLigados()) nexusSelecaoDragaoAte = Date.now() + 1200;
+            skin = btn.dataset.selecionar; localStorage.snakeSkin = skin; apply(); renderSkins(); salvarProgresso();
+        };
     });
     $('listaSkins').querySelectorAll('[data-comprar]').forEach(btn => {
         btn.onclick = () => {
@@ -6627,6 +10465,10 @@ function renderSkins() {
     });
 }
 $('openSkins').onclick = () => { renderSkins(); showScreen('menuSkins'); };
+/* ONDA 5 — ITEM 1 · botões do filtro por faixa da loja. */
+document.querySelectorAll('[data-faixa-loja]').forEach(btn => {
+    btn.addEventListener('click', () => { filtroRaridadeLoja = btn.dataset.faixaLoja; renderSkins(); });
+});
 const nexusEnter = $('nexusEnter');
 if (nexusEnter) nexusEnter.onclick = () => {
     const intro = $('nexusIntro');
@@ -7116,9 +10958,34 @@ function slitherEncerrar() {
     slitherPelotas = [];
 }
 
+/* ---------- fim de partida da Arena Snake: colocação e recorde ----------
+   A colocação é a posição do jogador entre ele e os 8 bots (vivos e
+   mortos), ordenados por pontos no instante do fim da partida — um
+   bot que renasceu vale pelos pontos da vida atual dele. O recorde é
+   o melhor resultado do jogador na Arena, que já vive no ranking
+   local (modo 'Slither', localStorage.snakeRank): reuse de
+   slitherDadosLocais(), sem chave nova. */
+function slitherCalcularColocacao() {
+    if (!slitherJogador || !Array.isArray(slitherCobras) || !slitherCobras.length) return null;
+    const ordenadas = slitherCobras.slice().sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    const pos = ordenadas.indexOf(slitherJogador) + 1;
+    return pos ? { pos, total: ordenadas.length } : null;
+}
+function slitherMedalhaColocacao(pos) {
+    return pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : '🐍';
+}
+
 function slitherFimDeJogo(causa) {
     if (!run) return;
+    /* ITEM 4 — o jogo estava rodando: a morte pode mostrar o glitch. */
+    const jogoRodando = run;
     run = false;
+    /* Colocação e recorde: calculados ANTES de empurrar o resultado
+       desta partida para o ranking — senão o recorde "anterior" já
+       incluiria esta partida e o NOVO RECORDE nunca apareceria. */
+    const colocacao = slitherCalcularColocacao();
+    const recordeAnterior = slitherDadosLocais().melhor;
+    nexusNovoRecorde = !devAtivo() && score > 0 && score > recordeAnterior;
     const dicaEl = $('toastDica');
     if (dicaEl) dicaEl.classList.add('hide');
     vibrar([120, 60, 140]);
@@ -7128,24 +10995,39 @@ function slitherFimDeJogo(causa) {
     const oficial = !devAtivo();
     if (oficial) {
         coins += coinsThisRun;
-        totalXP += score;
+        somarXP(score);
         localStorage.snakeCoins = coins;
         localStorage.snakeXP = totalXP;
-        rank.push({ name, score, time: Math.floor(gameTime), modo: 'Slither', diff });
+        rank.push({ name, score, time: Math.floor(gameTime), modo: 'Slither', diff, criado_em: new Date().toISOString() });
         rank.sort((a, b) => (b.score !== a.score) ? b.score - a.score : b.time - a.time);
         rank = rank.slice(0, 50);
         localStorage.snakeRank = JSON.stringify(rank);
         salvarRanking(name, score, Math.floor(gameTime), 'Slither');
         salvarProgresso();
     }
+    /* ITEM 4 — fim da Arena: o corpo já virou pelotas, então só o
+       glitch de 1 quadro antes da tela de resultado (colocação e
+       recorde reescritos juntos com o overlay, como antes). */
+    const mostrarFimArena = () => {
     showGameOverOverlay();
-    const info = document.getElementById('overlayInfo');
+    /* Tela de fim de partida da Arena: a colocação vira o título, e a
+       linha de resumo traz pontos e recorde — o mesmo overlay e os
+       mesmos estilos do fim de jogo clássico, sem visual novo. Em
+       modo dev o recorde mostrado é o guardado (a partida não conta). */
     const jog = slitherJogador;
+    const recordeFinal = !devAtivo() ? Math.max(recordeAnterior, score) : recordeAnterior;
+    const h2Fim = document.querySelector('#overlay h2');
+    if (h2Fim && colocacao) {
+        h2Fim.textContent = `${slitherMedalhaColocacao(colocacao.pos)} ${colocacao.pos}º DE ${colocacao.total}`;
+    }
+    const info = document.getElementById('overlayInfo');
     if (info && jog) {
-        info.textContent += ` · 🐍 Arena Snake offline · ${jog.pelotas} pelotas · ${jog.abates} abate(s)` + (jog.bonusSobrevivencia ? ` · +${jog.bonusSobrevivencia} sobrevivência` : '');
+        info.textContent = `${name}: ${score} pts · recorde ${recordeFinal} pts · ${formatarTempo(gameTime)} · +${coinsThisRun} 🪙 · 🐍 Arena Snake offline · ${jog.pelotas} pelotas · ${jog.abates} abate(s)` + (jog.bonusSobrevivencia ? ` · +${jog.bonusSobrevivencia} sobrevivência` : '') + (nexusNovoRecorde ? ' · 🏆 NOVO RECORDE!' : '');
     }
     const rk = $('slitherRanking'); if (rk) rk.classList.add('hide');
     const tb = $('slitherTurbo'); if (tb) tb.classList.add('hide');
+    };
+    if (!nexusFimDisparar(mostrarFimArena, 'arena', jogoRodando)) mostrarFimArena();
 }
 
 /* ---------- controles do jogador ----------
@@ -7452,16 +11334,16 @@ function slitherComerPelotas(cobra) {
             if (cobra.pelotas % 8 === 0) coinsThisRun += 1;
             if (p.valor >= 10) coinsThisRun += 4;
             /* v2 — "+N" flutuante onde a pelota foi comida (máx. 6 na tela). */
-            if (slitherFlutuantes.length < 6) slitherFlutuantes.push({ x: p.x, y: p.y, txt: '+' + p.valor, ate: performance.now() + 850 });
+            if (nexusEfeitosLigados() && slitherFlutuantes.length < 6) slitherFlutuantes.push({ x: p.x, y: p.y, txt: '+' + p.valor, ate: performance.now() + 850 });
         }
         /* v2 — faíscas ao comer pelota de valor ou dourada (efeito leve). */
-        if (p.valor >= 3 && slitherFaiscas.length < 60) {
+        if (nexusEfeitosLigados() && p.valor >= 3 && slitherFaiscas.length < 60) {
             for (let k = 0; k < 5; k++) {
                 slitherFaiscas.push({ x: p.x, y: p.y, cor: p.cor, ate: performance.now() + 300 + Math.random() * 150, dx: (Math.random() - 0.5) * 90, dy: (Math.random() - 0.5) * 90 });
             }
         }
         /* v3 — flash ao comer pelota de valor: anel que se expande e some. */
-        if (p.valor >= 3 && slitherFlashes.length < 12) {
+        if (nexusEfeitosLigados() && p.valor >= 3 && slitherFlashes.length < 12) {
             slitherFlashes.push({ x: p.x, y: p.y, cor: p.cor, ate: performance.now() + 220 });
         }
     }
@@ -7563,14 +11445,27 @@ function slitherRespawnBots(agora) {
 
 function slitherAtualizar(dt, agora) {
     slitherControlarJogador(agora);
-    for (const c of slitherCobras) {
-        if (!c.viva) continue;
-        if (c.controlador === 'bot') slitherDecidirBot(c, agora);
-        slitherMoverCobra(c, dt);
-        slitherTurboDreno(c, dt);
-        slitherComerPelotas(c);
+    /* ONDA 1 — subpassos de colisão: em turbo (260 px/s) duas cobras
+       em rota de choque andam 520 px/s uma contra a outra — num quadro
+       de 50 ms isso é 26 px, mais que a menor soma de raios de cabeça
+       (16 px), e a colisão podia ser pulada. Divide o passo em n
+       subpassos de no máximo 9,6 px de aproximação relativa (60% da
+       menor soma) e move + drena o turbo + come pelotas + verifica a
+       colisão em cada um (n=1 a 60 fps). Controle, respawn e câmera
+       continuam uma vez por quadro, fora do laço. */
+    const nSub = Math.min(4, Math.max(1, Math.ceil(520 * dt / 9.6)));
+    const dts = dt / nSub;
+    for (let s = 0; s < nSub; s++) {
+        for (const c of slitherCobras) {
+            if (!c.viva) continue;
+            if (c.controlador === 'bot') slitherDecidirBot(c, agora);
+            slitherMoverCobra(c, dts);
+            slitherTurboDreno(c, dts);
+            slitherComerPelotas(c);
+        }
+        slitherVerificarColisoes();
+        if (!slitherJogador || !slitherJogador.viva) break; /* jogador morto: a partida acabou */
     }
-    slitherVerificarColisoes();
     slitherRespawnBots(agora);
     /* v3 — rede de segurança do respawn: se por qualquer caminho a
        lista de bots ficar menor que o esperado (morte fora da arena,
@@ -8079,9 +11974,10 @@ function slitherRenderPagina() {
 function slitherLigarPagina() {
     ligarBotao('openSlitherPage', () => showScreen('slitherPage'));
     ligarBotao('slitherJogar', () => {
+        /* A Arena Snake não vira o modo salvo: o modo 2D do jogador fica
+           guardado no localStorage, e só a memória usa 'Slither' durante
+           a partida — voltar à Central restaura o modo 2D (ver home()). */
         mapMode = 'Slither';
-        localStorage.snakeMapMode = 'Slither';
-        if ($('settingModeLabel')) $('settingModeLabel').textContent = 'Arena Snake';
         begin();
     });
     ligarBotao('slitherOnlineBtn', () => {
@@ -8196,6 +12092,22 @@ window.__slither = {
            testada à parte, com colisão real). */
         if (slitherJogador && slitherJogador.viva) { slitherJogador.protecaoAte = 0; slitherMatarCobra(slitherJogador, { tipo: 'debug' }); }
     },
+    fimComPlacar(pontosJogador, pontosBots) {
+        /* fim de partida com placar fixo (só para os testes): fixa os
+           pontos do jogador e dos 8 bots e encerra pelo caminho real
+           (slitherMatarCobra → slitherFimDeJogo) — a colocação e o
+           recorde saem do placar fixado, não do acaso da partida. O
+           loop é pausado antes, para nenhum bot comer nem pontuar
+           entre fixar o placar e morrer. */
+        if (!slitherJogador || !slitherAtivo || !run) return false;
+        paused = true;
+        slitherJogador.score = pontosJogador;
+        score = pontosJogador;
+        slitherCobras.filter(c => !c.ehJogador).forEach((c, i) => { c.score = Number(pontosBots[i]) || 0; });
+        slitherJogador.protecaoAte = 0;
+        slitherMatarCobra(slitherJogador, { tipo: 'debug' });
+        return true;
+    },
     semProtecao() {
         /* desliga a proteção inicial do jogador (só para os testes de
            colisão: sem isso, um choque montado nos primeiros 3 s da
@@ -8253,3 +12165,30 @@ window.__slither = {
     },
     versao: 'slither-v4'
 };
+
+/* =========================================================
+   ONDA 5 — ITEM 6 · PWA / INSTALÁVEL
+   Registra o service worker (sw.js) para o jogo funcionar
+   offline depois da primeira visita. Totalmente guardado:
+   só em http(s) (file:// não tem service worker), só se o
+   navegador tiver o recurso, e qualquer falha é só um aviso
+   no console — o carregamento do jogo nunca depende dele.
+========================================================= */
+(function registrarServiceWorkerOnda5() {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+    const registrar = () => {
+        navigator.serviceWorker.register('sw.js').catch((erro) => {
+            console.warn('PWA: service worker não registrado (o jogo continua normal).', erro);
+        });
+    };
+    if (document.readyState === 'complete') registrar();
+    else window.addEventListener('load', registrar);
+})();
+if (typeof window !== 'undefined' && window.__onda5) {
+    window.__onda5.pwa = {
+        manifest: 'manifest.json',
+        serviceWorker: 'sw.js',
+        registrado: () => !!(navigator.serviceWorker && navigator.serviceWorker.controller)
+    };
+}
