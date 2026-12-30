@@ -2113,6 +2113,84 @@ function nexusGradiente(chave, criar) {
    DragaoLendario abaixo (os círculos se sobrepõem e formam o tubo). */
 let nexusDragaoCorpoAtivo = false;
 
+/* REMODEL GRUPO 1 (28/12/2026) — paleta fixa das 10 skins remodeladas.
+   Antes, Solida/Listrada/Gradiente/Neon herdavam a cor global `color`
+   (sorteada por sessão) e a cauda longa (elos além do 20º, ramo
+   `simples`) também usava `color` para TODAS as skins. Com a paleta
+   fixa, o corpo, a prévia e a cauda têm sempre a mesma cor, em toda
+   sessão. Skins fora do grupo caem no `|| color` e não mudam nada.
+   REMODEL GRUPO 2 (28/12/2026): Retro e Fantasma entram na paleta
+   fixa pelo mesmo motivo — as duas também herdavam a `color` da
+   sessão na prévia (Retro: verde sorteado; Fantasma: quadrado pálido
+   na cor sorteada). Retro usa o verde-fósforo da tela CRT;
+   Fantasma, o lavanda pálido do lençol fantasma.
+   REMODEL GRUPO 3 (28/12/2026): as 10 do grupo entram na paleta
+   fixa — o corpo delas nunca usou a `color`, mas a cauda longa (elos
+   além do 20º, ramo `simples`) caía no `|| color` e saía verde
+   clássico para TODAS as skins. Agora a cauda de cada uma tem a cor
+   da própria pele (a da Quimera é a cor da mistura).
+   REMODEL GRUPO 4 (28/12/2026): as 10 do grupo entram na paleta
+   fixa pelo mesmo motivo da cauda — e a Pixel também herdava a
+   `color` no corpo (a base era `fillStyle = color`, sorteada por
+   sessão); agora tem paleta própria fixa (#2fae5f). */
+const NEXUS_COR_BASE_FIXA = {
+    Solida: '#00a854', Listrada: '#0d8a44', Gradiente: '#00b38a',
+    Neon: '#00e5ff', Metalica: '#9a9aa2', Prateada: '#d8d8de',
+    Titanio: '#5a6673', Aco: '#7d8ea3', Cromada: '#c8ccd2', Sombria: '#3a2a63',
+    Retro: '#35e05e', Fantasma: '#c9cdf5',
+    Vulcanica: '#4a1e12', Eletrica: '#1d4e89', Sanguinea: '#8a0f1e',
+    Marinha: '#0a5a8a', Celestial: '#283a7a', Cavaleiro: '#8a8f99',
+    Runico: '#3d3358', Samurai: '#a8162a', Obsidiana: '#2a2145',
+    Quimera: '#9a5fd0',
+    Vazio: '#0a0618', Nebulosa: '#5a2ea6', BuracoNegro: '#0d0518',
+    Lendario: '#c9a227', Holografica: '#b8c8ff', Brasil: '#009c3b',
+    Tribal: '#120b08', Pixel: '#2fae5f', Coracao: '#ff5c8a',
+    Natalina: '#0c6e34'
+};
+function nexusCorBase(s) { return NEXUS_COR_BASE_FIXA[s] || color; }
+
+/* RUNA — constrói o caminho da runa de índice `runa` (0–3), centrada
+   em (cx, cy) com raio r. Só constrói o caminho (moveTo/lineTo/arc);
+   quem chama dá o stroke (a Rúnico remodelada chama 2×: manto largo
+   translúcido + núcleo fino claro). Ciclo de 4 runas, por elo:
+   0 losango com cruz · 1 triângulo com ponto · 2 três barras com
+   travessa · 3 X com círculo. (REMODEL GRUPO 3, 28/12/2026.) */
+function desenharRunaPath(g, runa, cx, cy, r) {
+    if (runa === 0) {
+        g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath();
+        g.moveTo(cx, cy - r * 0.55); g.lineTo(cx, cy + r * 0.55);
+        g.moveTo(cx - r * 0.55, cy); g.lineTo(cx + r * 0.55, cy);
+    } else if (runa === 1) {
+        g.moveTo(cx, cy - r); g.lineTo(cx + r * 0.9, cy + r * 0.75); g.lineTo(cx - r * 0.9, cy + r * 0.75); g.closePath();
+        g.moveTo(cx, cy + r * 0.1);
+        g.arc(cx, cy + r * 0.1, Math.max(1, r * 0.12), 0, Math.PI * 2);
+    } else if (runa === 2) {
+        g.moveTo(cx - r * 0.6, cy - r); g.lineTo(cx - r * 0.6, cy + r);
+        g.moveTo(cx, cy - r); g.lineTo(cx, cy + r);
+        g.moveTo(cx + r * 0.6, cy - r); g.lineTo(cx + r * 0.6, cy + r);
+        g.moveTo(cx - r * 0.85, cy); g.lineTo(cx + r * 0.85, cy);
+    } else {
+        g.moveTo(cx - r * 0.7, cy - r * 0.7); g.lineTo(cx + r * 0.7, cy + r * 0.7);
+        g.moveTo(cx + r * 0.7, cy - r * 0.7); g.lineTo(cx - r * 0.7, cy + r * 0.7);
+        g.moveTo(cx + r * 0.45, cy);
+        g.arc(cx, cy, r * 0.45, 0, Math.PI * 2);
+    }
+}
+
+/* ESTRELA DE 4 PONTAS — constrói o caminho da estrela ("sparkle")
+   centrada em (cx, cy) com raio r. Só constrói o caminho (moveTo/
+   quadraticCurveTo); quem chama dá o fill. Usada pelo Vazio e pela
+   Lendario remodeladas (REMODEL GRUPO 4, 28/12/2026). */
+function desenharEstrela4Pontas(g, cx, cy, r) {
+    g.beginPath();
+    g.moveTo(cx, cy - r);
+    g.quadraticCurveTo(cx, cy, cx + r, cy);
+    g.quadraticCurveTo(cx, cy, cx, cy + r);
+    g.quadraticCurveTo(cx, cy, cx - r, cy);
+    g.quadraticCurveTo(cx, cy, cx, cy - r);
+    g.closePath();
+}
+
 function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
     g = g || ctx;
     const m = cell * 0.05;
@@ -2133,107 +2211,249 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
                nada a desenhar por segmento. */
             return;
         }
-        g.fillStyle = (i % 2 === 0) ? color : corEscura(color);
+        g.fillStyle = (i % 2 === 0) ? nexusCorBase(skin) : corEscura(nexusCorBase(skin));
         g.fillRect(px + m, py + m, tam, tam);
         return;
     }
 
     if (skin === 'Listrada') {
-        g.fillStyle = (i % 2 === 0) ? color : corEscura(color);
-        g.fillRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: faixa diagonal clara cruzando o segmento
-           + filete escuro na borda, mantendo a alternância de cores. */
-        g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        /* LISTRADA — REMODEL GRUPO 1 (28/12/2026): listras que correm
+           pelo corpo. Paleta fixa (não herda mais a `color` da sessão):
+           verde-mata com duas listras lima por elo; o deslocamento da
+           listra avança com i, então a listra parece continuar de um
+           elo ao outro ao longo do corpo. Escamas sutis por baixo. */
+        const mata = nexusGradiente('Listrada|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#0d8a44');
+            gr.addColorStop(0.55, '#067a38');
+            gr.addColorStop(1, '#045c2a');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = mata;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        g.strokeStyle = 'rgba(0, 60, 25, 0.28)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        for (let f = 0; f < 2; f++) {
+            const yL = py + cell * (0.34 + f * 0.32);
+            const deslL = (i % 2 === 0) ? 0 : cell * 0.15;
+            for (let c = 0; c < 3; c++) {
+                g.beginPath();
+                g.arc(px + cell * 0.2 + c * cell * 0.3 + deslL - cell * 0.08, yL, cell * 0.15, 0, Math.PI);
+                g.stroke();
+            }
+        }
+        /* duas listras diagonais lima; a fase anda 0.35 de célula por
+           elo, costurando a listra ao longo do corpo. Clipadas ao
+           quadrado do elo para não vazar para o tabuleiro. */
+        const faseL = ((i * 0.35) % 1) * tam;
+        const pulsoL = 0.75 + Math.sin(tSkin / 700 + i * 0.5) * 0.25;
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = `rgba(200, 255, 94, ${0.55 * pulsoL + 0.35})`;
+        for (let b = 0; b < 2; b++) {
+            const x0 = px + m + faseL + b * tam * 0.5 - tam * 0.5;
+            g.beginPath();
+            g.moveTo(x0, py + tam + m);
+            g.lineTo(x0 + tam * 0.34, py + m);
+            g.lineTo(x0 + tam * 0.5, py + m);
+            g.lineTo(x0 + tam * 0.16, py + tam + m);
+            g.closePath();
+            g.fill();
+        }
+        g.strokeStyle = 'rgba(20, 60, 10, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.03);
         g.beginPath();
-        g.moveTo(px + m, py + tam + m);
-        g.lineTo(px + m + tam * 0.38, py + m);
-        g.lineTo(px + m + tam * 0.6, py + m);
-        g.lineTo(px + m + tam * 0.22, py + tam + m);
-        g.closePath();
-        g.fill();
-        g.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-        g.lineWidth = Math.max(1, cell * 0.04);
-        g.beginPath();
-        g.moveTo(px + m, py + tam + m);
-        g.lineTo(px + m + tam * 0.38, py + m);
+        g.moveTo(px + m + faseL - tam * 0.5, py + tam + m);
+        g.lineTo(px + m + faseL - tam * 0.16, py + m);
         g.stroke();
-        g.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        g.restore();
+        g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.12));
+        g.strokeStyle = 'rgba(0, 50, 20, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Gradiente') {
+        /* GRADIENTE — REMODEL GRUPO 1 (28/12/2026): vidro iridescente.
+           Paleta fixa (não herda mais a `color` da sessão): o degradê
+           agora corre ao longo do corpo — verde-água na cabeça até
+           lima na cauda — com brilho de vidro, reflexo especular que
+           desliza (só alpha, sem gradiente novo) e escamas sutis. */
         const t2 = tamanho > 1 ? i / (tamanho - 1) : 0;
-        g.fillStyle = misturarComPreto(color, t2 * 0.65);
+        const matizG = 168 - t2 * 88; /* 168 (verde-água) → 80 (lima) */
+        g.fillStyle = `hsl(${matizG}, 88%, ${42 + t2 * 6}%)`;
         g.fillRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: brilho superior e sombra inferior fixos,
-           dando volume ao degradê do corpo sem animação nova. */
-        g.fillStyle = 'rgba(255, 255, 255, 0.12)';
-        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.16));
-        g.fillStyle = 'rgba(0, 0, 0, 0.18)';
-        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.16), tam, Math.max(1, cell * 0.16));
-        g.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-        g.lineWidth = Math.max(1, cell * 0.03);
+        g.strokeStyle = 'rgba(0, 50, 40, 0.22)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        for (let f = 0; f < 2; f++) {
+            const yG = py + cell * (0.34 + f * 0.32);
+            const deslG = (i % 2 === 0) ? 0 : cell * 0.15;
+            for (let c = 0; c < 3; c++) {
+                g.beginPath();
+                g.arc(px + cell * 0.2 + c * cell * 0.3 + deslG - cell * 0.08, yG, cell * 0.15, 0, Math.PI);
+                g.stroke();
+            }
+        }
+        /* brilho de vidro no topo + reflexo especular que desliza
+           pelo corpo (posição por elo + tempo; congela em t=0). */
+        g.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.15));
+        g.fillStyle = 'rgba(0, 0, 0, 0.20)';
+        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.15), tam, Math.max(1, cell * 0.15));
+        const xEsp = px + m + (((tSkin / 1400 + i * 0.17) % 1.4) - 0.2) * tam;
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        g.beginPath();
+        g.moveTo(xEsp, py + tam + m);
+        g.lineTo(xEsp + tam * 0.22, py + m);
+        g.lineTo(xEsp + tam * 0.38, py + m);
+        g.lineTo(xEsp + tam * 0.16, py + tam + m);
+        g.closePath();
+        g.fill();
+        g.restore();
+        g.strokeStyle = 'rgba(0, 40, 30, 0.35)';
+        g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Neon') {
-        g.shadowBlur = (i === 0 ? cell * 0.6 : 0);
-        g.shadowColor = color;
-        g.fillStyle = color;
-        g.fillRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: contorno duplo — núcleo claro por dentro
-           e moldura da própria cor por fora. (Não mexe no brilho:
-           o glow da cabeça continua vazando como antes.) */
-        g.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-        g.lineWidth = Math.max(1, cell * 0.05);
-        g.strokeRect(px + m + cell * 0.09, py + m + cell * 0.09, tam - cell * 0.18, tam - cell * 0.18);
-        g.globalAlpha = 0.5;
-        g.strokeStyle = color;
+        /* NEON — REMODEL GRUPO 1 (28/12/2026): tubo de neon de verdade.
+           Paleta fixa ciano (não herda mais a `color` da sessão): halo
+           em camadas translúcidas ao redor do tubo (sem shadowBlur por
+           segmento), tubo com gradiente em cache e filamento branco
+           quente no centro. O halo pulsa com EFEITOS ligado (só alpha)
+           e congela em t=0 com ele desligado. */
+        const pulsoN = 0.75 + Math.sin(tSkin / 300 + i * 0.6) * 0.25;
+        g.fillStyle = `rgba(0, 229, 255, ${0.10 * pulsoN})`;
+        g.fillRect(px + m - cell * 0.05, py + m - cell * 0.05, tam + cell * 0.1, tam + cell * 0.1);
+        g.fillStyle = `rgba(0, 229, 255, ${0.16 * pulsoN})`;
+        g.fillRect(px + m - cell * 0.02, py + m - cell * 0.02, tam + cell * 0.04, tam + cell * 0.04);
+        const tubo = nexusGradiente('Neon|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#d8fbff');
+            gr.addColorStop(0.45, '#00e5ff');
+            gr.addColorStop(1, '#0090b8');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = tubo;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* filamento: núcleo branco quente no centro do tubo. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        g.fillRect(px + m, py + cell * 0.42, tam, Math.max(1.5, cell * 0.14));
+        g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.08));
+        g.strokeStyle = 'rgba(0, 180, 220, 0.65)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
-        g.globalAlpha = 1;
 
     } else if (skin === 'Retro') {
-        /* Retrô: pixel de fliperama com brilho de tela CRT,
-           cantos queimados e linha de varredura passando. */
-        g.fillStyle = color;
+        /* RETRÔ — REMODEL GRUPO 2 (28/12/2026): tela CRT de fliperama
+           de verdade. Paleta fixa (não herda mais a `color` da sessão):
+           vidro escuro de tubo com pixels GRANDES de fósforo verde
+           (grade 2×2 legível, padrão por elo), scanline brilhante que
+           atravessa a cobra inteira e borda com glow de tela antiga.
+           A scanline desce com EFEITOS ligado e congela em t=0. */
+        const vidro = nexusGradiente('Retro|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#12512a');
+            gr.addColorStop(0.5, '#0d3d1e');
+            gr.addColorStop(1, '#072512');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = vidro;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* brilho de fósforo sobre o vidro: a tela acesa, não apagada. */
+        g.fillStyle = 'rgba(53, 224, 94, 0.15)';
         g.fillRect(px + m, py + m, tam, tam);
-        g.fillStyle = 'rgba(255, 255, 255, 0.22)';
-        g.fillRect(px + cell * 0.14, py + cell * 0.14, cell * 0.22, cell * 0.22);
-        g.fillStyle = 'rgba(0, 0, 0, 0.25)';
-        g.fillRect(px + cell * 0.60, py + cell * 0.60, cell * 0.26, cell * 0.26);
-        const linhaCrt = (tSkin / 6 + i * 13) % cell;
-        g.fillStyle = 'rgba(0, 0, 0, 0.14)';
-        g.fillRect(px + m, py + m + linhaCrt, tam, Math.max(1, cell * 0.06));
-        g.strokeStyle = '#000';
-        g.lineWidth = Math.max(1, cell * 0.09);
+        /* pixels grandes de fósforo: 4 quadrados por elo, 2/3 acesos,
+           padrão fixo por elo (determinístico, sem tSkin). */
+        const pxR = [[0.16, 0.16], [0.56, 0.16], [0.16, 0.56], [0.56, 0.56]];
+        for (let q = 0; q < 4; q++) {
+            const aceso = (i + q) % 3 !== 0;
+            g.fillStyle = aceso ? (q % 2 === 0 ? '#57ff7e' : '#8dffab') : 'rgba(18, 90, 40, 0.9)';
+            g.fillRect(px + cell * pxR[q][0], py + cell * pxR[q][1], cell * 0.28, cell * 0.28);
+        }
+        /* scanline: faixa clara que varre o tubo de cima a baixo,
+           atravessando o elo inteiro (não só um risquinho). */
+        const yCrt = py + m + ((tSkin / 6 + i * 13) % tam);
+        g.fillStyle = 'rgba(140, 255, 170, 0.30)';
+        g.fillRect(px + m, yCrt, tam, Math.max(1.5, cell * 0.10));
+        g.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.10));
+        g.strokeStyle = 'rgba(87, 255, 126, 0.55)';
+        g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Gelo') {
-        /* Gelo: cristal translúcido congelado, com rachaduras
-           internas, aura fria pulsando e uma faísca de sol
-           na neve de vez em quando. */
+        /* GELO — REMODEL GRUPO 2 (28/12/2026): gelo de verdade, com
+           profundidade. Sem shadowBlur (o halo da cabeça agora são
+           2 retângulos translúcidos, como o Neon do Grupo 1): bloco
+           translúcido em gradiente estático em cache (o tabuleiro
+           aparece por baixo, dando espessura), núcleo claro interno,
+           geada (pontinhos brancos fixos por elo), rachadura em
+           zigue-zague que atravessa o elo de cima a baixo (a inclinação
+           alterna por elo, então as rachaduras se costuram ao longo
+           do corpo nos trechos retos) e reflexo especular diagonal.
+           O pulso frio só mexe no alpha do brilho — congela em t=0. */
         const frio = Math.sin(tSkin / 350 + i * 0.55) * 0.5 + 0.5;
-        const gelo = nexusGradiente('Gelo|' + cell + '|' + i + '|' + Math.round(frio * 10), () => {
+        const gelo = nexusGradiente('Gelo|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, `rgba(190, 235, 255, ${0.72 + frio * 0.18})`);
-            gr.addColorStop(0.5, `rgba(120, 195, 240, ${0.6 + frio * 0.2})`);
-            gr.addColorStop(1, `rgba(70, 140, 200, ${0.7 + frio * 0.15})`);
+            gr.addColorStop(0, 'rgba(223, 246, 255, 0.92)');
+            gr.addColorStop(0.5, 'rgba(140, 205, 245, 0.85)');
+            gr.addColorStop(1, 'rgba(63, 143, 201, 0.9)');
             return gr;
         });
-        g.shadowBlur = (i === 0 ? cell * (0.1 + frio * 0.3) : 0);
-        g.shadowColor = '#9fdcff';
+        if (i === 0) {
+            g.fillStyle = 'rgba(159, 220, 255, 0.14)';
+            g.fillRect(px + m - cell * 0.05, py + m - cell * 0.05, tam + cell * 0.1, tam + cell * 0.1);
+            g.fillStyle = 'rgba(159, 220, 255, 0.20)';
+            g.fillRect(px + m - cell * 0.02, py + m - cell * 0.02, tam + cell * 0.04, tam + cell * 0.04);
+        }
         g.save(); g.translate(px, py);
         g.fillStyle = gelo;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.shadowBlur = 0;
-        g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        g.lineWidth = Math.max(1, cell * 0.035);
-        const semeG = (i * 7919) % 5;
+        /* núcleo claro interno: a "espessura" do bloco de gelo. */
+        g.fillStyle = 'rgba(235, 250, 255, 0.28)';
+        g.fillRect(px + m + cell * 0.1, py + m + cell * 0.08, tam * 0.8, tam * 0.42);
+        /* geada: 5 pontinhos brancos fixos por elo (semente por i). */
+        g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        for (let k = 0; k < 5; k++) {
+            const fx = ((i * 37 + k * 53) % 80) / 100;
+            const fy = ((i * 61 + k * 29) % 80) / 100;
+            g.fillRect(px + m + fx * tam, py + m + fy * tam, Math.max(1, cell * 0.035), Math.max(1, cell * 0.035));
+        }
+        /* rachadura: zigue-zague de cima a baixo do elo; a inclinação
+           alterna por elo (par/ímpar), costurando a rachadura no corpo. */
+        const espG = (i % 2 === 0) ? 1 : -1;
+        const xTopo = px + cell * (0.5 + espG * 0.18);
+        const xMeio = px + cell * (0.5 - espG * 0.2);
+        const xBase = px + cell * (0.5 + espG * 0.14);
+        g.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        g.lineWidth = Math.max(1, cell * 0.04);
         g.beginPath();
-        g.moveTo(px + cell * (0.15 + semeG * 0.05), py + cell * 0.2);
-        g.lineTo(px + cell * (0.42 + semeG * 0.04), py + cell * 0.5);
-        g.lineTo(px + cell * (0.25 + semeG * 0.06), py + cell * 0.8);
+        g.moveTo(xTopo, py + m);
+        g.lineTo(xMeio, py + cell * 0.5);
+        g.lineTo(xBase, py + tam + m);
         g.stroke();
+        /* reflexo especular diagonal, clipado ao elo. */
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = `rgba(255, 255, 255, ${0.20 + frio * 0.14})`;
+        g.beginPath();
+        g.moveTo(px + m + cell * 0.12, py + tam + m);
+        g.lineTo(px + m + cell * 0.42, py + m);
+        g.lineTo(px + m + cell * 0.58, py + m);
+        g.lineTo(px + m + cell * 0.28, py + tam + m);
+        g.closePath();
+        g.fill();
+        g.restore();
         g.strokeStyle = `rgba(235, 252, 255, ${0.65 + frio * 0.35})`;
         g.lineWidth = Math.max(1, cell * 0.055);
         g.strokeRect(px + m, py + m, tam, tam);
@@ -2243,13 +2463,21 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.fillRect(px + cell * 0.475, py, cell * 0.05, cell * 0.16);
         }
 
-    /* ESPINHADA — redesenhada: pele escamada escura com um
-       espinho ósseo saindo do topo, alternando de tamanho. */
+    /* ESPINHADA — REMODEL GRUPO 2 (28/12/2026): pele escamada escura
+       com espinha dorsal. O espinho bom foi mantido, mas agora são
+       DOIS por elo, inclinados ao longo do corpo: a inclinação cicla
+       com i (-20°, 0°, +20°), então numa fileira os espinhos parecem
+       deitar seguindo a curva do corpo em vez de apontarem todos para
+       cima. (A direção exata de cada elo não chega em
+       desenharSegmento — a assinatura não tem direção — então o ciclo
+       por i é a aproximação dentro do desenho por segmento.) Uma linha
+       de espinha liga as bases dos espinhos e 2 fileiras de escamas
+       dão pele ao corpo marrom, antes liso. */
     } else if (skin === 'Espinhada') {
         const escamas = nexusGradiente('Espinhada|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#3a1f1f');
-            gr.addColorStop(0.5, '#5c2b28');
+            gr.addColorStop(0, '#452424');
+            gr.addColorStop(0.5, '#75382f');
             gr.addColorStop(1, '#2a1414');
             return gr;
         });
@@ -2257,121 +2485,298 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillStyle = escamas;
         g.fillRect(m, m, tam, tam);
         g.restore();
+        /* escamas: 2 fileiras de arcos sobrepostos, deslocadas por elo. */
+        g.strokeStyle = 'rgba(232, 180, 154, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.03);
+        for (let f = 0; f < 2; f++) {
+            const yE = py + cell * (0.42 + f * 0.3);
+            const deslE = (i % 2 === 0) ? 0 : cell * 0.15;
+            for (let c = 0; c < 3; c++) {
+                g.beginPath();
+                g.arc(px + cell * 0.2 + c * cell * 0.3 + deslE - cell * 0.08, yE, cell * 0.15, 0, Math.PI);
+                g.stroke();
+            }
+        }
+        /* linha da espinha ao longo do topo do elo. */
+        g.fillStyle = 'rgba(20, 8, 8, 0.55)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.06));
+        /* espinhos ósseos: um grande no centro e um menor ao lado, com
+           a inclinação ciclando por elo para deitar ao longo do corpo. */
+        const inclE = ((i % 3) - 1) * 0.35;
+        const espinho = (cxE, compE, incl) => {
+            g.save();
+            g.translate(cxE, py + m);
+            g.rotate(incl);
+            g.fillStyle = '#d8cbb0';
+            g.beginPath();
+            g.moveTo(-cell * 0.09, 0);
+            g.lineTo(0, -compE);
+            g.lineTo(cell * 0.09, 0);
+            g.closePath();
+            g.fill();
+            g.strokeStyle = 'rgba(20, 15, 10, 0.6)';
+            g.lineWidth = Math.max(1, cell * 0.025);
+            g.stroke();
+            g.restore();
+        };
+        espinho(px + cell * 0.5, cell * 0.40, inclE);
+        espinho(px + cell * ((i % 2 === 0) ? 0.2 : 0.8), cell * 0.26, -inclE);
         g.strokeStyle = 'rgba(0, 0, 0, 0.4)';
         g.lineWidth = Math.max(1, cell * 0.03);
         g.strokeRect(px + m, py + m, tam, tam);
-        const grandeE = i % 2 === 0;
-        const compE = cell * (grandeE ? 0.34 : 0.22);
-        g.fillStyle = '#d8cbb0';
-        g.beginPath();
-        g.moveTo(px + cell * 0.32, py + m);
-        g.lineTo(px + cell * 0.5, py + m - compE);
-        g.lineTo(px + cell * 0.68, py + m);
-        g.closePath();
-        g.fill();
-        g.strokeStyle = 'rgba(20, 15, 10, 0.6)';
-        g.lineWidth = Math.max(1, cell * 0.025);
-        g.stroke();
 
-    /* CAMUFLADA — redesenhada: padrão de manchas militares
-       fixo (mesmo desenho toda vez), 3 tons de verde. */
+    /* CAMUFLADA — REMODEL GRUPO 2 (28/12/2026): camuflagem orgânica
+       que continua de elo a elo. A mancha grande de cada elo é maior
+       que o elo e seu centro desliza devagar com i (seno), então ela
+       transborda para o elo vizinho e a mancha parece uma só ao longo
+       do corpo — nada de 4 borrões idênticos. 3 tons de verde + folha
+       seca, nervuras de folha e pintinhas de mato para a textura. */
     } else if (skin === 'Camuflada') {
-        g.fillStyle = '#3d4d2c';
-        g.fillRect(px + m, py + m, tam, tam);
-        const manchasC = [
-            [0.22, 0.28, 0.30, '#26311a'],
-            [0.68, 0.24, 0.24, '#5a6b3a'],
-            [0.30, 0.68, 0.26, '#5a6b3a'],
-            [0.72, 0.66, 0.22, '#26311a']
+        const mato = nexusGradiente('Camuflada|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#55703a');
+            gr.addColorStop(0.55, '#42562f');
+            gr.addColorStop(1, '#33431f');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = mato;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        const tonsC = ['#26311a', '#5a6b3a', '#6d7a44'];
+        /* mancha-mãe: elipse grande que transborda o elo; o centro
+           desliza com i, costurando a camuflagem ao longo do corpo. */
+        const cxC = px + cell * (0.5 + 0.15 * Math.sin(i * 0.7));
+        const cyC = py + cell * (0.5 + 0.12 * Math.cos(i * 0.9));
+        g.fillStyle = tonsC[i % 3];
+        g.beginPath();
+        g.ellipse(cxC, cyC, cell * 0.44, cell * 0.30, 0.6, 0, Math.PI * 2);
+        g.fill();
+        /* manchas satélites: 2 menores, nos outros tons, fixas por elo. */
+        const satC = [
+            [((i * 41 + 13) % 70) / 100, ((i * 23 + 57) % 70) / 100, 0.20, tonsC[(i + 1) % 3]],
+            [((i * 53 + 61) % 70) / 100, ((i * 31 + 7) % 70) / 100, 0.16, tonsC[(i + 2) % 3]]
         ];
-        manchasC.forEach(mc => {
-            g.fillStyle = mc[3];
+        satC.forEach(sc => {
+            g.fillStyle = sc[3];
             g.beginPath();
-            g.ellipse(px + cell * mc[0], py + cell * mc[1], cell * mc[2], cell * mc[2] * 0.62, 0.6, 0, Math.PI * 2);
+            g.ellipse(px + cell * sc[0], py + cell * sc[1], cell * sc[2], cell * sc[2] * 0.62, -0.5, 0, Math.PI * 2);
             g.fill();
         });
-        g.strokeStyle = 'rgba(15, 20, 10, 0.55)';
+        /* folha seca (tom quente) em 1 de cada 3 elos + nervuras. */
+        if (i % 3 === 0) {
+            g.fillStyle = 'rgba(122, 107, 53, 0.85)';
+            g.beginPath();
+            g.ellipse(px + cell * 0.72, py + cell * 0.3, cell * 0.14, cell * 0.08, 0.7, 0, Math.PI * 2);
+            g.fill();
+        }
+        g.strokeStyle = 'rgba(210, 225, 160, 0.22)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        g.beginPath();
+        g.moveTo(px + cell * 0.15, py + cell * 0.62);
+        g.quadraticCurveTo(px + cell * 0.5, py + cell * (0.5 + 0.12 * Math.sin(i)), px + cell * 0.85, py + cell * 0.58);
+        g.stroke();
+        g.fillStyle = 'rgba(20, 30, 12, 0.5)';
+        for (let k = 0; k < 4; k++) {
+            const sx = ((i * 47 + k * 31) % 85) / 100;
+            const sy = ((i * 19 + k * 43) % 85) / 100;
+            g.fillRect(px + m + sx * tam, py + m + sy * tam, Math.max(1, cell * 0.03), Math.max(1, cell * 0.03));
+        }
+        g.strokeStyle = 'rgba(15, 20, 10, 0.5)';
         g.lineWidth = Math.max(1, cell * 0.035);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Fantasma') {
-        g.globalAlpha = 0.45;
-        g.fillStyle = color;
-        g.fillRect(px + m, py + m, tam, tam);
-        g.globalAlpha = 0.9;
-        g.strokeStyle = color;
-        g.lineWidth = Math.max(1, cell * 0.06);
-        g.strokeRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: brilho de aparição no canto superior e
-           dois olhinhos brancos nos segmentos pares, sem mudar a
-           transparência fantasma. (O globalAlpha continua em 0.9 no
-           fim, como antes — não há reset aqui de propósito.) */
-        g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        /* FANTASMA — REMODEL GRUPO 2 (28/12/2026): fantasma de
+           verdade, não quadrado pálido. Paleta fixa (não herda mais a
+           `color` da sessão): lençol ondulado translúcido com bainha
+           em 3 ondas (nada de cantos quadrados), bruma ao redor e
+           NENHUM olho no corpo — o rosto fica só na cabeça genérica,
+           como nas outras skins. O lençol balança devagar com EFEITOS
+           ligado (só o translate) e congela em t=0. O globalAlpha
+           volta a 1 no fim (antes vazava 0.9 para os desenhos
+           seguintes da prévia). */
+        const bobF = Math.sin(tSkin / 600 + i * 0.8) * cell * 0.03;
+        g.save();
+        g.translate(0, bobF);
+        g.globalAlpha = 0.62;
+        g.fillStyle = '#c9cdf5';
         g.beginPath();
-        g.ellipse(px + cell * 0.32, py + cell * 0.3, cell * 0.16, cell * 0.1, -0.5, 0, Math.PI * 2);
+        g.moveTo(px + cell * 0.12, py + cell * 0.85);
+        g.quadraticCurveTo(px + cell * 0.12, py + cell * 0.18, px + cell * 0.5, py + cell * 0.10);
+        g.quadraticCurveTo(px + cell * 0.88, py + cell * 0.18, px + cell * 0.88, py + cell * 0.85);
+        g.quadraticCurveTo(px + cell * 0.78, py + cell * 0.68, px + cell * 0.66, py + cell * 0.85);
+        g.quadraticCurveTo(px + cell * 0.56, py + cell * 0.68, px + cell * 0.44, py + cell * 0.85);
+        g.quadraticCurveTo(px + cell * 0.32, py + cell * 0.68, px + cell * 0.12, py + cell * 0.85);
+        g.closePath();
         g.fill();
-        if (i % 2 === 0) {
-            g.fillStyle = 'rgba(255, 255, 255, 0.75)';
-            g.fillRect(px + cell * 0.3, py + cell * 0.42, Math.max(1, cell * 0.07), Math.max(1, cell * 0.07));
-            g.fillRect(px + cell * 0.62, py + cell * 0.42, Math.max(1, cell * 0.07), Math.max(1, cell * 0.07));
+        /* brilho de aparição no topo do lençol. */
+        g.globalAlpha = 0.35;
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.ellipse(px + cell * 0.38, py + cell * 0.3, cell * 0.18, cell * 0.11, -0.5, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = 0.75;
+        g.strokeStyle = '#e6e9ff';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.stroke();
+        g.restore();
+        /* bruma: 3 bolhas frias ao redor do lençol, fixas por elo
+           (a deriva com tSkin congela em t=0). */
+        for (let w = 0; w < 3; w++) {
+            const faseW = (tSkin / 1400 + i * 0.3 + w * 0.33) % 1;
+            const wx = px + cell * (0.2 + ((i * 29 + w * 41) % 60) / 100);
+            const wy = py + cell * (0.78 - faseW * 0.5);
+            g.fillStyle = `rgba(200, 205, 255, ${(1 - faseW) * 0.12})`;
+            g.beginPath();
+            g.arc(wx, wy, Math.max(1.5, cell * (0.14 + w * 0.04)), 0, Math.PI * 2);
+            g.fill();
         }
+        g.globalAlpha = 1;
 
     } else if (skin === 'ArcoIris') {
-        const matiz = (i * 18 + tSkin / 15) % 360;
-        g.fillStyle = `hsl(${matiz}, 80%, 55%)`;
-        g.fillRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: brilho superior e contorno escuro fino,
-           dando volume ao arco-íris sem tocar no giro de matiz. */
-        g.fillStyle = 'rgba(255, 255, 255, 0.16)';
-        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.18));
+        /* ARCO-ÍRIS — REMODEL GRUPO 2 (28/12/2026): o arco-íris agora
+           FLUI ao longo do corpo. Cada elo é um gradiente horizontal
+           em cache do matiz da sua posição até o matiz do próximo elo
+           (vermelho na cabeça → violeta na cauda), então não há mais
+           quadrados de cor chapada nem costura visível entre elos.
+           Com EFEITOS ligado o espectro inteiro desliza devagar
+           (deriva lenta, sem quebrar a continuidade); com ele
+           desligado congela em t=0. Sem estrela e sem moldura
+           dourada — é o que separa esta skin da Lendario (grupo 4),
+           que gira cores chapadas com estrela e ouro. */
+        const t2A = tamanho > 1 ? i / (tamanho - 1) : 0;
+        const derivaA = (tSkin / 120) % 360;
+        const h1 = (t2A * 300 + derivaA) % 360;
+        /* cada elo cobre 90° de espectro (o triplo do passo entre
+           elos): o gradiente DENTRO do elo já se vê em tamanho real,
+           e os elos se sobrepõem em matiz — o arco-íris flui de
+           verdade, sem costura entre quadrados. A chave do cache é
+           só o matiz inicial: o fim é sempre h1+90. */
+        const h2 = (h1 + 90) % 360;
+        const faixa = nexusGradiente('ArcoIris|' + cell + '|' + Math.round(h1 / 4), () => {
+            const gr = g.createLinearGradient(0, 0, cell, 0);
+            gr.addColorStop(0, `hsl(${h1}, 85%, 55%)`);
+            gr.addColorStop(1, `hsl(${h2}, 85%, 55%)`);
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = faixa;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* brilho de vidro no topo + sombra embaixo, para o volume. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.15));
+        g.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.15), tam, Math.max(1, cell * 0.15));
         g.strokeStyle = 'rgba(0, 0, 0, 0.28)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Metalica') {
+        /* METÁLICA — REMODEL GRUPO 1 (28/12/2026): aço escovado.
+           Cinza neutro quente, sem o branco extremo da Prateada nem
+           o azul do Titânio/Aço: linhas finas horizontais de escova,
+           junta central e 2 rebites que alternam de canto por elo. */
         const grad = nexusGradiente('Metalica|' + cell, () => {
-            const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#e8e8ee');
-            gr.addColorStop(0.35, misturarComPreto('#e8e8ee', 0.35));
-            gr.addColorStop(0.6, '#ffffff');
-            gr.addColorStop(1, misturarComPreto('#e8e8ee', 0.55));
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#dcdce0');
+            gr.addColorStop(0.5, '#9a9aa2');
+            gr.addColorStop(1, '#6e6e76');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = grad;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = 'rgba(0,0,0,0.35)';
-        g.lineWidth = 1;
+        /* escova: linhas horizontais finas, claras e escuras. */
+        for (let l = 0; l < 5; l++) {
+            const yB = py + cell * (0.18 + l * 0.16);
+            g.fillStyle = l % 2 === 0 ? 'rgba(255, 255, 255, 0.13)' : 'rgba(0, 0, 0, 0.13)';
+            g.fillRect(px + m, yB, tam, Math.max(1, cell * 0.03));
+        }
+        g.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        g.fillRect(px + m, py + cell * 0.5 - Math.max(1, cell * 0.015), tam, Math.max(1, cell * 0.03));
+        /* rebites: cantos opostos, alternando por elo. */
+        const rev = i % 2 === 0;
+        const rb = [[0.2, 0.2], [0.8, 0.8]];
+        const rb2 = rev ? rb : [[0.8, 0.2], [0.2, 0.8]];
+        for (const [rx, ry] of rb2) {
+            g.fillStyle = '#3c3c42';
+            g.beginPath(); g.arc(px + cell * rx, py + cell * ry, Math.max(1.5, cell * 0.06), 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            g.beginPath(); g.arc(px + cell * rx - cell * 0.02, py + cell * ry - cell * 0.02, Math.max(1, cell * 0.02), 0, Math.PI * 2); g.fill();
+        }
+        g.strokeStyle = 'rgba(30, 30, 35, 0.5)';
+        g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
-    /* FOGO — redesenhada: núcleo em brasa com UMA língua de
-       chama simples subindo, sem shadowBlur nem fagulhas. */
+    /* FOGO — REMODEL GRUPO 2 (28/12/2026): chama que LAMBE o corpo.
+       A língua única apontando para cima virou duas línguas curvas
+       (externa laranja + núcleo amarelo) cuja ponta inclina para um
+       lado e para o outro ao longo do corpo (seno por i) — a chama
+       parece correr lambendo a cobra em vez de ficar plantada em
+       cada elo. Brasas subindo por elo (posição por tempo, congelam
+       em t=0) e halo quente só na cabeça. Sem shadowBlur. */
     } else if (skin === 'Fogo') {
         const corpoF = nexusGradiente('Fogo|' + cell, () => {
             const gr = g.createLinearGradient(0, cell, 0, 0);
-            gr.addColorStop(0, '#7a1400');
-            gr.addColorStop(0.45, '#e8480a');
-            gr.addColorStop(1, '#ffb020');
+            gr.addColorStop(0, '#5c0e00');
+            gr.addColorStop(0.45, '#c22e05');
+            gr.addColorStop(1, '#ff7a12');
             return gr;
         });
+        if (i === 0) {
+            g.fillStyle = 'rgba(255, 122, 18, 0.14)';
+            g.fillRect(px + m - cell * 0.05, py + m - cell * 0.05, tam + cell * 0.1, tam + cell * 0.1);
+            g.fillStyle = 'rgba(255, 122, 18, 0.20)';
+            g.fillRect(px + m - cell * 0.02, py + m - cell * 0.02, tam + cell * 0.04, tam + cell * 0.04);
+        }
         g.save(); g.translate(px, py);
         g.fillStyle = corpoF;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        const faseCh = (i * 37 % 5) / 5;
-        const lx = px + cell * (0.32 + faseCh * 0.36);
-        g.fillStyle = 'rgba(255, 210, 110, 0.85)';
-        g.beginPath();
-        g.moveTo(lx - cell * 0.1, py + cell * 0.6);
-        g.quadraticCurveTo(lx, py + cell * 0.15, lx + cell * 0.1, py + cell * 0.6);
-        g.closePath();
-        g.fill();
+        /* núcleo quente no centro do elo. */
+        g.fillStyle = 'rgba(255, 176, 32, 0.38)';
+        g.fillRect(px + m, py + cell * 0.38, tam, Math.max(1.5, cell * 0.22));
+        /* língua de chama: curva que nasce embaixo e lambe para o
+           lado — a inclinação alterna com i ao longo do corpo. */
+        const inclF = Math.sin(i * 0.9) * cell * 0.42;
+        const bxF = px + cell * 0.5;
+        const lingua = (altF, largF, corF) => {
+            g.fillStyle = corF;
+            g.beginPath();
+            g.moveTo(bxF - largF, py + cell * 0.72);
+            g.quadraticCurveTo(bxF - largF * 1.2, py + cell * 0.30, bxF + inclF, py + cell * (0.72 - altF));
+            g.quadraticCurveTo(bxF + largF * 1.2, py + cell * 0.30, bxF + largF, py + cell * 0.72);
+            g.closePath();
+            g.fill();
+        };
+        lingua(0.75, cell * 0.20, 'rgba(255, 122, 18, 0.92)');
+        lingua(0.55, cell * 0.12, 'rgba(255, 214, 120, 0.95)');
+        /* brasas subindo: 2 por elo, subindo com o tempo. */
+        for (let e = 0; e < 2; e++) {
+            const faseB = (tSkin / 700 + i * 0.4 + e * 0.5) % 1;
+            const ex = px + cell * (0.28 + ((i * 23 + e * 41) % 44) / 100);
+            const ey = py + cell * (0.82 - faseB * 0.62);
+            g.fillStyle = `rgba(255, ${e === 0 ? 176 : 90}, 32, ${(1 - faseB) * 0.9})`;
+            g.beginPath();
+            g.arc(ex, ey, Math.max(1, cell * (e === 0 ? 0.05 : 0.035)), 0, Math.PI * 2);
+            g.fill();
+        }
 
     } else if (skin === 'Dourada') {
-        /* Dourada Real: lingote de ouro polido com reflexo
-           especular varrendo o corpo e diamante de brilho
-           no centro de cada peça. */
+        /* DOURADA — REMODEL GRUPO 2 (28/12/2026): ouro que flui, sem
+           o "azulejo dourado". Sem shadowBlur (o halo da cabeça agora
+           são 2 retângulos translúcidos, como o Neon do Grupo 1): o
+           gradiente de ouro em cache e o reflexo varrendo continuam,
+           mas o diamante idêntico virou GRAVURA que varia por elo —
+           moeda, lingote e louro, em ciclo de 3 — e um reflexo
+           diagonal estático cuja direção alterna por elo dá o relevo.
+           O brilho varrendo (brilhoL) continua SEM cache, de
+           propósito: usa X absoluto e é um dos 2 pontos sem cache
+           documentados no item 1 de test-onda-1.cjs (o outro é a
+           Obsidiana) — 1 gradiente por segmento, como antes. */
         const fase = Math.sin(tSkin / 450 + i * 0.5) * 0.5 + 0.5;
         const ouro = nexusGradiente('Dourada|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
@@ -2382,13 +2787,16 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             gr.addColorStop(1, '#6e4e0a');
             return gr;
         });
-        g.shadowBlur = (i === 0 ? cell * (0.12 + fase * 0.28) : 0);
-        g.shadowColor = '#ffcf40';
+        if (i === 0) {
+            g.fillStyle = 'rgba(255, 207, 64, 0.14)';
+            g.fillRect(px + m - cell * 0.05, py + m - cell * 0.05, tam + cell * 0.1, tam + cell * 0.1);
+            g.fillStyle = 'rgba(255, 207, 64, 0.20)';
+            g.fillRect(px + m - cell * 0.02, py + m - cell * 0.02, tam + cell * 0.04, tam + cell * 0.04);
+        }
         g.save(); g.translate(px, py);
         g.fillStyle = ouro;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.shadowBlur = 0;
         const xL = (((tSkin / 800 + i * 0.3) % 1.5) - 0.25) * cell;
         const brilhoL = g.createLinearGradient(xL - cell * 0.2, py, xL + cell * 0.2, py + cell);
         brilhoL.addColorStop(0, 'rgba(255, 255, 255, 0)');
@@ -2396,43 +2804,124 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         brilhoL.addColorStop(1, 'rgba(255, 255, 255, 0)');
         g.fillStyle = brilhoL;
         g.fillRect(px + m, py + m, tam, tam);
-        const cxD = px + cell / 2, cyD = py + cell / 2, dD = cell * 0.1;
-        g.fillStyle = `rgba(255, 255, 240, ${0.55 + fase * 0.45})`;
+        /* reflexo diagonal estático, direção alternando por elo. */
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        const dirD = (i % 2 === 0) ? 1 : -1;
         g.beginPath();
-        g.moveTo(cxD, cyD - dD); g.lineTo(cxD + dD, cyD);
-        g.lineTo(cxD, cyD + dD); g.lineTo(cxD - dD, cyD);
+        g.moveTo(px + m + cell * (0.5 - dirD * 0.34), py + tam + m);
+        g.lineTo(px + m + cell * (0.5 + dirD * 0.10), py + m);
+        g.lineTo(px + m + cell * (0.5 + dirD * 0.26), py + m);
+        g.lineTo(px + m + cell * (0.5 - dirD * 0.18), py + tam + m);
         g.closePath();
         g.fill();
+        g.restore();
+        /* gravura: moeda, lingote ou louro, em ciclo de 3 elos. */
+        const cxD = px + cell / 2, cyD = py + cell / 2;
+        const alfaD = 0.70 + fase * 0.30;
+        if (i % 3 === 0) {
+            g.strokeStyle = `rgba(255, 243, 196, ${alfaD})`;
+            g.lineWidth = Math.max(1, cell * 0.05);
+            g.beginPath(); g.arc(cxD, cyD, cell * 0.19, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = `rgba(255, 243, 196, ${alfaD * 0.9})`;
+            g.beginPath(); g.arc(cxD, cyD, cell * 0.10, 0, Math.PI * 2); g.fill();
+        } else if (i % 3 === 1) {
+            g.fillStyle = `rgba(255, 243, 196, ${alfaD})`;
+            g.beginPath();
+            g.moveTo(cxD - cell * 0.20, cyD + cell * 0.12);
+            g.lineTo(cxD - cell * 0.12, cyD - cell * 0.12);
+            g.lineTo(cxD + cell * 0.12, cyD - cell * 0.12);
+            g.lineTo(cxD + cell * 0.20, cyD + cell * 0.12);
+            g.closePath();
+            g.fill();
+            g.strokeStyle = 'rgba(138, 100, 16, 0.7)';
+            g.lineWidth = Math.max(1, cell * 0.025);
+            g.stroke();
+        } else {
+            g.strokeStyle = `rgba(255, 243, 196, ${alfaD})`;
+            g.lineWidth = Math.max(1, cell * 0.055);
+            g.lineCap = 'round';
+            g.beginPath();
+            g.moveTo(cxD - cell * 0.20, cyD - cell * 0.08);
+            g.lineTo(cxD, cyD + cell * 0.10);
+            g.lineTo(cxD + cell * 0.20, cyD - cell * 0.08);
+            g.stroke();
+            g.beginPath();
+            g.moveTo(cxD - cell * 0.14, cyD - cell * 0.20);
+            g.lineTo(cxD, cyD - cell * 0.06);
+            g.lineTo(cxD + cell * 0.14, cyD - cell * 0.20);
+            g.stroke();
+        }
+        /* relevo: filete escuro interno + borda clara externa. */
+        g.strokeStyle = 'rgba(110, 78, 10, 0.55)';
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.strokeRect(px + m + cell * 0.06, py + m + cell * 0.06, tam - cell * 0.12, tam - cell * 0.12);
         g.strokeStyle = 'rgba(255, 240, 180, 0.6)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Toxica') {
-        /* Tóxica: gosma radioativa borbulhando com bolhas que
-           sobem, aura venenosa pulsante e placa de perigo
-           aparecendo a cada 4 pedaços. */
+        /* TÓXICA — REMODEL GRUPO 2 (28/12/2026): líquido de verdade.
+           Sem shadowBlur (o halo da cabeça agora são 2 retângulos
+           translúcidos, como o Neon do Grupo 1): gosma em gradiente
+           estático em cache + brilho molhado no topo + GOSMA
+           ESCORRENDO entre os elos (2 pingos que transbordam a borda
+           de baixo, com comprimento variando por elo, ligando um elo
+           ao outro) + 3 bolhas de TAMANHOS variados subindo (antes
+           eram 2 iguais) com brilho molhado em cada uma. A placa de
+           perigo a cada 4 elos foi mantida. O pulso agora só mexe no
+           alpha de um véu por cima — congela em t=0. */
         const pulso = Math.sin(tSkin / 150 + i * 0.8) * 0.5 + 0.5;
-        const gosma = nexusGradiente('Toxica|' + cell + '|' + i + '|' + Math.round(pulso * 10), () => {
+        const gosma = nexusGradiente('Toxica|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, 0, cell);
-            gr.addColorStop(0, `rgba(150, 255, 50, ${0.85 + pulso * 0.15})`);
+            gr.addColorStop(0, '#a8ff3d');
             gr.addColorStop(0.5, '#5ec414');
             gr.addColorStop(1, '#2e6e08');
             return gr;
         });
-        g.shadowBlur = (i === 0 ? cell * (0.3 + pulso * 0.4) : 0);
-        g.shadowColor = '#7cff2b';
+        if (i === 0) {
+            g.fillStyle = 'rgba(124, 255, 43, 0.14)';
+            g.fillRect(px + m - cell * 0.05, py + m - cell * 0.05, tam + cell * 0.1, tam + cell * 0.1);
+            g.fillStyle = 'rgba(124, 255, 43, 0.20)';
+            g.fillRect(px + m - cell * 0.02, py + m - cell * 0.02, tam + cell * 0.04, tam + cell * 0.04);
+        }
         g.save(); g.translate(px, py);
         g.fillStyle = gosma;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.shadowBlur = 0;
-        for (let b = 0; b < 2; b++) {
-            const fase = (tSkin / 900 + i * 0.5 + b * 0.5) % 1;
-            const bx = px + cell * (0.3 + ((i * 13 + b * 29) % 40) / 100);
-            const by = py + cell * (0.85 - fase * 0.65);
-            g.fillStyle = `rgba(225, 255, 160, ${0.7 * (1 - fase)})`;
+        /* brilho molhado no topo + véu pulsante por cima da gosma. */
+        g.fillStyle = 'rgba(230, 255, 170, 0.45)';
+        g.fillRect(px + m, py + m, tam, Math.max(1.5, cell * 0.14));
+        g.fillStyle = `rgba(168, 255, 61, ${0.08 + pulso * 0.10})`;
+        g.fillRect(px + m, py + m, tam, tam);
+        /* gosma escorrendo: 2 pingos que transbordam a borda de baixo
+           do elo e alcançam o elo seguinte. */
+        for (let d = 0; d < 2; d++) {
+            const dx = px + cell * (0.26 + ((i * 31 + d * 37) % 48) / 100);
+            const compD = cell * (0.10 + ((i * 17 + d * 23) % 10) / 100 * 0.9) + pulso * cell * 0.02;
+            const largD = cell * 0.13;
+            g.fillStyle = 'rgba(74, 158, 16, 0.92)';
+            g.fillRect(dx - largD / 2, py + tam + m - cell * 0.04, largD, compD);
             g.beginPath();
-            g.arc(bx, by, Math.max(1, cell * 0.06 * (1 - fase * 0.4)), 0, Math.PI * 2);
+            g.arc(dx, py + tam + m - cell * 0.04 + compD, largD / 2, 0, Math.PI);
+            g.fill();
+            g.fillStyle = 'rgba(225, 255, 160, 0.5)';
+            g.fillRect(dx - largD / 2 + cell * 0.02, py + tam + m - cell * 0.02, cell * 0.03, compD * 0.6);
+        }
+        /* bolhas de tamanhos variados subindo, com brilho molhado. */
+        const raiosB = [0.05, 0.09, 0.13];
+        for (let b = 0; b < 3; b++) {
+            const fase = (tSkin / 900 + i * 0.5 + b * 0.33) % 1;
+            const bx = px + cell * (0.26 + ((i * 13 + b * 29) % 48) / 100);
+            const by = py + cell * (0.85 - fase * 0.65);
+            g.fillStyle = `rgba(225, 255, 160, ${0.75 * (1 - fase * 0.5)})`;
+            g.beginPath();
+            g.arc(bx, by, Math.max(1, cell * raiosB[b]), 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            g.beginPath();
+            g.arc(bx - cell * raiosB[b] * 0.3, by - cell * raiosB[b] * 0.3, Math.max(1, cell * raiosB[b] * 0.3), 0, Math.PI * 2);
             g.fill();
         }
         if (i % 4 === 0) {
@@ -2449,36 +2938,74 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         }
 
     } else if (skin === 'Estelar') {
-        /* Estelar: céu profundo de noite estrelada com
-           estrelas titilando e uma estrela cadente cruzando
-           de vez em quando. */
-        g.fillStyle = '#0c0a24';
-        g.fillRect(px + m, py + m, tam, tam);
+        /* ESTELAR — REMODEL GRUPO 2 (28/12/2026): céu profundo que se
+           vê de longe. O quadrado quase preto virou gradiente radial
+           em cache (centro violeta profundo → borda quase preta) com
+           NEBULOSA de fundo (2 manchas suaves, violeta e verde-água,
+           fixas por elo), 5 estrelas por elo em TAMANHOS variados
+           (a maior é um brilho de 4 pontas) com brilho forte, e a
+           cadente mais visível (rastro mais longo, ciclo mais curto).
+           Contorno violeta fino para o elo se ler no tabuleiro escuro. */
+        const ceu = nexusGradiente('Estelar|' + cell, () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.05, cell / 2, cell / 2, cell * 0.7);
+            gr.addColorStop(0, '#1c1748');
+            gr.addColorStop(0.6, '#0a0824');
+            gr.addColorStop(1, '#060514');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = ceu;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* nebulosa: 2 manchas suaves de gás, fixas por elo. */
+        const nebE = [
+            [((i * 41 + 17) % 60) / 100, ((i * 29 + 31) % 60) / 100, 0.30, 'rgba(123, 92, 255, 0.13)'],
+            [((i * 53 + 47) % 60) / 100, ((i * 37 + 11) % 60) / 100, 0.22, 'rgba(46, 196, 182, 0.10)']
+        ];
+        nebE.forEach(nb => {
+            g.fillStyle = nb[3];
+            g.beginPath();
+            g.arc(px + cell * nb[0], py + cell * nb[1], cell * nb[2], 0, Math.PI * 2);
+            g.fill();
+        });
         const semente = (i * 9301 + 49297) % 233280;
-        for (let e = 0; e < 4; e++) {
+        for (let e = 0; e < 5; e++) {
             const s1 = (semente * (e + 1) * 9301) % 233280;
             const s2 = (semente * (e + 3) * 49297) % 233280;
             const ex = px + m + (s1 / 233280) * tam;
             const ey = py + m + (s2 / 233280) * tam;
             const titilaE = Math.sin(tSkin / 300 + semente + e * 2.1) * 0.5 + 0.5;
-            g.fillStyle = `rgba(255, 255, 255, ${0.35 + titilaE * 0.65})`;
-            const tE = Math.max(1, cell * (e === 0 ? 0.11 : 0.07));
-            g.fillRect(ex, ey, tE, tE);
+            const alfaE = 0.55 + titilaE * 0.45;
+            const rE = cell * (0.03 + ((s1 * 7 + e * 13) % 5) * 0.025);
+            if (e === 0) {
+                /* estrela maior: brilho de 4 pontas (cruz). */
+                g.fillStyle = `rgba(255, 255, 255, ${alfaE})`;
+                g.fillRect(ex - cell * 0.08, ey - cell * 0.02, cell * 0.16, cell * 0.04);
+                g.fillRect(ex - cell * 0.02, ey - cell * 0.08, cell * 0.04, cell * 0.16);
+            } else {
+                g.fillStyle = `rgba(255, 255, 255, ${alfaE})`;
+                g.beginPath();
+                g.arc(ex, ey, Math.max(1, rE), 0, Math.PI * 2);
+                g.fill();
+            }
         }
-        const cad = (tSkin / 1400 + i * 0.53) % 3;
-        if (cad < 0.3) {
-            const prog = cad / 0.3;
+        const cad = (tSkin / 1400 + i * 0.53) % 2;
+        if (cad < 0.45) {
+            const prog = cad / 0.45;
             const cxS = px + m + prog * tam;
             const cyS = py + m + prog * tam * 0.7;
-            g.strokeStyle = `rgba(210, 235, 255, ${(1 - prog) * 0.9})`;
-            g.lineWidth = Math.max(1, cell * 0.035);
+            g.strokeStyle = `rgba(210, 235, 255, ${(1 - prog) * 0.95})`;
+            g.lineWidth = Math.max(1, cell * 0.05);
             g.beginPath();
             g.moveTo(cxS, cyS);
-            g.lineTo(cxS - cell * 0.22, cyS - cell * 0.16);
+            g.lineTo(cxS - cell * 0.45, cyS - cell * 0.32);
             g.stroke();
             g.fillStyle = '#ffffff';
-            g.fillRect(cxS - cell * 0.03, cyS - cell * 0.03, Math.max(1.5, cell * 0.07), Math.max(1.5, cell * 0.07));
+            g.fillRect(cxS - cell * 0.045, cyS - cell * 0.045, Math.max(2, cell * 0.09), Math.max(2, cell * 0.09));
         }
+        g.strokeStyle = 'rgba(120, 100, 200, 0.5)';
+        g.lineWidth = Math.max(1, cell * 0.035);
+        g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Cristal') {
         /* Cristal: gema lapidada translúcida com facetas,
@@ -2526,22 +3053,38 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         }
 
     } else if (skin === 'Sombria') {
-        /* Sombria: escuridão viva com fumaça roxa sussurrando
-           e olhos espectrais que se abrem de vez em quando. */
+        /* SOMBRIA — REMODEL GRUPO 1 (28/12/2026): a mais ilegível vira
+           sombra violeta legível. Núcleo claro (antes era quase preto),
+           contorno violeta para ler no tabuleiro escuro, fumaça de
+           verdade (3 brasas de névoa subindo + 2 curvas grossas) e
+           olhos espectrais que abrem com frequência (limiar 0.45 em
+           vez de 0.72 — em t=0 eles aparecem em ~8 dos 11 elos). */
         const respirarS = Math.sin(tSkin / 700 + i * 0.5) * 0.5 + 0.5;
         const nevoa = nexusGradiente('Sombria|' + cell + '|' + i + '|' + Math.round(respirarS * 10), () => {
-            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.05, cell / 2, cell / 2, cell * 0.55);
-            gr.addColorStop(0, `rgba(70, 50, 120, ${0.5 + respirarS * 0.3})`);
-            gr.addColorStop(0.6, 'rgba(25, 20, 45, 0.85)');
-            gr.addColorStop(1, '#07050c');
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.05, cell / 2, cell / 2, cell * 0.58);
+            gr.addColorStop(0, `rgba(122, 92, 200, ${0.85 + respirarS * 0.15})`);
+            gr.addColorStop(0.55, `rgba(58, 38, 105, ${0.9 + respirarS * 0.1})`);
+            gr.addColorStop(1, '#0d0918');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = nevoa;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = `rgba(140, 110, 220, ${0.2 + respirarS * 0.25})`;
-        g.lineWidth = Math.max(1, cell * 0.04);
+        /* brasas de névoa: 3 bolhas violetas subindo devagar
+           (posição por elo + tempo; congelam em t=0). */
+        for (let w = 0; w < 3; w++) {
+            const faseW = (tSkin / 1100 + i * 0.3 + w * 0.33) % 1;
+            const wx = px + cell * (0.24 + ((i * 29 + w * 41) % 52) / 100);
+            const wy = py + cell * (0.82 - faseW * 0.6);
+            g.fillStyle = `rgba(170, 130, 255, ${(1 - faseW) * 0.22})`;
+            g.beginPath();
+            g.arc(wx, wy, Math.max(1.5, cell * (0.09 + w * 0.02)), 0, Math.PI * 2);
+            g.fill();
+        }
+        /* fumaça: 2 curvas grossas e visíveis, ondulando. */
+        g.strokeStyle = `rgba(165, 125, 235, ${0.35 + respirarS * 0.3})`;
+        g.lineWidth = Math.max(1, cell * 0.06);
         g.lineCap = 'round';
         for (let fs = 0; fs < 2; fs++) {
             const yF = py + cell * (0.3 + fs * 0.35);
@@ -2552,11 +3095,16 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             g.stroke();
         }
         g.lineCap = 'butt';
-        if (respirarS > 0.72) {
-            g.fillStyle = `rgba(220, 190, 255, ${(respirarS - 0.72) * 2.8})`;
-            g.fillRect(px + cell * 0.32, py + cell * 0.42, cell * 0.08, cell * 0.14);
-            g.fillRect(px + cell * 0.58, py + cell * 0.42, cell * 0.08, cell * 0.14);
+        /* olhos espectrais: abrem com frequência e brilham mais. */
+        if (respirarS > 0.45) {
+            const alfaOlho = Math.min(1, (respirarS - 0.45) * 2.2);
+            g.fillStyle = `rgba(232, 216, 255, ${alfaOlho})`;
+            g.fillRect(px + cell * 0.30, py + cell * 0.40, Math.max(1.5, cell * 0.10), Math.max(2, cell * 0.17));
+            g.fillRect(px + cell * 0.60, py + cell * 0.40, Math.max(1.5, cell * 0.10), Math.max(2, cell * 0.17));
         }
+        g.strokeStyle = 'rgba(150, 110, 230, 0.55)';
+        g.lineWidth = Math.max(1, cell * 0.05);
+        g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Aurora') {
         /* Aurora Boreal: cortinas de luz verde-violeta
@@ -2589,131 +3137,267 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         }
 
     } else if (skin === 'Vulcanica') {
-        /* Vulcão: rocha vulcânica escura com rachaduras de
-           lava incandescente pulsando e brasas subindo. */
+        /* VULCÂNICA — REMODEL GRUPO 3 (28/12/2026): rocha vulcânica com
+           relevo de verdade. Basalto em gradiente em cache, mais quente
+           e claro que antes, com facetas de pedra (sombra fria e brilho
+           quente fixos por elo) e brilho quente no topo; a rachadura de
+           lava CONTINUA de elo a elo — a altura de entrada/saída cicla
+           por i, então a rachadura de um elo emenda na do vizinho nos
+           trechos retos — com núcleo amarelo-branco dentro do laranja;
+           brasas MAIORES subindo (3 por elo, a primeira com halo) e
+           brilho quente só na cabeça, em retângulos translúcidos (sem
+           blur por segmento). A lava pulsa com EFEITOS ligado e congela
+           em t=0. */
         const calor = Math.sin(tSkin / 320 + i * 0.6) * 0.5 + 0.5;
         const rocha = nexusGradiente('Vulcanica|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, 0, cell);
-            gr.addColorStop(0, '#2a1210');
-            gr.addColorStop(1, '#140808');
+            gr.addColorStop(0, '#3a1a12');
+            gr.addColorStop(0.5, '#241009');
+            gr.addColorStop(1, '#120705');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = rocha;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = `rgba(255, ${(90 + calor * 110) | 0}, 10, ${0.55 + calor * 0.45})`;
-        g.shadowBlur = (i === 0 ? cell * (0.2 + calor * 0.35) : 0);
-        g.shadowColor = '#ff5a00';
-        g.lineWidth = Math.max(1, cell * 0.055);
-        g.lineCap = 'round';
-        const chaveV = (i * 37) % 3;
+        /* relevo de pedra: faceta de sombra e faceta de brilho quente. */
+        const facV = (i * 37) % 3;
+        g.fillStyle = 'rgba(0, 0, 0, 0.35)';
         g.beginPath();
-        g.moveTo(px + m, py + cell * (0.3 + chaveV * 0.12));
+        g.moveTo(px + m, py + cell * (0.55 + facV * 0.1));
+        g.lineTo(px + cell * 0.45, py + cell * 0.35);
+        g.lineTo(px + cell * 0.45, py + tam + m);
+        g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255, 120, 60, 0.10)';
+        g.beginPath();
+        g.moveTo(px + cell * 0.55, py + m);
+        g.lineTo(px + tam + m, py + m);
+        g.lineTo(px + tam + m, py + cell * (0.4 + facV * 0.08));
+        g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255, 140, 70, 0.16)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.08));
+        /* rachadura de lava contínua: entra na borda esquerda e sai na
+           direita; a saída de um elo é a entrada do próximo. */
+        const yEnt = 0.30 + ((i * 37) % 3) * 0.14;
+        const ySai = 0.30 + (((i + 1) * 37) % 3) * 0.14;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        g.strokeStyle = `rgba(255, 90, 10, ${0.75 + calor * 0.25})`;
+        g.lineWidth = Math.max(1.5, cell * 0.11);
+        g.beginPath();
+        g.moveTo(px + m, py + cell * yEnt);
         g.lineTo(px + cell * 0.38, py + cell * 0.52);
-        g.lineTo(px + cell * 0.3, py + cell * 0.78);
+        g.lineTo(px + cell * 0.30, py + cell * 0.78);
         g.moveTo(px + cell * 0.38, py + cell * 0.52);
-        g.lineTo(px + tam + m, py + cell * (0.62 - chaveV * 0.1));
+        g.lineTo(px + tam + m, py + cell * ySai);
+        g.stroke();
+        /* núcleo incandescente dentro da rachadura. */
+        g.strokeStyle = `rgba(255, 220, 120, ${0.65 + calor * 0.35})`;
+        g.lineWidth = Math.max(1, cell * 0.045);
+        g.beginPath();
+        g.moveTo(px + m, py + cell * yEnt);
+        g.lineTo(px + cell * 0.38, py + cell * 0.52);
+        g.lineTo(px + tam + m, py + cell * ySai);
         g.stroke();
         g.lineCap = 'butt';
-        g.shadowBlur = 0;
-        for (let br = 0; br < 2; br++) {
-            const faseB = (tSkin / 800 + i * 0.4 + br * 0.5) % 1;
-            const bxV = px + cell * (0.25 + ((i * 17 + br * 43) % 50) / 100);
-            const byV = py + cell * (0.85 - faseB * 0.75);
-            g.fillStyle = `rgba(255, ${120 + br * 60}, 20, ${(1 - faseB) * 0.85})`;
-            g.beginPath();
-            g.arc(bxV, byV, Math.max(1, cell * 0.05 * (1 - faseB * 0.5)), 0, Math.PI * 2);
-            g.fill();
+        g.lineJoin = 'miter';
+        /* brasas maiores subindo: 3 por elo, a primeira com halo. */
+        for (let br = 0; br < 3; br++) {
+            const faseB = (tSkin / 800 + i * 0.4 + br * 0.33) % 1;
+            const bxV = px + cell * (0.22 + ((i * 17 + br * 43) % 56) / 100);
+            const byV = py + cell * (0.88 - faseB * 0.78);
+            const raioB = cell * (0.075 - faseB * 0.02);
+            if (br === 0) {
+                g.fillStyle = `rgba(255, 110, 20, ${(1 - faseB) * 0.25})`;
+                g.beginPath(); g.arc(bxV, byV, raioB * 2.2, 0, Math.PI * 2); g.fill();
+            }
+            g.fillStyle = `rgba(255, ${130 + br * 50}, 20, ${(1 - faseB) * 0.95})`;
+            g.beginPath(); g.arc(bxV, byV, Math.max(1, raioB), 0, Math.PI * 2); g.fill();
         }
-        g.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+        /* brilho quente só na cabeça (retângulos translúcidos). */
+        if (i === 0) {
+            g.fillStyle = `rgba(255, 90, 0, ${0.10 + calor * 0.14})`;
+            g.fillRect(px - m, py - m, cell + 2 * m, cell + 2 * m);
+            g.fillStyle = `rgba(255, 140, 40, ${0.06 + calor * 0.08})`;
+            g.fillRect(px - m * 2, py - m * 2, cell + 4 * m, cell + 4 * m);
+        }
+        g.strokeStyle = 'rgba(20, 5, 2, 0.7)';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Eletrica') {
-        /* Elétrica: tempestade presa numa gaiola — relâmpagos
-           rachando em zigue-zague e faísca estática girando. */
+        /* ELÉTRICA — REMODEL GRUPO 3 (28/12/2026): tempestade contínua.
+           Céu de tempestade em gradiente ESTÁTICO em cache (antes o
+           gradiente pulsava e a chave levava o pulso em 11 baldes);
+           nuvens escuras que deslizam de elo a elo (a nuvem transborda
+           a borda e emenda na do vizinho); relâmpago que CRUZA o corpo
+           em TODO elo — manto azul claro + núcleo branco — e não só em
+           1 de cada 7 elos como antes; só o clarão (alpha) varia com o
+           tempo e corre pelo corpo com EFEITOS ligado (congela em t=0);
+           faísca orbital maior e 2 estalinhos fixos por elo; clarão da
+           cabeça em halo translúcido (sem blur por segmento). */
         const pulsoE = Math.sin(tSkin / 80 + i * 1.1) * 0.5 + 0.5;
-        const tempest = nexusGradiente('Eletrica|' + cell + '|' + i + '|' + Math.round(pulsoE * 10), () => {
+        const tempest = nexusGradiente('Eletrica|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, 0, cell);
-            gr.addColorStop(0, '#0c2a52');
-            gr.addColorStop(0.5, `rgb(${30 + (pulsoE * 30 | 0)}, ${110 + (pulsoE * 50 | 0)}, 200)`);
-            gr.addColorStop(1, '#081c3a');
+            gr.addColorStop(0, '#123a6b');
+            gr.addColorStop(0.5, '#1d5a9e');
+            gr.addColorStop(1, '#0a2244');
             return gr;
         });
-        g.shadowBlur = (i === 0 ? cell * (0.3 + pulsoE * 0.45) : 0);
-        g.shadowColor = '#7ad0ff';
         g.save(); g.translate(px, py);
         g.fillStyle = tempest;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.shadowBlur = 0;
-        const faixaR = (tSkin / 400 + i * 0.29) % 2;
-        if (faixaR < 0.25) {
-            const forca = 1 - faixaR / 0.25;
-            g.strokeStyle = `rgba(235, 250, 255, ${forca})`;
-            g.shadowBlur = (i === 0 ? cell * 0.5 * forca : 0);
-            g.shadowColor = '#bfe9ff';
-            g.lineWidth = Math.max(1, cell * 0.05);
-            g.beginPath();
-            g.moveTo(px + cell * 0.3, py + m);
-            g.lineTo(px + cell * 0.62, py + cell * 0.3);
-            g.lineTo(px + cell * 0.4, py + cell * 0.34);
-            g.lineTo(px + cell * 0.66, py + tam + m);
-            g.stroke();
-            g.shadowBlur = 0;
-        }
+        /* nuvens de tempestade: 2 massas escuras por elo, a maior
+           transborda a borda de cima e desliza com i. */
+        const deslN = ((i * 0.17) % 1) * cell;
+        g.fillStyle = 'rgba(8, 22, 46, 0.55)';
+        g.beginPath();
+        g.ellipse(px + cell * 0.30 + deslN * 0.3, py + cell * 0.16, cell * 0.34, cell * 0.16, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(5, 16, 38, 0.5)';
+        g.beginPath();
+        g.ellipse(px + cell * 0.68 - deslN * 0.2, py + cell * 0.84, cell * 0.30, cell * 0.14, 0, 0, Math.PI * 2);
+        g.fill();
+        /* relâmpago contínuo: manto azul + núcleo branco, sempre
+           presente; só o clarão (alpha) varia com o tempo.
+           2ª passada (Grupo 3): núcleo e manto engrossados — o núcleo
+           de 0.04 de célula sumia em tamanho real. */
+        const clarao = 0.65 + pulsoE * 0.35;
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.strokeStyle = `rgba(140, 200, 255, ${clarao * 0.8})`;
+        g.lineWidth = Math.max(1.5, cell * 0.12);
+        g.beginPath();
+        g.moveTo(px + cell * 0.28, py + m);
+        g.lineTo(px + cell * 0.60, py + cell * 0.32);
+        g.lineTo(px + cell * 0.40, py + cell * 0.38);
+        g.lineTo(px + cell * 0.68, py + tam + m);
+        g.stroke();
+        g.strokeStyle = `rgba(240, 250, 255, ${clarao})`;
+        g.lineWidth = Math.max(1.5, cell * 0.06);
+        g.beginPath();
+        g.moveTo(px + cell * 0.28, py + m);
+        g.lineTo(px + cell * 0.60, py + cell * 0.32);
+        g.lineTo(px + cell * 0.40, py + cell * 0.38);
+        g.lineTo(px + cell * 0.68, py + tam + m);
+        g.stroke();
+        g.lineCap = 'butt'; g.lineJoin = 'miter';
+        /* estalinhos fixos por elo. */
+        g.fillStyle = `rgba(220, 240, 255, ${0.5 + pulsoE * 0.5})`;
+        g.fillRect(px + cell * (0.12 + ((i * 13) % 20) / 100), py + cell * 0.70, Math.max(1.5, cell * 0.05), Math.max(1.5, cell * 0.05));
+        g.fillRect(px + cell * (0.70 - ((i * 7) % 15) / 100), py + cell * 0.18, Math.max(1.5, cell * 0.04), Math.max(1.5, cell * 0.04));
+        /* faísca orbital maior. */
         const angF = (tSkin / 150 + i * 2.4) % (Math.PI * 2);
-        g.fillStyle = `rgba(200, 240, 255, ${0.4 + pulsoE * 0.6})`;
-        g.fillRect(px + cell / 2 + Math.cos(angF) * cell * 0.32 - cell * 0.03,
-            py + cell / 2 + Math.sin(angF) * cell * 0.32 - cell * 0.03,
-            Math.max(1.5, cell * 0.06), Math.max(1.5, cell * 0.06));
+        g.fillStyle = `rgba(200, 240, 255, ${0.5 + pulsoE * 0.5})`;
+        g.beginPath();
+        g.arc(px + cell / 2 + Math.cos(angF) * cell * 0.32, py + cell / 2 + Math.sin(angF) * cell * 0.32, Math.max(1.5, cell * 0.05), 0, Math.PI * 2);
+        g.fill();
+        /* clarão só na cabeça (halo translúcido, sem blur). */
+        if (i === 0) {
+            g.fillStyle = `rgba(122, 208, 255, ${0.10 + pulsoE * 0.14})`;
+            g.fillRect(px - m, py - m, cell + 2 * m, cell + 2 * m);
+            g.fillStyle = `rgba(190, 230, 255, ${0.06 + pulsoE * 0.08})`;
+            g.fillRect(px - m * 2, py - m * 2, cell + 4 * m, cell + 4 * m);
+        }
 
     } else if (skin === 'Prateada') {
+        /* PRATEADA — REMODEL GRUPO 1 (28/12/2026): prata polida.
+           A mais clara das 5 de metal: gradiente diagonal com faixa
+           branca nítida e reta no meio (espelho polido), sem escova,
+           sem rebites e sem painéis — o brilho é a identidade dela.
+           Ponto especular que pisca devagar com EFEITOS ligado. */
         const grad = nexusGradiente('Prateada|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#b8b8c0');
-            gr.addColorStop(0.5, '#f4f4f8');
-            gr.addColorStop(1, '#8c8c94');
+            gr.addColorStop(0, '#f8f8fc');
+            gr.addColorStop(0.32, '#ffffff');
+            gr.addColorStop(0.5, '#c9c9d2');
+            gr.addColorStop(0.68, '#ffffff');
+            gr.addColorStop(1, '#9a9aa4');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = grad;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-        g.lineWidth = 1;
+        const pisc = 0.5 + Math.sin(tSkin / 600 + i * 0.7) * 0.5;
+        g.fillStyle = `rgba(255, 255, 255, ${0.55 + pisc * 0.4})`;
+        g.fillRect(px + cell * 0.16, py + cell * 0.16, Math.max(1.5, cell * 0.09), Math.max(1.5, cell * 0.09));
+        g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Sanguinea') {
-        /* Sanguínea: sangue vivo com veias escuras
-           serpenteando, pulso cardíaco inflando o brilho
-           e um coração quente batendo no centro. */
+        /* SANGUÍNEA — REMODEL GRUPO 3 (28/12/2026): sangue vivo com
+           brilho molhado. Gradiente radial ESTÁTICO em cache (antes a
+           batida entrava na chave e repopulava o cache a cada batida;
+           agora o pulso só mexe em alphas por cima), brilho molhado —
+           faixa de verniz diagonal no topo + gota especular — veias que
+           SE RAMIFICAM (tronco grosso serpenteando em seno contínuo,
+           cuja fase avança com i e emenda no elo vizinho, + 2 ramos por
+           elo) e pulso VISÍVEL: a cada batida o núcleo clareia e uma
+           borda interna acende. Brilho da cabeça em halo translúcido
+           (sem blur por segmento). */
         const batida = Math.pow(Math.sin(tSkin / 300 + i * 0.6), 4);
-        const sangue = nexusGradiente('Sanguinea|' + cell + '|' + i + '|' + Math.round(batida * 10), () => {
+        const sangue = nexusGradiente('Sanguinea|' + cell, () => {
             const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.08, cell / 2, cell / 2, cell * 0.55);
-            gr.addColorStop(0, `rgba(220, 30, 50, ${0.55 + batida * 0.4})`);
+            gr.addColorStop(0, '#e02030');
             gr.addColorStop(0.6, '#7a0413');
             gr.addColorStop(1, '#3c0208');
             return gr;
         });
-        g.shadowBlur = (i === 0 ? cell * (0.2 + batida * 0.45) : 0);
-        g.shadowColor = '#c00018';
         g.save(); g.translate(px, py);
         g.fillStyle = sangue;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.shadowBlur = 0;
-        g.strokeStyle = `rgba(90, 0, 12, ${0.6 + batida * 0.25})`;
-        g.lineWidth = Math.max(1, cell * 0.05);
-        const sv = (i * 31) % 7;
+        /* pulso: o núcleo clareia a cada batida. */
+        g.fillStyle = `rgba(255, 90, 100, ${batida * 0.30})`;
         g.beginPath();
-        g.moveTo(px + m, py + cell * (0.25 + sv * 0.06));
-        g.quadraticCurveTo(px + cell * 0.5, py + cell * (0.45 + sv * 0.04), px + tam + m, py + cell * (0.7 - sv * 0.05));
+        g.arc(px + cell / 2, py + cell / 2, cell * 0.30, 0, Math.PI * 2);
+        g.fill();
+        /* brilho molhado: verniz diagonal no topo + gota especular. */
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = 'rgba(255, 150, 155, 0.30)';
+        g.beginPath();
+        g.moveTo(px + cell * 0.15, py + m);
+        g.lineTo(px + cell * 0.45, py + m);
+        g.lineTo(px + cell * 0.25, py + cell * 0.45);
+        g.lineTo(px + m, py + cell * 0.45);
+        g.closePath(); g.fill();
+        g.restore();
+        g.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        g.beginPath();
+        g.arc(px + cell * 0.28, py + cell * 0.22, Math.max(1.5, cell * 0.05), 0, Math.PI * 2);
+        g.fill();
+        /* veias ramificadas: tronco em seno contínuo (fase por i) + 2 ramos. */
+        const faseVeia = i * Math.PI;
+        const veiaY = (u) => 0.5 + 0.20 * Math.sin(faseVeia + u * Math.PI);
+        g.strokeStyle = 'rgba(60, 0, 10, 0.85)';
+        g.lineWidth = Math.max(1.5, cell * 0.07);
+        g.lineCap = 'round';
+        g.beginPath();
+        for (let k = 0; k <= 8; k++) {
+            const u = k / 8;
+            const x = px + m + u * tam, y = py + cell * veiaY(u);
+            if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
         g.stroke();
-        if (batida > 0.75) {
-            g.fillStyle = `rgba(255, 120, 130, ${(batida - 0.75) * 2.4})`;
-            g.fillRect(px + cell * 0.42, py + cell * 0.42, cell * 0.16, cell * 0.16);
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.beginPath();
+        g.moveTo(px + cell * 0.42, py + cell * veiaY(0.42));
+        g.lineTo(px + cell * 0.30, py + cell * (veiaY(0.42) + 0.22));
+        g.moveTo(px + cell * 0.60, py + cell * veiaY(0.60));
+        g.lineTo(px + cell * 0.74, py + cell * (veiaY(0.60) - 0.20));
+        g.stroke();
+        g.lineCap = 'butt';
+        /* borda interna que acende na batida (o pulso visível). */
+        g.strokeStyle = `rgba(255, 120, 130, ${0.15 + batida * 0.55})`;
+        g.lineWidth = Math.max(1, cell * 0.05);
+        g.strokeRect(px + m + cell * 0.03, py + m + cell * 0.03, tam - cell * 0.06, tam - cell * 0.06);
+        /* brilho quente só na cabeça (halo translúcido, sem blur). */
+        if (i === 0) {
+            g.fillStyle = `rgba(192, 0, 24, ${0.10 + batida * 0.14})`;
+            g.fillRect(px - m, py - m, cell + 2 * m, cell + 2 * m);
         }
 
     } else if (skin === 'Realeza') {
@@ -2762,90 +3446,161 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         }
 
     } else if (skin === 'Marinha') {
-        const onda = Math.sin(tSkin / 150 + i * 0.6) * 0.5 + 0.5;
-        const a1 = [0, 40, 90], a2 = [0, 130, 180];
-        const r = (a1[0] + (a2[0] - a1[0]) * onda) | 0;
-        const gg = (a1[1] + (a2[1] - a1[1]) * onda) | 0;
-        const b = (a1[2] + (a2[2] - a1[2]) * onda) | 0;
-        g.fillStyle = `rgb(${r}, ${gg}, ${b})`;
-        g.fillRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: duas ondas brancas e uma bolha que
-           desliza no ritmo da própria onda da pele. */
-        g.strokeStyle = `rgba(255, 255, 255, ${0.18 + onda * 0.2})`;
-        g.lineWidth = Math.max(1, cell * 0.04);
+        /* MARINHA — REMODEL GRUPO 3 (28/12/2026): água de verdade.
+           Gradiente em cache com profundidade (azul-claro na
+           superfície → azul-profundo embaixo; antes era cor chapada
+           interpolada por seno), onda CONTÍNUA pelo corpo — a crista é
+           um seno cuja fase avança com i, então a onda de um elo emenda
+           na do vizinho — com espuma (bolinhas brancas sobre a crista),
+           segunda camada translúcida de onda mais funda e bolhas de
+           2 tamanhos subindo, com brilho na borda. A onda flui com
+           EFEITOS ligado e congela em t=0. */
+        const faseO = tSkin / 150 + i * Math.PI;
+        const agua = nexusGradiente('Marinha|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#2fb3e0');
+            gr.addColorStop(0.45, '#0a6ea8');
+            gr.addColorStop(1, '#043a63');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = agua;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* brilho de superfície no topo. */
+        g.fillStyle = 'rgba(190, 235, 255, 0.28)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.07));
+        /* onda contínua: crista senoidal (fase por i) + espuma.
+           2ª passada (Grupo 3): crista mais grossa e espuma maior —
+           a espuma de 0.035 de célula sumia em tamanho real. */
+        const ondaY = (u) => 0.42 + 0.13 * Math.sin(faseO + u * Math.PI);
+        g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        g.lineWidth = Math.max(1.5, cell * 0.075);
         g.lineCap = 'round';
-        for (let o = 0; o < 2; o++) {
-            const yO = py + cell * (0.32 + o * 0.34);
-            g.beginPath();
-            g.moveTo(px + m, yO);
-            g.quadraticCurveTo(px + cell * 0.3, yO - cell * 0.1, px + cell * 0.5, yO);
-            g.quadraticCurveTo(px + cell * 0.7, yO + cell * 0.1, px + tam + m, yO);
-            g.stroke();
-        }
-        g.lineCap = 'butt';
-        g.fillStyle = `rgba(255, 255, 255, ${0.25 + onda * 0.3})`;
         g.beginPath();
-        g.arc(px + cell * (0.24 + onda * 0.5), py + cell * 0.24, Math.max(1, cell * 0.06), 0, Math.PI * 2);
-        g.fill();
+        for (let k = 0; k <= 8; k++) {
+            const u = k / 8;
+            const x = px + m + u * tam, y = py + cell * ondaY(u);
+            if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+        g.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        for (let k = 1; k <= 3; k++) {
+            const u = k / 4;
+            g.beginPath();
+            g.arc(px + m + u * tam, py + cell * ondaY(u) - cell * 0.03, Math.max(1.5, cell * 0.05), 0, Math.PI * 2);
+            g.fill();
+        }
+        /* segunda onda translúcida, mais funda. */
+        const ondaY2 = (u) => 0.72 + 0.10 * Math.sin(faseO + Math.PI * 0.5 + u * Math.PI);
+        g.strokeStyle = 'rgba(160, 220, 255, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.045);
+        g.beginPath();
+        for (let k = 0; k <= 8; k++) {
+            const u = k / 8;
+            const x = px + m + u * tam, y = py + cell * ondaY2(u);
+            if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+        g.lineCap = 'butt';
+        /* bolhas: 2 tamanhos subindo em fases diferentes. */
+        for (let bl = 0; bl < 2; bl++) {
+            const faseBl = (tSkin / 900 + i * 0.3 + bl * 0.5) % 1;
+            const bxB = px + cell * (0.30 + bl * 0.35 + Math.sin(i * 2 + bl) * 0.05);
+            const byB = py + cell * (0.85 - faseBl * 0.6);
+            const rB = Math.max(1, cell * (bl === 0 ? 0.07 : 0.045));
+            g.strokeStyle = `rgba(255, 255, 255, ${(1 - faseBl) * 0.7})`;
+            g.lineWidth = Math.max(1, cell * 0.02);
+            g.beginPath(); g.arc(bxB, byB, rB, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = `rgba(255, 255, 255, ${(1 - faseBl) * 0.8})`;
+            g.beginPath(); g.arc(bxB - rB * 0.3, byB - rB * 0.3, Math.max(1, rB * 0.35), 0, Math.PI * 2); g.fill();
+        }
 
     } else if (skin === 'Celestial') {
-        /* Celestial: céu divino dourado com raios de sol
-           girando, lua crescente prateada e planeta com anel
-           orbitando. */
+        /* CELESTIAL — REMODEL GRUPO 3 (28/12/2026): motivos GRANDES e
+           legíveis, em ciclo de 3 por elo — sol, lua crescente e planeta
+           com anel (antes os 3 eram pontinhos no MESMO elo e não se
+           liam). Céu com profundidade: gradiente em cache mais fundo +
+           nebulosa violeta suave + 3 estrelas de tamanhos variados por
+           elo, uma delas um brilho de 4 pontas. O sol gira devagar com
+           EFEITOS ligado e congela em t=0. Sem blur por segmento: o
+           halo do sol é círculo translúcido. */
         const rotC = tSkin / 900 + i * 0.5;
         const ceu = nexusGradiente('Celestial|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, 0, cell);
-            gr.addColorStop(0, '#1a1f4e');
-            gr.addColorStop(0.55, '#283a7a');
-            gr.addColorStop(1, '#0c1030');
+            gr.addColorStop(0, '#232a63');
+            gr.addColorStop(0.55, '#1a2350');
+            gr.addColorStop(1, '#070a24');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = ceu;
         g.fillRect(m, m, tam, tam);
         g.restore();
+        /* nebulosa suave no canto. */
+        g.fillStyle = 'rgba(150, 110, 255, 0.14)';
+        g.beginPath();
+        g.ellipse(px + cell * 0.72, py + cell * 0.78, cell * 0.30, cell * 0.18, 0.4, 0, Math.PI * 2);
+        g.fill();
+        /* estrelas de tamanhos variados (fixas por elo, titilando). */
         const cxC = px + cell / 2, cyC = py + cell / 2;
-        g.save();
-        g.translate(cxC, cyC);
-        g.rotate(rotC);
-        g.fillStyle = `rgba(255, 230, 150, ${0.18 + Math.sin(rotC * 2) * 0.08})`;
-        for (let rC = 0; rC < 6; rC++) {
-            g.rotate(Math.PI / 3);
-            g.beginPath();
-            g.moveTo(0, 0);
-            g.lineTo(cell * 0.5, -cell * 0.07);
-            g.lineTo(cell * 0.5, cell * 0.07);
-            g.closePath();
-            g.fill();
+        const estC = [[0.16, 0.18, 0.045], [0.86, 0.22, 0.03], [0.82, 0.80, 0.05]];
+        for (let e = 0; e < 3; e++) {
+            const ex0 = estC[e][0], ey0 = estC[e][1], er0 = estC[e][2];
+            const exx = px + cell * ((ex0 + i * 0.13) % 1), eyy = py + cell * ((ey0 + i * 0.07) % 1);
+            const tit = 0.6 + 0.4 * Math.sin(tSkin / 400 + i * 2 + e * 2.1);
+            g.fillStyle = `rgba(255, 255, 255, ${tit})`;
+            g.beginPath(); g.arc(exx, eyy, Math.max(1, cell * er0), 0, Math.PI * 2); g.fill();
+            if (e === 2) {
+                /* brilho de 4 pontas na estrela maior do elo. */
+                g.strokeStyle = `rgba(255, 255, 255, ${tit * 0.8})`;
+                g.lineWidth = Math.max(1, cell * 0.02);
+                g.beginPath();
+                g.moveTo(exx - cell * 0.09, eyy); g.lineTo(exx + cell * 0.09, eyy);
+                g.moveTo(exx, eyy - cell * 0.09); g.lineTo(exx, eyy + cell * 0.09);
+                g.stroke();
+            }
         }
-        g.restore();
-        g.shadowBlur = (i === 0 ? cell * 0.45 : 0);
-        g.shadowColor = '#ffe08a';
-        g.fillStyle = '#ffdf8a';
-        g.beginPath();
-        g.arc(cxC, cyC, cell * 0.14, 0, Math.PI * 2);
-        g.fill();
-        g.shadowBlur = 0;
-        g.fillStyle = 'rgba(220, 230, 255, 0.9)';
-        g.beginPath();
-        g.arc(px + cell * 0.24, py + cell * 0.26, cell * 0.09, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = '#283a7a';
-        g.beginPath();
-        g.arc(px + cell * 0.28, py + cell * 0.23, cell * 0.08, 0, Math.PI * 2);
-        g.fill();
-        const angP = rotC * 1.6;
-        const pxP = cxC + Math.cos(angP) * cell * 0.3;
-        const pyP = cyC + Math.sin(angP) * cell * 0.16;
-        g.fillStyle = '#7ab8ff';
-        g.beginPath();
-        g.arc(pxP, pyP, cell * 0.05, 0, Math.PI * 2);
-        g.fill();
-        g.strokeStyle = 'rgba(255, 220, 160, 0.7)';
-        g.lineWidth = Math.max(1, cell * 0.02);
-        g.beginPath();
-        g.ellipse(pxP, pyP, cell * 0.1, cell * 0.035, 0.5, 0, Math.PI * 2);
-        g.stroke();
+        /* o motivo do elo: sol, lua ou planeta — grande e legível. */
+        const motivo = i % 3;
+        if (motivo === 0) {
+            /* SOL grande: halo + disco + 8 raios curtos e grossos. */
+            g.fillStyle = 'rgba(255, 214, 110, 0.20)';
+            g.beginPath(); g.arc(cxC, cyC, cell * 0.40, 0, Math.PI * 2); g.fill();
+            g.save();
+            g.translate(cxC, cyC); g.rotate(rotC);
+            g.fillStyle = 'rgba(255, 225, 140, 0.85)';
+            for (let rC = 0; rC < 8; rC++) {
+                g.rotate(Math.PI / 4);
+                g.fillRect(cell * 0.28, -cell * 0.035, cell * 0.16, cell * 0.07);
+            }
+            g.restore();
+            g.fillStyle = '#ffdf8a';
+            g.beginPath(); g.arc(cxC, cyC, cell * 0.24, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#fff3c4';
+            g.beginPath(); g.arc(cxC, cyC, cell * 0.15, 0, Math.PI * 2); g.fill();
+        } else if (motivo === 1) {
+            /* LUA crescente grande, com cratera. */
+            g.fillStyle = '#dfe6ff';
+            g.beginPath(); g.arc(cxC, cyC, cell * 0.26, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#1a2350';
+            g.beginPath(); g.arc(cxC + cell * 0.12, cyC - cell * 0.06, cell * 0.22, 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(160, 175, 220, 0.8)';
+            g.beginPath(); g.arc(cxC - cell * 0.06, cyC + cell * 0.05, Math.max(1, cell * 0.035), 0, Math.PI * 2); g.fill();
+        } else {
+            /* PLANETA com anel grande. */
+            g.fillStyle = '#7ab8ff';
+            g.beginPath(); g.arc(cxC, cyC, cell * 0.20, 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(60, 120, 200, 0.7)';
+            g.beginPath(); g.ellipse(cxC, cyC + cell * 0.06, cell * 0.18, cell * 0.07, 0, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = 'rgba(255, 220, 160, 0.9)';
+            g.lineWidth = Math.max(1, cell * 0.035);
+            g.beginPath(); g.ellipse(cxC, cyC, cell * 0.36, cell * 0.12, -0.35, 0, Math.PI * 2); g.stroke();
+        }
+        /* contorno fino para o elo se ler no céu escuro. */
+        g.strokeStyle = 'rgba(190, 205, 255, 0.35)';
+        g.lineWidth = Math.max(1, cell * 0.035);
+        g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'DragaoLendario') {
         /* DRAGÃO ORIENTAL (28/12/2026, do zero) — peça da PRÉVIA DA LOJA.
@@ -2962,21 +3717,45 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Cavaleiro') {
-        /* Cavaleiro Medieval: armadura de aço polido com
-           reflexo varrendo, rebites nos cantos e um penacho
-           vermelho pulsando no peito. */
+        /* CAVALEIRO MEDIEVAL — REMODEL GRUPO 3 (28/12/2026): armadura
+           com relevo de placa. Aço em gradiente em cache + relevo: vinco
+           central horizontal (a dobra da placa), junta vertical que
+           alterna de lado por elo, brilho no topo e sombra embaixo (a
+           placa tem espessura); rebites GRANDES e legíveis — disco
+           escuro com ponto claro (rebite 3D) nos 4 cantos; e o penacho
+           virou PENA de verdade: pluma vermelha em forma de folha com
+           haste central e barbas, inclinada para um lado e para o outro
+           ao longo do corpo (seno por i). O reflexo varrendo continua.
+           Brilho do penacho na cabeça em halo translúcido (sem blur
+           por segmento). */
         const luz = (tSkin / 700 + i * 0.13) % 1;
         const aco = nexusGradiente('Cavaleiro|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#61656e');
+            gr.addColorStop(0, '#6a6e78');
             gr.addColorStop(0.5, '#c9cfda');
-            gr.addColorStop(1, '#43464e');
+            gr.addColorStop(1, '#3f424b');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = aco;
         g.fillRect(m, m, tam, tam);
         g.restore();
+        /* relevo da placa: vinco central + junta vertical alternada. */
+        g.strokeStyle = 'rgba(20, 22, 28, 0.5)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.beginPath();
+        g.moveTo(px + m, py + cell * 0.5); g.lineTo(px + tam + m, py + cell * 0.5);
+        g.stroke();
+        const xJunta = cell * (i % 2 === 0 ? 0.34 : 0.66);
+        g.beginPath();
+        g.moveTo(px + xJunta, py + m); g.lineTo(px + xJunta, py + tam + m);
+        g.stroke();
+        /* espessura: luz em cima, sombra embaixo. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.07));
+        g.fillStyle = 'rgba(10, 12, 16, 0.30)';
+        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.07), tam, Math.max(1, cell * 0.07));
+        /* reflexo varrendo (como antes). */
         const xLuz = luz * cell * 1.6 - cell * 0.3;
         const fasco = nexusGradiente('CavaleiroFasco|' + cell + '|' + i + '|' + Math.round(luz * 20), () => {
             const gr = g.createLinearGradient(xLuz - cell * 0.25, 0, xLuz + cell * 0.25, cell);
@@ -2989,24 +3768,55 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillStyle = fasco;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.fillStyle = 'rgba(18, 20, 24, 0.85)';
-        const rb = Math.max(1, cell * 0.05);
-        [[0.18, 0.18], [0.82, 0.18], [0.18, 0.82], [0.82, 0.82]].forEach(pt => {
-            g.beginPath();
-            g.arc(px + cell * pt[0], py + cell * pt[1], rb, 0, Math.PI * 2);
-            g.fill();
-        });
+        /* rebites 3D: disco escuro + ponto claro deslocado. */
+        const rb = Math.max(1.5, cell * 0.075);
+        for (const [rx, ry] of [[0.18, 0.18], [0.82, 0.18], [0.18, 0.82], [0.82, 0.82]]) {
+            g.fillStyle = 'rgba(18, 20, 24, 0.9)';
+            g.beginPath(); g.arc(px + cell * rx, py + cell * ry, rb, 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(235, 240, 250, 0.9)';
+            g.beginPath(); g.arc(px + cell * rx - rb * 0.3, py + cell * ry - rb * 0.3, Math.max(1, rb * 0.35), 0, Math.PI * 2); g.fill();
+        }
+        /* pena do penacho: pluma em folha com haste e barbas, inclinada
+           para um lado e para o outro ao longo do corpo. */
         if (i % 2 === 0) {
             const pulso = Math.sin(tSkin / 200 + i * 0.8) * 0.5 + 0.5;
-            g.shadowBlur = (i === 0 ? cell * (0.12 + pulso * 0.35) : 0);
-            g.shadowColor = '#d4142a';
+            const incl = Math.sin(i * 0.9) * 0.22;
+            const cxP = px + cell / 2, cyP = py + cell / 2;
+            g.save();
+            g.translate(cxP, cyP);
+            g.rotate(incl);
             g.fillStyle = `rgb(${190 + pulso * 45 | 0}, 20, 40)`;
             g.beginPath();
-            g.moveTo(px + cell * 0.5, py + cell * 0.18);
-            g.quadraticCurveTo(px + cell * 0.82, py + cell * 0.5, px + cell * 0.5, py + cell * 0.82);
-            g.quadraticCurveTo(px + cell * 0.18, py + cell * 0.5, px + cell * 0.5, py + cell * 0.18);
+            g.moveTo(0, -cell * 0.34);
+            g.quadraticCurveTo(cell * 0.20, -cell * 0.10, cell * 0.10, cell * 0.30);
+            g.quadraticCurveTo(0, cell * 0.38, -cell * 0.10, cell * 0.30);
+            g.quadraticCurveTo(-cell * 0.20, -cell * 0.10, 0, -cell * 0.34);
             g.fill();
-            g.shadowBlur = 0;
+            /* barbas da pena: risquinhos claros dos dois lados da haste. */
+            g.strokeStyle = 'rgba(255, 120, 130, 0.8)';
+            g.lineWidth = Math.max(1, cell * 0.025);
+            for (let b = -2; b <= 2; b++) {
+                const yb = b * cell * 0.10;
+                g.beginPath();
+                g.moveTo(0, yb);
+                g.lineTo(cell * 0.13, yb + cell * 0.05);
+                g.moveTo(0, yb);
+                g.lineTo(-cell * 0.13, yb + cell * 0.05);
+                g.stroke();
+            }
+            /* haste central clara. */
+            g.strokeStyle = 'rgba(255, 200, 205, 0.9)';
+            g.lineWidth = Math.max(1, cell * 0.03);
+            g.beginPath();
+            g.moveTo(0, -cell * 0.34);
+            g.lineTo(0, cell * 0.36);
+            g.stroke();
+            g.restore();
+            /* brilho do penacho só na cabeça (halo translúcido). */
+            if (i === 0) {
+                g.fillStyle = `rgba(212, 20, 42, ${0.10 + pulso * 0.12})`;
+                g.fillRect(px - m, py - m, cell + 2 * m, cell + 2 * m);
+            }
         }
         g.strokeStyle = 'rgba(10, 12, 16, 0.55)';
         g.lineWidth = Math.max(1, cell * 0.05);
@@ -3061,35 +3871,92 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Samurai') {
-        /* Samurai Carmesim: laca vermelho-sangue com onda
-           dourada de estampa oriental, faixa de obi creme
-           e um corte de katana reluzindo de vez em quando. */
+        /* SAMURAI CARMESIM — REMODEL GRUPO 3 (28/12/2026): laca de
+           verdade. Laca em gradiente em cache mais funda, com BRILHO
+           DE LACA — faixa especular diagonal larga + ponto especular
+           forte (o verniz espelhado) — onda dourada que FLUI pelo
+           corpo (seno contínuo com fase por i, que emenda de elo a elo,
+           com segunda onda menor e espuma dourada na crista) e obi com
+           NÓ e estampa (faixa creme + nó central com laço em X +
+           pontinhos vermelhos na faixa). O corte de katana continua, e
+           um filete dourado interno faz a borda da laca. */
         const onda = Math.sin(tSkin / 260 + i * 0.9) * 0.5 + 0.5;
         const laca = nexusGradiente('Samurai|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#5c0a12');
-            gr.addColorStop(0.5, '#a8162a');
-            gr.addColorStop(1, '#3c060c');
+            gr.addColorStop(0, '#6b0d16');
+            gr.addColorStop(0.5, '#b81c30');
+            gr.addColorStop(1, '#42070d');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = laca;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = `rgba(255, 200, 80, ${0.35 + onda * 0.5})`;
-        g.lineWidth = Math.max(1, cell * 0.05);
-        g.lineCap = 'round';
-        const yO = py + cell * 0.5 + (onda - 0.5) * cell * 0.24;
+        /* brilho de laca: faixa especular diagonal + ponto especular. */
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = 'rgba(255, 255, 255, 0.20)';
         g.beginPath();
-        g.moveTo(px + m, yO);
-        g.quadraticCurveTo(px + cell * 0.5, yO - cell * 0.22, px + tam + m, yO);
+        g.moveTo(px + cell * 0.12, py + tam + m);
+        g.lineTo(px + cell * 0.38, py + m);
+        g.lineTo(px + cell * 0.52, py + m);
+        g.lineTo(px + cell * 0.26, py + tam + m);
+        g.closePath(); g.fill();
+        g.restore();
+        g.fillStyle = 'rgba(255, 235, 235, 0.85)';
+        g.beginPath();
+        g.arc(px + cell * 0.24, py + cell * 0.20, Math.max(1.5, cell * 0.05), 0, Math.PI * 2);
+        g.fill();
+        /* onda dourada fluindo: seno contínuo (fase por i) + 2ª onda. */
+        const faseS = tSkin / 260 + i * Math.PI;
+        const ondaYS = (u) => 0.52 + 0.12 * Math.sin(faseS + u * Math.PI);
+        g.strokeStyle = `rgba(255, 200, 80, ${0.55 + onda * 0.35})`;
+        g.lineWidth = Math.max(1.5, cell * 0.06);
+        g.lineCap = 'round';
+        g.beginPath();
+        for (let k = 0; k <= 8; k++) {
+            const u = k / 8;
+            const x = px + m + u * tam, y = py + cell * ondaYS(u);
+            if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+        /* espuma dourada na crista. */
+        g.fillStyle = `rgba(255, 225, 140, ${0.6 + onda * 0.4})`;
+        for (let k = 1; k <= 3; k++) {
+            const u = k / 4;
+            g.beginPath();
+            g.arc(px + m + u * tam, py + cell * ondaYS(u) - cell * 0.03, Math.max(1, cell * 0.03), 0, Math.PI * 2);
+            g.fill();
+        }
+        const ondaYS2 = (u) => 0.78 + 0.08 * Math.sin(faseS + Math.PI * 0.6 + u * Math.PI);
+        g.strokeStyle = 'rgba(255, 200, 80, 0.35)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.beginPath();
+        for (let k = 0; k <= 8; k++) {
+            const u = k / 8;
+            const x = px + m + u * tam, y = py + cell * ondaYS2(u);
+            if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
         g.stroke();
         g.lineCap = 'butt';
+        /* obi com nó e estampa, a cada 3 elos. */
         if (i % 3 === 0) {
             g.fillStyle = '#efe6d0';
             g.fillRect(px + cell * 0.40, py + m, cell * 0.20, tam);
+            /* estampa: pontinhos vermelhos na faixa. */
             g.fillStyle = '#c81e2e';
-            g.fillRect(px + cell * 0.40, py + cell * 0.44, cell * 0.20, cell * 0.12);
+            for (const pyE of [0.22, 0.72]) {
+                g.beginPath(); g.arc(px + cell * 0.5, py + cell * pyE, Math.max(1, cell * 0.03), 0, Math.PI * 2); g.fill();
+            }
+            /* nó do obi: quadrado com laço em X. */
+            g.fillStyle = '#d8c9a8';
+            g.fillRect(px + cell * 0.42, py + cell * 0.40, cell * 0.16, cell * 0.20);
+            g.strokeStyle = '#8a6d3a';
+            g.lineWidth = Math.max(1, cell * 0.025);
+            g.beginPath();
+            g.moveTo(px + cell * 0.42, py + cell * 0.40); g.lineTo(px + cell * 0.58, py + cell * 0.60);
+            g.moveTo(px + cell * 0.58, py + cell * 0.40); g.lineTo(px + cell * 0.42, py + cell * 0.60);
+            g.stroke();
         }
         const corte = (tSkin / 900 + i * 0.37) % 4;
         if (corte < 0.22) {
@@ -3104,53 +3971,105 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.strokeStyle = 'rgba(0, 0, 0, 0.5)';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
+        /* filete dourado interno (a borda da laca). */
+        g.strokeStyle = 'rgba(255, 200, 80, 0.35)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        g.strokeRect(px + m + cell * 0.04, py + m + cell * 0.04, tam - cell * 0.08, tam - cell * 0.08);
 
     } else if (skin === 'Runico') {
-        /* Rúnico Ancestral: pedra arcana com círculo de
-           magia girando e glifo que se acende em sequência
-           pelo corpo, transbordando energia roxa. */
+        /* RÚNICO ANCESTRAL — REMODEL GRUPO 3 (28/12/2026): runas
+           VARIADAS e legíveis, em ciclo de 4 por elo — losango com
+           cruz, triângulo com ponto, três barras com travessa e X com
+           círculo (antes era sempre o mesmo losango) — pedra com
+           textura (gradiente em cache + mancha clara e rachadura fina,
+           fixas por elo) e círculo mágico que CONTINUA pelo corpo: um
+           círculo fino permanente liga os elos, e o arco girando passa
+           por cima dele com fase por i. O glifo acende em sequência
+           com EFEITOS ligado e congela em t=0; o brilho do glifo é
+           traço duplo (manto translúcido + núcleo claro), sem blur por
+           segmento. */
         const carga = (tSkin / 600 + i * 0.8) % 1;
-        g.fillStyle = '#26262e';
-        g.fillRect(px + m, py + m, tam, tam);
+        const pedra = nexusGradiente('Runico|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#35353f');
+            gr.addColorStop(0.5, '#26262e');
+            gr.addColorStop(1, '#17171d');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = pedra;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* textura da pedra: mancha clara + rachadura fina, fixas por elo. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        g.beginPath();
+        g.ellipse(px + cell * (0.25 + ((i * 29) % 40) / 100), py + cell * 0.28, cell * 0.20, cell * 0.12, 0.3, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        g.beginPath();
+        g.moveTo(px + cell * (0.15 + ((i * 13) % 30) / 100), py + tam + m);
+        g.lineTo(px + cell * 0.45, py + cell * 0.62);
+        g.lineTo(px + cell * 0.60, py + cell * 0.78);
+        g.stroke();
         g.strokeStyle = 'rgba(0, 0, 0, 0.4)';
         g.lineWidth = 1;
         g.strokeRect(px + m, py + m, tam, tam);
         const cxr = px + cell / 2, cyr = py + cell / 2;
-        g.strokeStyle = `rgba(200, 120, 255, ${0.3 + Math.sin(carga * Math.PI) * 0.3})`;
-        g.lineWidth = Math.max(1, cell * 0.03);
+        /* círculo mágico permanente (fino) + arco girando por cima. */
+        g.strokeStyle = 'rgba(200, 120, 255, 0.28)';
+        g.lineWidth = Math.max(1, cell * 0.025);
         g.beginPath();
-        g.arc(cxr, cyr, cell * 0.3, carga * Math.PI * 2, carga * Math.PI * 2 + Math.PI * 1.2);
+        g.arc(cxr, cyr, cell * 0.36, 0, Math.PI * 2);
         g.stroke();
+        g.strokeStyle = `rgba(200, 120, 255, ${0.35 + Math.sin(carga * Math.PI) * 0.35})`;
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.beginPath();
+        g.arc(cxr, cyr, cell * 0.36, carga * Math.PI * 2 + i * 0.8, carga * Math.PI * 2 + i * 0.8 + Math.PI * 1.2);
+        g.stroke();
+        /* glifo: 4 runas em ciclo (desenharRunaPath), manto + núcleo. */
         const aceso = Math.sin(carga * Math.PI);
-        g.shadowBlur = (i === 0 ? cell * 0.45 * aceso : 0);
-        g.shadowColor = '#c878ff';
-        g.strokeStyle = `rgba(${210 + (aceso * 45 | 0)}, ${130 + (aceso * 90 | 0)}, 255, ${0.5 + aceso * 0.5})`;
-        g.lineWidth = Math.max(1, cell * 0.05);
-        const rr = cell * 0.2;
+        const rr = cell * 0.20;
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        g.lineWidth = Math.max(1, cell * 0.11);
+        g.strokeStyle = `rgba(150, 80, 255, ${0.25 + aceso * 0.3})`;
         g.beginPath();
-        g.moveTo(cxr, cyr - rr);
-        g.lineTo(cxr + rr, cyr);
-        g.lineTo(cxr, cyr + rr);
-        g.lineTo(cxr - rr, cyr);
-        g.closePath();
-        g.moveTo(cxr - rr * 0.5, cyr - rr * 0.2);
-        g.lineTo(cxr + rr * 0.5, cyr + rr * 0.2);
+        desenharRunaPath(g, i % 4, cxr, cyr, rr);
         g.stroke();
-        g.shadowBlur = 0;
+        g.lineWidth = Math.max(1, cell * 0.05);
+        g.strokeStyle = `rgba(${215 + (aceso * 40 | 0)}, ${150 + (aceso * 90 | 0)}, 255, ${0.6 + aceso * 0.4})`;
+        g.beginPath();
+        desenharRunaPath(g, i % 4, cxr, cyr, rr);
+        g.stroke();
+        g.lineJoin = 'miter'; g.lineCap = 'butt';
 
     } else if (skin === 'Titanio') {
+        /* TITÂNIO — REMODEL GRUPO 1 (28/12/2026): cinza-azulado FOSCO
+           com painéis. A mais escura e mais opaca das 5 de metal: sem
+           branco, sem brilho especular — juntas em cruz dividem o elo
+           em 4 placas e um parafuso marca o centro do cruzamento. */
         const grad = nexusGradiente('Titanio|' + cell, () => {
-            const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#3a4048');
-            gr.addColorStop(0.5, '#8a95a3');
-            gr.addColorStop(1, '#20242a');
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#6b7683');
+            gr.addColorStop(0.55, '#4a545f');
+            gr.addColorStop(1, '#333c46');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = grad;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = 'rgba(160, 190, 210, 0.6)';
+        g.strokeStyle = 'rgba(18, 26, 34, 0.65)';
+        g.lineWidth = Math.max(1, cell * 0.045);
+        g.beginPath();
+        g.moveTo(px + cell * 0.5, py + m); g.lineTo(px + cell * 0.5, py + tam + m);
+        g.moveTo(px + m, py + cell * 0.5); g.lineTo(px + tam + m, py + cell * 0.5);
+        g.stroke();
+        g.fillStyle = '#232b33';
+        g.beginPath(); g.arc(px + cell * 0.5, py + cell * 0.5, Math.max(1.5, cell * 0.065), 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(180, 205, 225, 0.8)';
+        g.beginPath(); g.arc(px + cell * 0.48, py + cell * 0.48, Math.max(1, cell * 0.02), 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(140, 170, 195, 0.4)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
@@ -3200,156 +4119,344 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         }
 
     } else if (skin === 'Obsidiana') {
-        /* Obsidiana: vidro vulcânico preto com facetas de
-           vidro afiadas, brilho espelhado deslizando e
-           reflexos verde-violeta nas arestas. */
+        /* OBSIDIANA — REMODEL GRUPO 3 (28/12/2026): vidro vulcânico
+           com profundidade. O gradiente de vidro em cache ficou mais
+           contrastado (núcleo quase preto, bordas violeta/azuladas);
+           as facetas viraram 3 LÂMINAS de vidro que cortam a luz —
+           triângulos grandes de tons diferentes (verde-água, violeta e
+           branco-pálido) cujo arranjo cicla por elo (3 layouts) — e o
+           brilho espelhado que varre AGORA PASSA PELO CACHE: era o
+           único gradiente sem cache por quadro do jogo fora a Dourada
+           (1 por segmento por quadro). O truque: o gradiente é 1 só,
+           fixo, e a faixa varre porque o contexto é transladado para a
+           posição do varrimento antes de preencher — nada é criado por
+           quadro. Um reflexo em diagonal forte e uma lasca brilhante
+           completam o espelho. */
         const brilhoO = Math.sin(tSkin / 500 + i * 0.45) * 0.5 + 0.5;
         const vidro = nexusGradiente('Obsidiana|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#16121f');
-            gr.addColorStop(0.45, '#060509');
-            gr.addColorStop(0.55, '#0d0a14');
-            gr.addColorStop(1, '#1d1830');
+            gr.addColorStop(0, '#1e1830');
+            gr.addColorStop(0.45, '#050409');
+            gr.addColorStop(0.55, '#0c0916');
+            gr.addColorStop(1, '#2a2145');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = vidro;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.fillStyle = `rgba(120, 200, 170, ${0.14 + brilhoO * 0.2})`;
-        g.beginPath();
-        g.moveTo(px + m, py + m);
-        g.lineTo(px + cell * 0.5, py + m);
-        g.lineTo(px + m, py + cell * 0.5);
-        g.closePath();
-        g.fill();
-        g.fillStyle = `rgba(150, 110, 255, ${0.12 + (1 - brilhoO) * 0.2})`;
-        g.beginPath();
-        g.moveTo(px + tam + m, py + tam + m);
-        g.lineTo(px + cell * 0.5, py + tam + m);
-        g.lineTo(px + tam + m, py + cell * 0.5);
-        g.closePath();
-        g.fill();
-        const xO = (((tSkin / 750 + i * 0.26) % 1.5) - 0.25) * cell;
-        const esp = g.createLinearGradient(xO - cell * 0.15, py, xO + cell * 0.15, py + cell);
-        esp.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        esp.addColorStop(0.5, `rgba(230, 220, 255, ${0.2 + brilhoO * 0.35})`);
-        esp.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        /* facetas: 3 lâminas que cortam a luz, arranjo por i % 3.
+           2ª passada (Grupo 3): alphas mais altos e aresta clara em
+           cada lâmina — as facetas de 0.2–0.34 sumiam no vidro escuro
+           em tamanho real. */
+        const lay = i % 3;
+        const facetas = lay === 0 ? [
+            ['rgba(120, 200, 170, 0.46)', [[0.05, 0.05], [0.55, 0.05], [0.05, 0.55]]],
+            ['rgba(150, 110, 255, 0.42)', [[0.95, 0.95], [0.45, 0.95], [0.95, 0.45]]],
+            ['rgba(230, 240, 255, 0.34)', [[0.55, 0.05], [0.95, 0.45], [0.45, 0.55]]]
+        ] : lay === 1 ? [
+            ['rgba(150, 110, 255, 0.44)', [[0.05, 0.05], [0.95, 0.05], [0.05, 0.95]]],
+            ['rgba(120, 200, 170, 0.42)', [[0.95, 0.95], [0.95, 0.25], [0.55, 0.95]]],
+            ['rgba(230, 240, 255, 0.32)', [[0.95, 0.05], [0.55, 0.45], [0.95, 0.45]]]
+        ] : [
+            ['rgba(230, 240, 255, 0.38)', [[0.50, 0.05], [0.95, 0.95], [0.05, 0.95]]],
+            ['rgba(120, 200, 170, 0.40)', [[0.05, 0.05], [0.50, 0.05], [0.05, 0.55]]],
+            ['rgba(150, 110, 255, 0.40)', [[0.95, 0.05], [0.95, 0.55], [0.55, 0.05]]]
+        ];
+        for (const [corF, pts] of facetas) {
+            g.fillStyle = corF;
+            g.beginPath();
+            g.moveTo(px + cell * pts[0][0], py + cell * pts[0][1]);
+            g.lineTo(px + cell * pts[1][0], py + cell * pts[1][1]);
+            g.lineTo(px + cell * pts[2][0], py + cell * pts[2][1]);
+            g.closePath(); g.fill();
+            /* aresta clara da lâmina: o corte da luz. */
+            g.strokeStyle = 'rgba(220, 235, 255, 0.35)';
+            g.lineWidth = Math.max(1, cell * 0.02);
+            g.stroke();
+        }
+        /* brilho espelhado varrendo — EM CACHE (1 gradiente fixo; a
+           faixa se move por translação do contexto, recortada no elo). */
+        const faseEsp = (tSkin / 750 + i * 0.26) % 1.5;
+        const xO = (faseEsp - 0.25) * cell;
+        const esp = nexusGradiente('ObsidianaEsp|' + cell, () => {
+            const gr = g.createLinearGradient(-cell * 0.15, 0, cell * 0.15, cell);
+            gr.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            gr.addColorStop(0.5, 'rgba(230, 220, 255, 0.7)');
+            gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.beginPath(); g.rect(m, m, tam, tam); g.clip();
+        g.translate(xO, 0);
+        g.globalAlpha = 0.35 + brilhoO * 0.4;
         g.fillStyle = esp;
-        g.fillRect(px + m, py + m, tam, tam);
-        g.strokeStyle = `rgba(200, 255, 230, ${0.3 + brilhoO * 0.4})`;
-        g.lineWidth = Math.max(1, cell * 0.035);
+        g.fillRect(-cell * 0.15, m, cell * 0.30, tam);
+        g.restore();
+        /* reflexo em diagonal forte + lasca brilhante (maior e mais
+           forte na 2ª passada — a lasca pequena sumia no vidro). */
+        g.strokeStyle = `rgba(210, 255, 235, ${0.45 + brilhoO * 0.4})`;
+        g.lineWidth = Math.max(1, cell * 0.04);
         g.beginPath();
-        g.moveTo(px + m, py + cell * 0.5);
-        g.lineTo(px + cell * 0.5, py + m);
+        g.moveTo(px + m, py + cell * 0.55);
+        g.lineTo(px + cell * 0.55, py + m);
         g.stroke();
+        g.fillStyle = `rgba(255, 255, 255, ${0.55 + brilhoO * 0.45})`;
+        g.beginPath();
+        g.moveTo(px + cell * 0.68, py + cell * 0.26);
+        g.lineTo(px + cell * 0.84, py + cell * 0.42);
+        g.lineTo(px + cell * 0.68, py + cell * 0.58);
+        g.lineTo(px + cell * 0.52, py + cell * 0.42);
+        g.closePath(); g.fill();
         g.strokeStyle = 'rgba(0, 0, 0, 0.6)';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Quimera') {
+        /* QUIMERA — REMODEL GRUPO 3 (28/12/2026): a mistura EXISTE
+           agora. A cor não é mais um quadrado chapado por elo (antes a
+           cor dependia até da posição absoluta px+py no tabuleiro):
+           o corpo flui pelas 4 cores do ciclo — cada elo é um gradiente
+           em cache da cor da sua posição até a próxima, e as duas cores
+           se encontram numa costura ONDULADA (seno com fase por i, que
+           emenda de elo a elo) com respingos da cor vizinha dos dois
+           lados da costura — a fusão de criatura. Escamas sutis por
+           cima e filete claro no topo. Estática por natureza (sem
+           animação, como antes). */
         const cores = ['#ff5050', '#50ff90', '#5090ff', '#ffe050'];
-        g.fillStyle = cores[(i + Math.floor(px + py)) % cores.length];
-        g.fillRect(px + m, py + m, tam, tam);
+        const idxQ = i % 4;
+        const corA = cores[idxQ], corB = cores[(idxQ + 1) % 4];
+        const fusao = nexusGradiente('Quimera|' + cell + '|' + idxQ, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, corA);
+            gr.addColorStop(0.55, corA);
+            gr.addColorStop(1, corB);
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = fusao;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* costura ondulada entre as cores: a cor B avança por baixo
+           de uma senoide (fase por i) — a fusão, não uma borda reta. */
+        const faseQ = i * Math.PI;
+        const costuraY = (u) => 0.58 + 0.14 * Math.sin(faseQ + u * Math.PI);
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = corB;
+        g.beginPath();
+        g.moveTo(px + m, py + cell * costuraY(0));
+        for (let k = 1; k <= 8; k++) {
+            const u = k / 8;
+            g.lineTo(px + m + u * tam, py + cell * costuraY(u));
+        }
+        g.lineTo(px + tam + m, py + tam + m);
+        g.lineTo(px + m, py + tam + m);
+        g.closePath(); g.fill();
+        g.restore();
+        /* respingos da mistura: pintas da cor A dentro da região B e
+           da cor B dentro da região A (fixas por elo). */
+        g.fillStyle = corA;
+        g.beginPath();
+        g.arc(px + cell * (0.30 + ((i * 17) % 40) / 100), py + cell * 0.80, Math.max(1, cell * 0.045), 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = corB;
+        g.beginPath();
+        g.arc(px + cell * (0.60 - ((i * 11) % 30) / 100), py + cell * 0.22, Math.max(1, cell * 0.045), 0, Math.PI * 2);
+        g.fill();
+        /* escamas sutis da criatura + filete claro no topo. */
+        g.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.beginPath();
+        g.arc(px + cell * 0.5, py + cell * 0.42, cell * 0.16, 0.15 * Math.PI, 0.85 * Math.PI);
+        g.stroke();
+        g.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.08));
         g.strokeStyle = 'rgba(0,0,0,0.35)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: losango central na próxima cor do ciclo
-           + filete claro no topo, marcando a mistura da quimera. */
-        const proxCorQ = cores[(i + Math.floor(px + py) + 1) % cores.length];
-        const cxQ = px + cell / 2, cyQ = py + cell / 2, dQ = cell * 0.16;
-        g.fillStyle = proxCorQ;
-        g.beginPath();
-        g.moveTo(cxQ, cyQ - dQ); g.lineTo(cxQ + dQ, cyQ);
-        g.lineTo(cxQ, cyQ + dQ); g.lineTo(cxQ - dQ, cyQ);
-        g.closePath(); g.fill();
-        g.fillStyle = 'rgba(255, 255, 255, 0.22)';
-        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.1));
 
     } else if (skin === 'Vazio') {
-        g.fillStyle = '#000';
-        g.fillRect(px + m, py + m, tam, tam);
+        /* VAZIO — REMODEL GRUPO 4 (28/12/2026): profundidade de vazio.
+           Antes era preto chapado com um anel e um quadradinho branco.
+           Agora o fundo é um poço violeta em gradiente em cache (o
+           tabuleiro some no centro), com brilho no contorno, anel de
+           distorção pulsante, arco de matéria sendo sugada (gira com
+           EFEITOS ligado, congela em t=0), poeira estelar em espiral
+           para dentro e a estrela central em 4 pontas — a luz que o
+           vazio ainda não engoliu. */
+        const cxVz = px + cell / 2, cyVz = py + cell / 2;
+        const poco = nexusGradiente('Vazio|' + cell, () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.04, cell / 2, cell / 2, cell * 0.68);
+            gr.addColorStop(0, '#2a1250');
+            gr.addColorStop(0.45, '#12082a');
+            gr.addColorStop(1, '#000000');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = poco;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* brilho no contorno: filete violeta no topo + moldura fraca. */
+        g.fillStyle = 'rgba(190, 140, 255, 0.55)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.035));
+        g.strokeStyle = 'rgba(150, 90, 255, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.strokeRect(px + m, py + m, tam, tam);
         const pulso = Math.sin(tSkin / 130 + i) * 0.5 + 0.5;
-        g.strokeStyle = `rgba(120, 60, 200, ${0.4 + pulso * 0.4})`;
-        g.lineWidth = Math.max(1, cell * 0.06);
+        /* anel de distorção (o horizonte de eventos) + anel externo fraco. */
+        g.strokeStyle = `rgba(150, 90, 255, ${0.55 + pulso * 0.4})`;
+        g.lineWidth = Math.max(1, cell * 0.055);
         g.beginPath();
-        g.arc(px + cell / 2, py + cell / 2, cell * (0.15 + pulso * 0.15), 0, Math.PI * 2);
+        g.arc(cxVz, cyVz, cell * (0.17 + pulso * 0.06), 0, Math.PI * 2);
         g.stroke();
-        /* ONDA 1 — redesenho: estrela branca no centro (a luz que o
-           vazio ainda não engoliu) + segundo anel fraco por fora. */
-        g.fillStyle = `rgba(255, 255, 255, ${0.5 + pulso * 0.5})`;
-        g.fillRect(px + cell * 0.46, py + cell * 0.46, Math.max(1.5, cell * 0.08), Math.max(1.5, cell * 0.08));
-        g.strokeStyle = `rgba(120, 60, 200, ${0.15 + pulso * 0.2})`;
+        g.strokeStyle = `rgba(120, 60, 200, ${0.18 + pulso * 0.2})`;
         g.lineWidth = Math.max(1, cell * 0.03);
         g.beginPath();
-        g.arc(px + cell / 2, py + cell / 2, cell * (0.3 + pulso * 0.1), 0, Math.PI * 2);
+        g.arc(cxVz, cyVz, cell * (0.32 + pulso * 0.05), 0, Math.PI * 2);
         g.stroke();
+        /* arco de matéria sendo sugada: gira devagar com EFEITOS ligado. */
+        const angArco = tSkin / 900 + i * 0.6;
+        g.strokeStyle = 'rgba(220, 190, 255, 0.75)';
+        g.lineWidth = Math.max(1, cell * 0.045);
+        g.beginPath();
+        g.arc(cxVz, cyVz, cell * 0.26, angArco, angArco + Math.PI * 0.6);
+        g.stroke();
+        /* poeira estelar em espiral para dentro (3 grãos, semente por elo). */
+        const semVz = (i * 4787 + 911) % 65535;
+        for (let p = 0; p < 3; p++) {
+            const angP = semVz * 0.01 + p * 2.1 + i * 0.7;
+            const raioP = cell * (0.40 - p * 0.07);
+            const pxP = cxVz + Math.cos(angP) * raioP;
+            const pyP = cyVz + Math.sin(angP) * raioP * 0.8;
+            g.fillStyle = `rgba(255, 255, 255, ${0.75 - p * 0.2})`;
+            const tp = Math.max(1, cell * (0.045 - p * 0.008));
+            g.fillRect(pxP - tp / 2, pyP - tp / 2, tp, tp);
+        }
+        /* estrela central em 4 pontas + halo. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        g.beginPath();
+        g.arc(cxVz, cyVz, cell * 0.10, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = `rgba(255, 255, 255, ${0.65 + pulso * 0.35})`;
+        desenharEstrela4Pontas(g, cxVz, cyVz, cell * 0.13);
+        g.fill();
 
     } else if (skin === 'Aco') {
-        /* Aço polido: gradiente frio de cinza-azulado com
-           reflexo diagonal que se move levemente ao longo
-           do corpo da cobra. */
+        /* AÇO — REMODEL GRUPO 1 (28/12/2026): aço azulado polido.
+           Mais azul que a Metálica e mais escuro que a Prateada: faixa
+           diagonal de reflexo nítida que desliza pelo corpo (posição
+           por elo + tempo; congela em t=0) e 2 rebites nos cantos.
+           Sem escova, sem painéis — o reflexo diagonal é a marca. */
         const grad = nexusGradiente('Aco|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#5b6470');
-            gr.addColorStop(0.45, '#dfe6ee');
-            gr.addColorStop(0.55, '#aab4c0');
-            gr.addColorStop(1, '#2e3440');
+            gr.addColorStop(0, '#5b6a7d');
+            gr.addColorStop(0.45, '#b9c8d8');
+            gr.addColorStop(0.55, '#8a9aaf');
+            gr.addColorStop(1, '#39424e');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = grad;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = 'rgba(220, 235, 250, 0.55)';
-        g.lineWidth = Math.max(1, cell * 0.05);
+        const xRef = px + m + (((i * 0.22 + tSkin / 1600) % 1.4) - 0.2) * tam;
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = 'rgba(235, 245, 255, 0.55)';
+        g.beginPath();
+        g.moveTo(xRef, py + tam + m);
+        g.lineTo(xRef + tam * 0.3, py + m);
+        g.lineTo(xRef + tam * 0.48, py + m);
+        g.lineTo(xRef + tam * 0.18, py + tam + m);
+        g.closePath();
+        g.fill();
+        g.restore();
+        for (const [rx, ry] of [[0.18, 0.18], [0.82, 0.82]]) {
+            g.fillStyle = '#2c3846';
+            g.beginPath(); g.arc(px + cell * rx, py + cell * ry, Math.max(1.5, cell * 0.055), 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            g.beginPath(); g.arc(px + cell * rx - cell * 0.02, py + cell * ry - cell * 0.02, Math.max(1, cell * 0.018), 0, Math.PI * 2); g.fill();
+        }
+        g.strokeStyle = 'rgba(220, 235, 250, 0.6)';
+        g.lineWidth = Math.max(1, cell * 0.045);
         g.strokeRect(px + m, py + m, tam, tam);
-        const brilhoX = ((i * 6 + tSkin / 25) % (cell * 1.4)) - cell * 0.2;
-        g.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        g.fillRect(px + brilhoX, py + m, cell * 0.10, tam);
 
     } else if (skin === 'Nebulosa') {
-        /* Nebulosa: nuvem cósmica roxa/azulada com brilho
-           pulsante e estrelinhas que titilam pelo corpo. */
-        const pulso = Math.sin(tSkin / 700 + i * 0.35) * 0.5 + 0.5;
+        /* NEBULOSA — REMODEL GRUPO 4 (28/12/2026): nuvem cósmica de
+           verdade. Antes era um quadrado roxo com 3 pontinhos. Agora
+           o fundo é espaço profundo em gradiente em cache, com 3
+           manchas de gás (violeta, verde-água e rosa) que transbordam
+           do elo e fluem de um elo ao outro, e 5 estrelas por elo em
+           tamanhos diferentes — a maior é um brilho de 4 pontas que
+           titila com EFEITOS ligado (congela em t=0). */
         const cxN = px + cell / 2, cyN = py + cell / 2;
-        const grad = nexusGradiente('Nebulosa|' + cell + '|' + i + '|' + Math.round(pulso * 10), () => {
-            const gr = g.createRadialGradient(
-                cell / 2 - cell * 0.14, cell / 2 - cell * 0.14, cell * 0.04,
-                cell / 2, cell / 2, cell * 0.66
-            );
-            gr.addColorStop(0, '#e6c2ff');
-            gr.addColorStop(0.32, '#9a5ae0');
-            gr.addColorStop(0.62, `rgba(64, 28, 140, ${0.8 + pulso * 0.2})`);
-            gr.addColorStop(0.85, 'rgba(30, 60, 160, 0.55)');
+        const espaco = nexusGradiente('Nebulosa|' + cell, () => {
+            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.05, cell / 2, cell / 2, cell * 0.68);
+            gr.addColorStop(0, '#452080');
+            gr.addColorStop(0.55, '#1c0b3d');
             gr.addColorStop(1, '#0d0620');
             return gr;
         });
         g.save(); g.translate(px, py);
-        g.fillStyle = grad;
+        g.fillStyle = espaco;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        const semente = (i * 4787 + 911) % 65535;
-        for (let e = 0; e < 3; e++) {
-            const titila = Math.sin(tSkin / 260 + semente + e * 2.4) * 0.5 + 0.5;
-            const ex = px + m + (((semente * (e + 3)) % 97) / 97) * (tam - 2);
-            const ey = py + m + (((semente * (e + 7)) % 89) / 89) * (tam - 2);
-            g.fillStyle = `rgba(255, 255, 255, ${0.25 + titila * 0.75})`;
-            g.fillRect(ex, ey, Math.max(1, cell * 0.08), Math.max(1, cell * 0.08));
+        /* manchas de gás: centros e tamanhos com semente por elo, em
+           3 cores; transbordam do elo para fluir pelo corpo. */
+        const semN = (i * 4787 + 911) % 65535;
+        const nuvens = [
+            ['rgba(176, 106, 232, 0.28)', 0.30, 0.24],
+            ['rgba(77, 216, 200, 0.22)', 0.26, 0.20],
+            ['rgba(255, 122, 217, 0.18)', 0.22, 0.18]
+        ];
+        for (let n = 0; n < 3; n++) {
+            const ox = (((semN * (n + 3)) % 97) / 97 - 0.5) * cell * 0.36;
+            const oy = (((semN * (n + 7)) % 89) / 89 - 0.5) * cell * 0.36;
+            g.fillStyle = nuvens[n][0];
+            g.beginPath();
+            g.ellipse(cxN + ox, cyN + oy, cell * nuvens[n][1], cell * nuvens[n][2], (n - 1) * 0.5, 0, Math.PI * 2);
+            g.fill();
         }
-        g.strokeStyle = `rgba(200, 150, 255, ${0.25 + pulso * 0.3})`;
-        g.lineWidth = Math.max(1, cell * 0.04);
+        /* estrelas em tamanhos diferentes (semente por elo). */
+        const pulsoN = Math.sin(tSkin / 700 + i * 0.35) * 0.5 + 0.5;
+        for (let e = 0; e < 5; e++) {
+            const ex = px + m + (((semN * (e + 3)) % 97) / 97) * (tam - 2);
+            const ey = py + m + (((semN * (e + 7)) % 89) / 89) * (tam - 2);
+            if (e === 0) {
+                const titila = Math.sin(tSkin / 260 + semN + e * 2.4) * 0.5 + 0.5;
+                g.fillStyle = `rgba(255, 255, 255, ${0.55 + titila * 0.45})`;
+                desenharEstrela4Pontas(g, ex, ey, cell * 0.09);
+                g.fill();
+            } else if (e < 3) {
+                const titila = Math.sin(tSkin / 260 + semN + e * 2.4) * 0.5 + 0.5;
+                g.fillStyle = `rgba(255, 255, 255, ${0.35 + titila * 0.6})`;
+                const tq = Math.max(1.5, cell * 0.06);
+                g.fillRect(ex - tq / 2, ey - tq / 2, tq, tq);
+            } else {
+                g.fillStyle = 'rgba(200, 180, 255, 0.8)';
+                const tq = Math.max(1, cell * 0.035);
+                g.fillRect(ex - tq / 2, ey - tq / 2, tq, tq);
+            }
+        }
+        g.strokeStyle = `rgba(200, 150, 255, ${0.30 + pulsoN * 0.25})`;
+        g.lineWidth = Math.max(1, cell * 0.035);
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Cromada') {
-        /* Cromo: contraste extremo entre branco quase puro e
-           cinza-escuro, trocando de posição a cada frame. */
+        /* CROMADA — REMODEL GRUPO 1 (28/12/2026): cromo espelhado.
+           O maior contraste das 5 de metal: bordas quase pretas e uma
+           faixa branca pura que muda de lugar por elo (o espelho
+           "distorce" o reflexo). Um risco ondulado escuro corta a
+           faixa — a distorção do espelho. Nada de escova ou rebites. */
         const fase = Math.sin(tSkin / 200 + i * 0.5) * 0.5 + 0.5;
+        const posFaixa = 0.28 + ((i * 0.13) % 0.4);
         const grad = nexusGradiente('Cromada|' + cell + '|' + i + '|' + Math.round(fase * 10), () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, '#1c1f24');
-            gr.addColorStop(Math.max(0.02, fase * 0.5), '#ffffff');
-            gr.addColorStop(Math.min(0.98, 0.5 + fase * 0.4), '#6b7280');
+            gr.addColorStop(0, '#0e1013');
+            gr.addColorStop(Math.max(0.02, posFaixa - 0.14), '#3a4048');
+            gr.addColorStop(posFaixa, '#ffffff');
+            gr.addColorStop(Math.min(0.98, posFaixa + 0.16), '#6b7280');
             gr.addColorStop(1, '#0e1013');
             return gr;
         });
@@ -3357,7 +4464,17 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillStyle = grad;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        /* distorção: zigue-zague escuro cruzando a faixa branca. */
+        const yD = py + cell * (0.3 + ((i * 37) % 40) / 100);
+        g.strokeStyle = 'rgba(15, 18, 22, 0.55)';
+        g.lineWidth = Math.max(1, cell * 0.035);
+        g.beginPath();
+        g.moveTo(px + m, yD);
+        g.lineTo(px + cell * 0.35, yD + cell * 0.1);
+        g.lineTo(px + cell * 0.65, yD - cell * 0.08);
+        g.lineTo(px + tam + m, yD + cell * 0.06);
+        g.stroke();
+        g.strokeStyle = 'rgba(255, 255, 255, 0.8)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
@@ -3399,89 +4516,241 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.stroke();
 
     } else if (skin === 'Lendario') {
-        const matiz = (i * 20 + tSkin / 10) % 360;
-        g.shadowBlur = (i === 0 ? cell * 0.7 : 0);
-        g.shadowColor = `hsl(${matiz}, 100%, 60%)`;
-        g.fillStyle = `hsl(${matiz}, 100%, 60%)`;
-        g.fillRect(px + m, py + m, tam, tam);
-        g.strokeStyle = '#fff8d0';
+        /* LENDÁRIO — REMODEL GRUPO 4 (28/12/2026): brilho lendário, não
+           outro arco-íris. Antes eram quadrados de cor chapada girando
+           com uma estrelinha — "arco-íris com estrela". O ArcoIris
+           (Grupo 2) já é o espectro fluindo; a Lendario agora é outra
+           coisa: veludo real índigo em gradiente em cache, moldura de
+           ouro dupla, estrela dourada grande de 4 pontas com núcleo
+           branco e halo, 2 estrelinhas, e um brilho de ouro que varre
+           o corpo em diagonal (só alpha, congela em t=0). Um fio
+           iridescente fino no topo é o único aceno ao arco-íris — e
+           não passa pelo centro do elo, então o controle do Grupo 2
+           (span de matiz < 120° nos centros) continua valendo. */
+        const cxL = px + cell / 2, cyL = py + cell / 2;
+        const veludo = nexusGradiente('Lendario|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#3a2070');
+            gr.addColorStop(0.55, '#1c0d40');
+            gr.addColorStop(1, '#0e0620');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = veludo;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* brilho de ouro varrendo em diagonal (posição por elo + tempo). */
+        const xRefL = px + m + (((i * 0.22 + tSkin / 1600) % 1.4) - 0.2) * tam;
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.fillStyle = 'rgba(255, 230, 150, 0.28)';
+        g.beginPath();
+        g.moveTo(xRefL, py + tam + m);
+        g.lineTo(xRefL + tam * 0.3, py + m);
+        g.lineTo(xRefL + tam * 0.48, py + m);
+        g.lineTo(xRefL + tam * 0.18, py + tam + m);
+        g.closePath();
+        g.fill();
+        g.restore();
+        /* fio iridescente fino no topo (o aceno ao arco-íris). */
+        g.strokeStyle = `hsla(${(tSkin / 40 + i * 30) % 360}, 90%, 68%, 0.7)`;
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.beginPath();
+        g.moveTo(px + m + cell * 0.06, py + m + cell * 0.07);
+        g.lineTo(px + tam + m - cell * 0.06, py + m + cell * 0.07);
+        g.stroke();
+        /* moldura de ouro dupla. */
+        g.strokeStyle = 'rgba(255, 215, 90, 0.9)';
         g.lineWidth = Math.max(1, cell * 0.05);
         g.strokeRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho: estrela de quatro pontas no centro e
-           moldura dourada por dentro do contorno claro. */
-        const cxL = px + cell / 2, cyL = py + cell / 2;
-        g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        g.strokeStyle = 'rgba(255, 215, 90, 0.45)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        g.strokeRect(px + m + cell * 0.05, py + m + cell * 0.05, tam - cell * 0.1, tam - cell * 0.1);
+        /* estrela dourada grande + halo + núcleo branco. */
+        const brilhoL = Math.sin(tSkin / 400 + i * 0.5) * 0.5 + 0.5;
+        g.fillStyle = `rgba(255, 215, 90, ${0.14 + brilhoL * 0.12})`;
         g.beginPath();
-        g.moveTo(cxL, cyL - cell * 0.16);
-        g.quadraticCurveTo(cxL, cyL, cxL + cell * 0.16, cyL);
-        g.quadraticCurveTo(cxL, cyL, cxL, cyL + cell * 0.16);
-        g.quadraticCurveTo(cxL, cyL, cxL - cell * 0.16, cyL);
-        g.quadraticCurveTo(cxL, cyL, cxL, cyL - cell * 0.16);
+        g.arc(cxL, cyL, cell * 0.26, 0, Math.PI * 2);
         g.fill();
-        g.strokeStyle = 'rgba(255, 215, 90, 0.85)';
-        g.lineWidth = Math.max(1, cell * 0.04);
-        g.strokeRect(px + m + cell * 0.03, py + m + cell * 0.03, tam - cell * 0.06, tam - cell * 0.06);
+        g.fillStyle = '#ffe9a0';
+        desenharEstrela4Pontas(g, cxL, cyL, cell * 0.20);
+        g.fill();
+        g.fillStyle = '#fffbe8';
+        desenharEstrela4Pontas(g, cxL, cyL, cell * 0.09);
+        g.fill();
+        /* 2 estrelinhas douradas nos cantos (semente por elo). */
+        const semL = (i * 31 + 7) % 100;
+        for (let s = 0; s < 2; s++) {
+            const sx = px + cell * (0.16 + s * 0.68 + ((semL * (s + 5)) % 13) / 100);
+            const sy = py + cell * (s === 0 ? 0.18 : 0.82);
+            g.fillStyle = 'rgba(255, 220, 120, 0.85)';
+            desenharEstrela4Pontas(g, sx, sy, cell * 0.05);
+            g.fill();
+        }
 
     } else if (skin === 'Holografica') {
-        const fase = (tSkin / 8 + i * 14 + px * 0.7) % 360;
-        const grad = nexusGradiente('Holografica|' + cell + '|' + i + '|' + Math.round(fase / 4), () => {
+        /* HOLOGRÁFICA — REMODEL GRUPO 4 (28/12/2026): holo de verdade.
+           Antes era um quadrado pastel que mudava de cor. Agora é
+           uma lâmina perolada semitransparente (o tabuleiro aparece
+           por baixo), com faixa iridescente em diagonal que desliza
+           pelo corpo, scanlines, linha de varredura que desce com
+           EFEITOS ligado (congela em t=0), pixels glitch ciano/
+           magenta e brilho especular na borda. Tudo em gradiente em
+           cache de chave estática — 0 gradientes novos após o
+           aquecimento (a chave antiga levava a fase no tempo). */
+        const perola = nexusGradiente('Holografica|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, cell, cell);
-            gr.addColorStop(0, `hsla(${fase % 360}, 100%, 70%, 0.85)`);
-            gr.addColorStop(0.5, `hsla(${(fase + 60) % 360}, 100%, 80%, 0.6)`);
-            gr.addColorStop(1, `hsla(${(fase + 120) % 360}, 100%, 65%, 0.85)`);
+            gr.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+            gr.addColorStop(0.5, 'rgba(190, 220, 255, 0.88)');
+            gr.addColorStop(1, 'rgba(255, 200, 240, 0.88)');
             return gr;
         });
         g.save(); g.translate(px, py);
-        g.fillStyle = grad;
+        g.fillStyle = perola;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.12));
+        /* faixa iridescente em diagonal (desliza com EFEITOS ligado). */
+        const faixa = nexusGradiente('HolograficaFaixa|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, 0);
+            gr.addColorStop(0, '#ff5ce1');
+            gr.addColorStop(0.35, '#5ce1ff');
+            gr.addColorStop(0.65, '#a4ff5c');
+            gr.addColorStop(1, '#ffd75a');
+            return gr;
+        });
+        const deslH = (((i * 0.31 + tSkin / 2400) % 1.3) - 0.15) * tam;
+        g.save();
+        g.beginPath(); g.rect(px + m, py + m, tam, tam); g.clip();
+        g.translate(px, py);
+        g.globalAlpha = 0.8;
+        g.fillStyle = faixa;
+        g.beginPath();
+        g.moveTo(m + deslH, m + tam);
+        g.lineTo(m + deslH + tam * 0.34, m);
+        g.lineTo(m + deslH + tam * 0.72, m);
+        g.lineTo(m + deslH + tam * 0.38, m + tam);
+        g.closePath();
+        g.fill();
+        g.restore();
+        /* scanlines escuras + linha de varredura brilhante que desce. */
+        g.fillStyle = 'rgba(40, 60, 120, 0.22)';
+        for (let l = 0; l < 4; l++) {
+            g.fillRect(px + m, py + cell * (0.22 + l * 0.2), tam, Math.max(1, cell * 0.03));
+        }
+        const yVar = py + m + (((tSkin / 900 + i * 0.13) % 1)) * tam;
+        g.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        g.fillRect(px + m, yVar, tam, Math.max(1, cell * 0.035));
+        /* pixels glitch ciano/magenta (semente por elo). */
+        const semH = (i * 53 + 11) % 100;
+        const glitch = [['#ff2fb3', 0.2, 0.24], ['#2fd8ff', 0.72, 0.66]];
+        for (let gl = 0; gl < 2; gl++) {
+            const gx = px + cell * (glitch[gl][1] + ((semH * (gl + 3)) % 9) / 100);
+            const gy = py + cell * glitch[gl][2];
+            g.fillStyle = glitch[gl][0];
+            g.globalAlpha = 0.85;
+            const tq = Math.max(1.5, cell * 0.10);
+            g.fillRect(gx, gy, tq, tq);
+            g.globalAlpha = 1;
+        }
+        /* brilho especular no topo + sombra embaixo. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.06));
+        g.fillStyle = 'rgba(60, 40, 120, 0.18)';
+        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.06), tam, Math.max(1, cell * 0.06));
 
     } else if (skin === 'Brasil') {
-        g.fillStyle = '#009c3b';
-        g.fillRect(px + m, py + m, tam, tam);
-        const cxB = px + cell / 2, cyB = py + cell / 2, dB = cell * 0.34;
-        g.fillStyle = '#ffdf00';
-        g.beginPath();
-        g.moveTo(cxB, cyB - dB); g.lineTo(cxB + dB, cyB);
-        g.lineTo(cxB, cyB + dB); g.lineTo(cxB - dB, cyB);
-        g.closePath(); g.fill();
-        g.fillStyle = '#002776';
-        g.beginPath();
-        g.arc(cxB, cyB, cell * 0.13, 0, Math.PI * 2);
-        g.fill();
-
-    } else if (skin === 'BuracoNegro') {
-        /* Buraco Negro: núcleo de escuridão absoluta com anel
-           de fótons dourado e disco de acreção girando ao
-           redor, com faíscas laranja e azuis em órbita. */
-        const rot = tSkin / 220 + i * 0.6;
+        /* BRASIL — REMODEL GRUPO 4 (28/12/2026): a bandeira fluindo.
+           Antes o losango + círculo se repetiam iguais em todo elo.
+           Agora o verde tem textura de folha, o losango virou uma
+           fita amarela CONTÍNUA — os vértices esquerdo/direito tocam
+           as bordas do elo, então a fita emenda de um elo ao outro —
+           e o círculo azul com a faixa estilizada e uma estrelinha só
+           aparece a cada 3 elos (o ritmo da bandeira ao longo do
+           corpo). */
         const cxB = px + cell / 2, cyB = py + cell / 2;
-        for (let a = 0; a < 3; a++) {
-            const ang = rot + a * (Math.PI * 2 / 3);
-            const raioOrb = cell * 0.33;
-            const ax = cxB + Math.cos(ang) * raioOrb;
-            const ay = cyB + Math.sin(ang) * raioOrb * 0.5;
-            const tamP = Math.max(1.5, cell * 0.09);
-            g.fillStyle = a % 2 === 0 ? '#ffb347' : '#5cc8ff';
-            g.shadowBlur = (i === 0 ? cell * 0.3 : 0);
-            g.shadowColor = g.fillStyle;
-            g.fillRect(ax - tamP / 2, ay - tamP / 2, tamP, tamP);
-        }
-        g.shadowBlur = 0;
-        const halo = nexusGradiente('BuracoNegro|' + cell, () => {
-            const gr = g.createRadialGradient(cell / 2, cell / 2, cell * 0.1, cell / 2, cell / 2, cell * 0.44);
-            gr.addColorStop(0, 'rgba(255, 180, 80, 0.7)');
-            gr.addColorStop(0.5, 'rgba(170, 60, 255, 0.32)');
-            gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        const verde = nexusGradiente('Brasil|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#00b84a');
+            gr.addColorStop(0.55, '#009c3b');
+            gr.addColorStop(1, '#007a2e');
             return gr;
         });
         g.save(); g.translate(px, py);
-        g.fillStyle = halo;
+        g.fillStyle = verde;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        g.fillStyle = '#000';
+        /* textura de folha: 2 nervuras diagonais escuras + brilho no topo. */
+        g.strokeStyle = 'rgba(0, 60, 20, 0.3)';
+        g.lineWidth = Math.max(1, cell * 0.03);
+        g.beginPath();
+        g.moveTo(px + m, py + tam + m); g.lineTo(px + tam + m, py + m);
+        g.moveTo(px + m + cell * 0.3, py + tam + m); g.lineTo(px + tam + m, py + m + cell * 0.3);
+        g.stroke();
+        g.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.1));
+        /* fita amarela contínua: losango de borda a borda do elo. */
+        g.fillStyle = '#ffdf00';
+        g.beginPath();
+        g.moveTo(px, cyB);
+        g.lineTo(cxB, cyB - cell * 0.34);
+        g.lineTo(px + cell, cyB);
+        g.lineTo(cxB, cyB + cell * 0.34);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(180, 140, 0, 0.5)';
+        g.lineWidth = Math.max(1, cell * 0.02);
+        g.stroke();
+        /* círculo azul com faixa estilizada a cada 3 elos. */
+        if (i % 3 === 0) {
+            g.fillStyle = '#002776';
+            g.beginPath();
+            g.arc(cxB, cyB, cell * 0.13, 0, Math.PI * 2);
+            g.fill();
+            g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            g.lineWidth = Math.max(1, cell * 0.025);
+            g.beginPath();
+            g.moveTo(cxB - cell * 0.11, cyB + cell * 0.02);
+            g.quadraticCurveTo(cxB, cyB + cell * 0.07, cxB + cell * 0.11, cyB - cell * 0.03);
+            g.stroke();
+            g.fillStyle = '#ffffff';
+            g.fillRect(cxB - cell * 0.02, cyB - cell * 0.07, Math.max(1, cell * 0.04), Math.max(1, cell * 0.04));
+        }
+
+    } else if (skin === 'BuracoNegro') {
+        /* BURACO NEGRO — REMODEL GRUPO 4 (28/12/2026): um só buraco
+           negro ao longo do corpo, não um colar de argolinhas. Antes
+           cada elo era um buraco isolado. Agora a escuridão é
+           CONTÍNUA — uma faixa quase preta preenche a célula inteira
+           e emenda os elos — e o disco de acreção FLUI ao longo do
+           corpo: a metade de trás passa por trás do núcleo, a da
+           frente por cima dele, e o ponto mais brilhante do disco
+           avança com i. Faíscas orbitam no plano do disco, filetes
+           de luz são sugados para o núcleo e um brilho de lente marca
+           o centro (é ele que o validador do protocolo enxerga). Sem
+           blur por segmento: os halos são círculos translúcidos. */
+        const cxB = px + cell / 2, cyB = py + cell / 2;
+        /* escuridão conectada: a célula inteira, sem vão de tabuleiro. */
+        g.fillStyle = '#050208';
+        g.fillRect(px, py, cell, cell);
+        const disco = nexusGradiente('BuracoNegroDisco|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, 0);
+            gr.addColorStop(0, 'rgba(255, 122, 31, 0)');
+            gr.addColorStop(0.35, '#ff7a1f');
+            gr.addColorStop(0.55, '#ffe6aa');
+            gr.addColorStop(0.75, '#ff7a1f');
+            gr.addColorStop(1, 'rgba(255, 122, 31, 0)');
+            return gr;
+        });
+        /* metade de trás do disco (por trás do núcleo). */
+        g.save(); g.translate(px, py);
+        g.strokeStyle = disco;
+        g.lineWidth = Math.max(1, cell * 0.10);
+        g.beginPath();
+        g.ellipse(cell / 2, cell / 2, cell * 0.46, cell * 0.15, 0, Math.PI, Math.PI * 2);
+        g.stroke();
+        g.restore();
+        /* núcleo + anel de fótons. */
+        g.fillStyle = '#000000';
         g.beginPath();
         g.arc(cxB, cyB, cell * 0.19, 0, Math.PI * 2);
         g.fill();
@@ -3490,36 +4759,135 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.beginPath();
         g.arc(cxB, cyB, cell * 0.215, 0, Math.PI * 2);
         g.stroke();
+        /* brilho de lente no centro (a luz dobrada ao redor). */
+        g.fillStyle = 'rgba(255, 233, 176, 0.95)';
+        g.beginPath();
+        g.arc(cxB, cyB, Math.max(1, cell * 0.035), 0, Math.PI * 2);
+        g.fill();
+        /* metade da frente do disco (por cima do núcleo). */
+        g.save(); g.translate(px, py);
+        g.strokeStyle = disco;
+        g.lineWidth = Math.max(1, cell * 0.10);
+        g.beginPath();
+        g.ellipse(cell / 2, cell / 2, cell * 0.46, cell * 0.15, 0, 0, Math.PI);
+        g.stroke();
+        g.restore();
+        /* ponto mais brilhante do disco, avançando com i (o fluxo). */
+        const angDisco = Math.PI * (0.15 + (i * 0.13) % 0.7) + tSkin / 4000;
+        const bxD = cxB + Math.cos(angDisco) * cell * 0.46;
+        const byD = cyB + Math.sin(angDisco) * cell * 0.15;
+        g.fillStyle = 'rgba(255, 240, 200, 0.9)';
+        g.beginPath();
+        g.arc(bxD, byD, Math.max(1.5, cell * 0.05), 0, Math.PI * 2);
+        g.fill();
+        /* luz sendo sugada: 2 filetes curvando para o núcleo. */
+        g.strokeStyle = 'rgba(255, 200, 120, 0.35)';
+        g.lineWidth = Math.max(1, cell * 0.02);
+        g.beginPath();
+        g.moveTo(px + cell * 0.08, py + cell * 0.12);
+        g.quadraticCurveTo(cxB - cell * 0.2, cyB - cell * 0.1, cxB - cell * 0.05, cyB - cell * 0.05);
+        g.moveTo(px + cell * 0.92, py + cell * 0.88);
+        g.quadraticCurveTo(cxB + cell * 0.2, cyB + cell * 0.1, cxB + cell * 0.05, cyB + cell * 0.05);
+        g.stroke();
+        /* faíscas orbitando no plano do disco (halo em círculo, sem blur). */
+        const rot = tSkin / 220 + i * 0.6;
+        for (let a = 0; a < 2; a++) {
+            const ang = rot + a * Math.PI;
+            const ax = cxB + Math.cos(ang) * cell * 0.42;
+            const ay = cyB + Math.sin(ang) * cell * 0.14;
+            const corF = a % 2 === 0 ? '#ffb347' : '#5cc8ff';
+            g.fillStyle = corF;
+            g.globalAlpha = 0.3;
+            g.beginPath();
+            g.arc(ax, ay, Math.max(2, cell * 0.075), 0, Math.PI * 2);
+            g.fill();
+            g.globalAlpha = 1;
+            const tamP = Math.max(1.5, cell * 0.07);
+            g.fillRect(ax - tamP / 2, ay - tamP / 2, tamP, tamP);
+        }
 
     } else if (skin === 'Tribal') {
-        /* Tribal Flamejante: espinhos tribais em brasa sobre
-           preto profundo, alternando de ponta pra cima e pra
-           baixo, com brilho de brasa pulsando. */
-        const pulso = Math.sin(tSkin / 380 + i * 0.5) * 0.5 + 0.5;
+        /* TRIBAL — REMODEL GRUPO 4 (28/12/2026): o tribal fluindo e
+           variando. Antes o zigue-zague repetia igual em todo elo.
+           Agora o zigue-zague tem fase que avança com i (a linha
+           corre pelo corpo) com segunda linha paralela mais fina, o
+           motivo central muda em ciclo de 3 por elo (zigue-zague,
+           chevron duplo, gancho em espiral) e a chama central é maior,
+           em gota com núcleo amarelo e halo (círculo translúcido,
+           sem blur). Brasinhas nos vértices com EFEITOS ligado. */
+        const cxT = px + cell / 2, cyT = py + cell / 2;
         g.fillStyle = '#120b08';
         g.fillRect(px + m, py + m, tam, tam);
-        g.strokeStyle = `hsl(${14 + pulso * 16}, 95%, ${44 + pulso * 14}%)`;
-        g.lineWidth = Math.max(1.5, cell * 0.09);
-        g.lineCap = 'round';
-        const paraCima = i % 2 === 0;
-        const baseY = paraCima ? py + tam + m : py + m;
-        const pontaY = paraCima ? py + cell * 0.2 : py + tam - cell * 0.2 + m;
+        /* zigue-zague com fase que avança com i + linha paralela fina. */
+        const faseT = i * 0.4;
+        g.strokeStyle = '#ff7a00';
+        g.lineWidth = Math.max(1, cell * 0.11);
         g.beginPath();
-        g.moveTo(px + m, baseY);
-        g.lineTo(px + cell * 0.25, pontaY);
-        g.lineTo(px + cell * 0.5, baseY);
-        g.lineTo(px + cell * 0.75, pontaY);
-        g.lineTo(px + tam + m, baseY);
+        for (let p = 0; p <= 4; p++) {
+            const zx = px + m + (p / 4) * tam;
+            const zy = py + m + ((p % 2 === 0 ? 0.16 : 0.84) + Math.sin(faseT + p) * 0.06) * tam;
+            if (p === 0) g.moveTo(zx, zy); else g.lineTo(zx, zy);
+        }
         g.stroke();
-        g.lineCap = 'butt';
-        const cxC = px + cell / 2, cyC = py + cell / 2;
-        g.fillStyle = `rgba(255, ${150 + pulso * 80}, 40, ${0.45 + pulso * 0.55})`;
-        g.shadowBlur = (i === 0 ? cell * 0.25 * pulso : 0);
-        g.shadowColor = '#ff7a1f';
+        g.strokeStyle = 'rgba(255, 150, 60, 0.6)';
+        g.lineWidth = Math.max(1, cell * 0.035);
         g.beginPath();
-        g.arc(cxC, cyC, cell * 0.09, 0, Math.PI * 2);
+        for (let p = 0; p <= 4; p++) {
+            const zx = px + m + (p / 4) * tam;
+            const zy = py + m + ((p % 2 === 0 ? 0.28 : 0.72) + Math.sin(faseT + p) * 0.05) * tam;
+            if (p === 0) g.moveTo(zx, zy); else g.lineTo(zx, zy);
+        }
+        g.stroke();
+        /* motivo central em ciclo de 3 por elo. */
+        g.strokeStyle = '#ffd166';
+        g.lineWidth = Math.max(1, cell * 0.05);
+        const ciclo = i % 3;
+        if (ciclo === 0) {
+            g.beginPath();
+            g.moveTo(cxT - cell * 0.16, cyT - cell * 0.10);
+            g.lineTo(cxT - cell * 0.04, cyT + cell * 0.10);
+            g.lineTo(cxT + cell * 0.08, cyT - cell * 0.10);
+            g.lineTo(cxT + cell * 0.16, cyT + cell * 0.10);
+            g.stroke();
+        } else if (ciclo === 1) {
+            g.beginPath();
+            g.moveTo(cxT - cell * 0.14, cyT - cell * 0.12);
+            g.lineTo(cxT, cyT + cell * 0.02);
+            g.lineTo(cxT + cell * 0.14, cyT - cell * 0.12);
+            g.moveTo(cxT - cell * 0.14, cyT + cell * 0.02);
+            g.lineTo(cxT, cyT + cell * 0.14);
+            g.lineTo(cxT + cell * 0.14, cyT + cell * 0.02);
+            g.stroke();
+        } else {
+            g.beginPath();
+            g.arc(cxT, cyT, cell * 0.11, Math.PI * 0.3, Math.PI * 1.9);
+            g.lineTo(cxT + cell * 0.05, cyT + cell * 0.05);
+            g.stroke();
+        }
+        /* chama central em gota com núcleo amarelo + halo. */
+        const altCh = cell * 0.36 + Math.sin(tSkin / 300 + i * 0.9) * cell * 0.04;
+        g.fillStyle = 'rgba(255, 122, 0, 0.28)';
+        g.beginPath();
+        g.arc(cxT, cyT, cell * 0.22, 0, Math.PI * 2);
         g.fill();
-        g.shadowBlur = 0;
+        g.fillStyle = '#ff5a00';
+        g.beginPath();
+        g.moveTo(cxT, cyT - altCh);
+        g.quadraticCurveTo(cxT + cell * 0.11, cyT + cell * 0.02, cxT, cyT + cell * 0.11);
+        g.quadraticCurveTo(cxT - cell * 0.11, cyT + cell * 0.02, cxT, cyT - altCh);
+        g.fill();
+        g.fillStyle = '#ffd166';
+        g.beginPath();
+        g.moveTo(cxT, cyT - altCh * 0.45);
+        g.quadraticCurveTo(cxT + cell * 0.05, cyT + cell * 0.03, cxT, cyT + cell * 0.07);
+        g.quadraticCurveTo(cxT - cell * 0.05, cyT + cell * 0.03, cxT, cyT - altCh * 0.45);
+        g.fill();
+        /* brasinhas nos vértices (brilham com EFEITOS ligado). */
+        const brasa = Math.sin(tSkin / 260 + i * 1.2) * 0.5 + 0.5;
+        g.fillStyle = `rgba(255, 190, 80, ${0.35 + brasa * 0.5})`;
+        const tqB = Math.max(1.5, cell * 0.07);
+        g.fillRect(px + m + cell * 0.04, py + m + cell * 0.04, tqB, tqB);
+        g.fillRect(px + tam + m - cell * 0.04 - tqB, py + tam + m - cell * 0.04 - tqB, tqB, tqB);
 
     } else if (skin === 'Cometa') {
         const cx = px + cell / 2, cy = py + cell / 2;
@@ -3553,49 +4921,106 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.fillRect(cx + Math.cos(angC) * cell * 0.3 - cell * 0.04, cy + Math.sin(angC) * cell * 0.3 - cell * 0.04, cell * 0.08, cell * 0.08);
 
     } else if (skin === 'Pixel') {
-        /* Pixel Art: mosaico 4x4 de pixels que muda de
-           padrão em passos, como um sprite de 8 bits vivo. */
-        g.fillStyle = color;
+        /* PIXEL — REMODEL GRUPO 4 (28/12/2026): sprite 8-bit de verdade.
+           Antes o padrão claro/escuro sumia no verde (e a base era a
+           `color` global, sorteada por sessão). Agora é um sprite 4×4
+           de gema pixelada em 4 quadros (fundo verde-escuro,
+           verde-médio, lima, branco — o branco forma o losango da
+           gema), com borda preta grossa de sprite. Paleta própria
+           fixa (#2fae5f) — não herda mais a `color`. */
+        g.fillStyle = '#0b0b0b';
         g.fillRect(px + m, py + m, tam, tam);
-        const q = cell / 4;
-        const quadro = Math.floor(tSkin / 450 + i * 0.9) % 4;
-        const padroesP = [
-            [[1, 2], [2, 1], [3, 3]],
-            [[0, 1], [2, 2], [3, 0]],
-            [[1, 1], [2, 3], [3, 2]],
-            [[0, 3], [2, 0], [3, 1]]
+        const quadro = [
+            '0110',
+            '1111',
+            '1111',
+            '0110'
         ];
-        g.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        padroesP[quadro].forEach(pp => {
-            g.fillRect(px + m + pp[0] * q, py + m + pp[1] * q, Math.ceil(q), Math.ceil(q));
-        });
-        g.fillStyle = 'rgba(0, 0, 0, 0.3)';
-        padroesP[(quadro + 2) % 4].forEach(pp => {
-            g.fillRect(px + m + pp[0] * q, py + m + pp[1] * q, Math.ceil(q), Math.ceil(q));
-        });
-        const borda = Math.max(1, q * 0.6);
-        g.fillStyle = 'rgba(0, 0, 0, 0.8)';
-        g.fillRect(px + m, py + m, tam, borda);
-        g.fillRect(px + m, py + tam + m - borda, tam, borda);
-        g.fillRect(px + m, py + m, borda, tam);
-        g.fillRect(px + tam + m - borda, py + m, borda, tam);
+        const cores = ['#14532a', '#2fae5f', '#a4f06a', '#ffffff'];
+        const passo = tam / 4;
+        for (let linha = 0; linha < 4; linha++) {
+            for (let col = 0; col < 4; col++) {
+                let cor = cores[0];
+                if (quadro[linha][col] === '1') {
+                    const brilha = (linha + col) % 2 === 0;
+                    cor = brilha ? cores[2] : cores[1];
+                    if (linha === 1 && col === 1) cor = cores[3];
+                    if (linha === 1 && col === 2) cor = cores[3];
+                }
+                g.fillStyle = cor;
+                g.fillRect(px + m + col * passo, py + m + linha * passo, passo, passo);
+            }
+        }
+        /* olho de pixel branco no quadro (o losango da gema). */
+        g.fillStyle = '#ffffff';
+        g.fillRect(px + m + passo * 1.25, py + m + passo * 1.25, passo * 0.5, passo * 0.5);
 
     } else if (skin === 'Coracao') {
-        g.fillStyle = '#ff5c8a';
-        g.fillRect(px + m, py + m, tam, tam);
-        const mapaCoracao = [
-            [0, 1, 0, 1, 0],
-            [1, 1, 1, 1, 1],
-            [1, 1, 1, 1, 1],
-            [0, 1, 1, 1, 0],
-            [0, 0, 1, 0, 0]
-        ];
-        const pc = cell / 7;
-        const ox = px + cell * 0.5 - pc * 2.5, oy = py + cell * 0.5 - pc * 2.5;
+        /* CORAÇÃO — REMODEL GRUPO 4 (28/12/2026): coração com volume.
+           Antes era um coração pixelado branco, idêntico e chapado em
+           todo elo. Agora o fundo é cetim rosa em gradiente em cache,
+           e o coração é desenhado com curvas (não pixelado), com
+           gradiente próprio, brilho especular e contorno — tamanho em
+           ciclo de 3 por elo + batimento sutil com EFEITOS ligado
+           (congela em t=0). Coraçãozinho branco só nos elos ímpares. */
+        const cxC = px + cell / 2, cyC = py + cell / 2;
+        const cetim = nexusGradiente('Coracao|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, cell, cell);
+            gr.addColorStop(0, '#ff8fb0');
+            gr.addColorStop(0.55, '#ff5c8a');
+            gr.addColorStop(1, '#d6336c');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = cetim;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* brilho de cetim no topo. */
+        g.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.12));
+        /* coração com curvas: tamanho em ciclo de 3 + batimento. */
+        const bate = 1 + Math.sin(tSkin / 320 + i * 0.8) * 0.05;
+        const rC = cell * (0.28 + (i % 3) * 0.02) * bate;
+        const gradCor = nexusGradiente('CoracaoCor|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#ff9db4');
+            gr.addColorStop(0.5, '#ff4d7e');
+            gr.addColorStop(1, '#c2185b');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = gradCor;
+        g.beginPath();
+        g.moveTo(cell / 2, cell * 0.78);
+        g.bezierCurveTo(cell * 0.18, cell * 0.48, cell * 0.22, cell * 0.18, cell * 0.5, cell * 0.36);
+        g.bezierCurveTo(cell * 0.78, cell * 0.18, cell * 0.82, cell * 0.48, cell / 2, cell * 0.78);
+        g.closePath();
+        g.fill();
+        g.restore();
+        /* brilho especular no lobo esquerdo + contorno (branco opaco:
+           na mini do card o brilho translúcido virava sub-pixel). */
         g.fillStyle = '#ffffff';
-        mapaCoracao.forEach((linha, ly) => linha.forEach((v, lx) => {
-            if (v) g.fillRect(ox + lx * pc, oy + ly * pc, Math.ceil(pc), Math.ceil(pc));
-        }));
+        g.beginPath();
+        g.ellipse(cxC - cell * 0.11, cyC - cell * 0.10, cell * 0.055, cell * 0.09, -0.5, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = 'rgba(140, 10, 60, 0.5)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        g.beginPath();
+        g.moveTo(cxC, cyC + cell * 0.28);
+        g.bezierCurveTo(cxC - cell * 0.32, cyC - cell * 0.02, cxC - cell * 0.28, cyC - cell * 0.32, cxC, cyC - cell * 0.14);
+        g.bezierCurveTo(cxC + cell * 0.28, cyC - cell * 0.32, cxC + cell * 0.32, cyC - cell * 0.02, cxC, cyC + cell * 0.28);
+        g.stroke();
+        /* coraçãozinho branco nos elos ímpares. */
+        if (i % 2 === 1) {
+            g.fillStyle = '#ffffff';
+            const hx = px + cell * 0.78, hy = py + cell * 0.78, hr = cell * 0.06;
+            g.beginPath();
+            g.moveTo(hx, hy + hr);
+            g.bezierCurveTo(hx - hr, hy, hx - hr * 0.7, hy - hr, hx, hy - hr * 0.4);
+            g.bezierCurveTo(hx + hr * 0.7, hy - hr, hx + hr, hy, hx, hy + hr);
+            g.closePath();
+            g.fill();
+        }
 
     } else if (skin === 'Abobora') {
         /* Abóbora Maldita: rosto entalhado com fogo roxo
@@ -3649,34 +5074,84 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
         g.strokeRect(px + m, py + m, tam, tam);
 
     } else if (skin === 'Natalina') {
-        /* Natalina: noite de Natal viva — neve caindo,
-           pisca-pisca colorido alternando e estrela dourada
-           brilhando no topo a cada 6 peças. */
+        /* NATALINA — REMODEL GRUPO 4 (28/12/2026): Natal que se lê de
+           longe. Antes era quadrado verde escuro com pontinhos — as
+           luzes eram pequenas demais e a neve sumia. Agora o verde
+           pinheiro tem textura de agulhas, a guirlanda verde com
+           frutinhas corre ao longo do corpo (a curva varia com i), o
+           pisca-pisca é GRANDE (2 bulbos por elo com halo em círculo
+           translúcido, 4 cores, alternando com EFEITOS ligado), 3
+           flocos em asterisco + 2 caindo (maiores), e a estrela a cada
+           6 elos é maior e com halo. Sem blur por segmento. */
         const noiteN = nexusGradiente('Natalina|' + cell, () => {
             const gr = g.createLinearGradient(0, 0, 0, cell);
-            gr.addColorStop(0, '#0c6e34');
-            gr.addColorStop(1, '#084421');
+            gr.addColorStop(0, '#0f7d3c');
+            gr.addColorStop(0.55, '#0c6e34');
+            gr.addColorStop(1, '#07501f');
             return gr;
         });
         g.save(); g.translate(px, py);
         g.fillStyle = noiteN;
         g.fillRect(m, m, tam, tam);
         g.restore();
-        for (let f = 0; f < 2; f++) {
-            const faseN = (tSkin / 1100 + i * 0.4 + f * 0.5) % 1;
-            const nx = px + cell * (0.2 + ((i * 13 + f * 37) % 60) / 100);
-            const ny = py + cell * (0.1 + faseN * 0.85);
-            g.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - faseN * 0.4)})`;
+        /* textura de agulhas de pinheiro. */
+        g.strokeStyle = 'rgba(0, 40, 15, 0.35)';
+        g.lineWidth = Math.max(1, cell * 0.025);
+        for (let a = 0; a < 3; a++) {
+            const ya = py + cell * (0.25 + a * 0.25);
             g.beginPath();
-            g.arc(nx, ny, Math.max(1, cell * 0.045 * (1 - faseN * 0.3)), 0, Math.PI * 2);
+            g.moveTo(px + m, ya);
+            g.lineTo(px + tam + m, ya - cell * 0.05);
+            g.stroke();
+        }
+        /* guirlanda verde com frutinhas (curva varia com i). */
+        const faseG = i * 0.7;
+        g.strokeStyle = '#1d8a3d';
+        g.lineWidth = Math.max(1, cell * 0.09);
+        g.beginPath();
+        for (let p = 0; p <= 4; p++) {
+            const gx = px + m + (p / 4) * tam;
+            const gy = py + cell * (0.5 + Math.sin(faseG + p * 1.2) * 0.18);
+            if (p === 0) g.moveTo(gx, gy); else g.lineTo(gx, gy);
+        }
+        g.stroke();
+        g.fillStyle = '#ff3b3b';
+        for (let f = 0; f < 3; f++) {
+            const fx = px + cell * (0.22 + f * 0.28);
+            const fy = py + cell * (0.5 + Math.sin(faseG + (f * 2 + 1) * 1.2) * 0.18);
+            g.beginPath();
+            g.arc(fx, fy, Math.max(1.5, cell * 0.045), 0, Math.PI * 2);
             g.fill();
         }
+        /* pisca-pisca GRANDE: 2 bulbos por elo com halo, 4 cores. */
+        const coresLuz = ['#ff3b3b', '#ffe14d', '#4da6ff', '#5aff7a'];
+        const acesaN = (Math.floor(tSkin / 350) + i) % 2;
+        for (let l = 0; l < 2; l++) {
+            const corL = coresLuz[(i + l * 2) % 4];
+            const ligada = acesaN === l;
+            const bx = px + cell * (0.22 + l * 0.4);
+            const by = py + cell * (l % 2 ? 0.3 : 0.62);
+            if (ligada) {
+                g.fillStyle = corL;
+                g.globalAlpha = 0.25;
+                g.beginPath();
+                g.arc(bx, by, Math.max(2, cell * 0.13), 0, Math.PI * 2);
+                g.fill();
+                g.globalAlpha = 1;
+            }
+            g.fillStyle = ligada ? corL : 'rgba(255, 255, 255, 0.18)';
+            const bq = Math.max(2, cell * 0.16);
+            g.fillRect(bx - bq / 2, by - bq / 2, bq, bq);
+        }
+        /* estrela maior com halo a cada 6 elos. */
         if (i % 6 === 0) {
             const brilhoN = Math.sin(tSkin / 250) * 0.5 + 0.5;
-            g.shadowBlur = (i === 0 ? cell * (0.2 + brilhoN * 0.4) : 0);
-            g.shadowColor = '#ffd75a';
+            const cxN = px + cell * 0.5, cyN = py + cell * 0.42, rN = cell * 0.2;
+            g.fillStyle = `rgba(255, 215, 90, ${0.2 + brilhoN * 0.2})`;
+            g.beginPath();
+            g.arc(cxN, cyN, rN * 1.6, 0, Math.PI * 2);
+            g.fill();
             g.fillStyle = brilhoN > 0.5 ? '#ffe89a' : '#e8b23a';
-            const cxN = px + cell * 0.5, cyN = py + cell * 0.42, rN = cell * 0.17;
             g.beginPath();
             for (let pN = 0; pN < 10; pN++) {
                 const angN = -Math.PI / 2 + pN * Math.PI / 5;
@@ -3688,30 +5163,91 @@ function desenharSegmento(px, py, cell, i, tamanho, g, simples) {
             }
             g.closePath();
             g.fill();
-            g.shadowBlur = 0;
-        } else {
-            const coresLuz = ['#ff3b3b', '#ffe14d', '#4da6ff', '#5aff7a'];
-            const acesaN = (Math.floor(tSkin / 350) + i) % 2;
-            for (let l = 0; l < 2; l++) {
-                const corL = coresLuz[(i + l * 2) % 4];
-                const ligada = acesaN === l;
-                g.fillStyle = ligada ? corL : 'rgba(255, 255, 255, 0.18)';
-                if (ligada) { g.shadowBlur = (i === 0 ? cell * 0.4 : 0); g.shadowColor = corL; }
-                g.fillRect(px + cell * (0.22 + l * 0.4), py + cell * (l % 2 ? 0.3 : 0.62), cell * 0.16, cell * 0.16);
-                g.shadowBlur = 0;
+        }
+        /* neve: 3 flocos em asterisco + 2 caindo (maiores). */
+        const semN = (i * 13 + 7) % 100;
+        for (let f = 0; f < 3; f++) {
+            const fx = px + cell * (0.16 + ((semN * (f + 3)) % 60) / 100);
+            const fy = py + cell * (0.18 + ((semN * (f + 5)) % 50) / 100);
+            g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            g.lineWidth = Math.max(1, cell * 0.02);
+            for (let k = 0; k < 3; k++) {
+                const angF = k * Math.PI / 3;
+                g.beginPath();
+                g.moveTo(fx - Math.cos(angF) * cell * 0.05, fy - Math.sin(angF) * cell * 0.05);
+                g.lineTo(fx + Math.cos(angF) * cell * 0.05, fy + Math.sin(angF) * cell * 0.05);
+                g.stroke();
             }
+        }
+        for (let f = 0; f < 2; f++) {
+            const faseN = (tSkin / 1100 + i * 0.4 + f * 0.5) % 1;
+            const nx = px + cell * (0.2 + ((i * 13 + f * 37) % 60) / 100);
+            const ny = py + cell * (0.1 + faseN * 0.85);
+            g.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - faseN * 0.4)})`;
+            g.beginPath();
+            g.arc(nx, ny, Math.max(1.5, cell * 0.06 * (1 - faseN * 0.3)), 0, Math.PI * 2);
+            g.fill();
         }
         g.strokeStyle = 'rgba(0, 0, 0, 0.35)';
         g.lineWidth = Math.max(1, cell * 0.04);
         g.strokeRect(px + m, py + m, tam, tam);
 
+    } else if (skin === 'Solida') {
+        /* SÓLIDA — REMODEL GRUPO 1 (28/12/2026): "esmeralda viva".
+           Paleta fixa (não herda mais a `color` da sessão): escamas
+           esmeralda com brilho de folha molhada — gradiente vertical
+           em cache + fileiras de escamas sobrepostas + brilho no topo.
+           O brilho varre devagar com EFEITOS ligado (só alpha, sem
+           gradiente novo); desligado, congela no quadro de t=0. */
+        const esm = nexusGradiente('Solida|' + cell, () => {
+            const gr = g.createLinearGradient(0, 0, 0, cell);
+            gr.addColorStop(0, '#17c96b');
+            gr.addColorStop(0.5, '#00a854');
+            gr.addColorStop(1, '#00683a');
+            return gr;
+        });
+        g.save(); g.translate(px, py);
+        g.fillStyle = esm;
+        g.fillRect(m, m, tam, tam);
+        g.restore();
+        /* escamas: 2 fileiras de arcos sobrepostos, deslocadas em
+           zigue-zague por elo (i par/ímpar) — a textura continua
+           de um elo ao outro sem repetir igual. */
+        g.strokeStyle = 'rgba(0, 55, 25, 0.55)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        for (let f = 0; f < 2; f++) {
+            const yE = py + cell * (0.32 + f * 0.34);
+            const desl = (i % 2 === 0) ? 0 : cell * 0.16;
+            for (let c = 0; c < 3; c++) {
+                const xE = px + cell * 0.2 + c * cell * 0.3 + desl - cell * 0.08;
+                g.beginPath();
+                g.arc(xE, yE, cell * 0.19, 0, Math.PI);
+                g.stroke();
+            }
+        }
+        g.fillStyle = 'rgba(255, 255, 255, 0.20)';
+        g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.13));
+        g.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        g.fillRect(px + m, py + tam + m - Math.max(1, cell * 0.13), tam, Math.max(1, cell * 0.13));
+        const brilhoS = Math.sin(tSkin / 900 + i * 0.4) * 0.5 + 0.5;
+        g.fillStyle = `rgba(255, 255, 255, ${0.05 + brilhoS * 0.08})`;
+        g.beginPath();
+        g.moveTo(px + m, py + tam + m);
+        g.lineTo(px + m + tam * 0.4, py + m);
+        g.lineTo(px + m + tam * 0.62, py + m);
+        g.lineTo(px + m + tam * 0.22, py + tam + m);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(0, 60, 30, 0.5)';
+        g.lineWidth = Math.max(1, cell * 0.04);
+        g.strokeRect(px + m, py + m, tam, tam);
+
     } else {
+        /* Fallback genérico (nenhuma skin do jogo cai aqui hoje —
+           todas têm ramo próprio; a Sólida ganhou o dela acima):
+           quadrado na `color` com brilho discreto no topo. */
         g.fillStyle = color;
         g.fillRect(px + m, py + m, tam, tam);
-        /* ONDA 1 — redesenho da Sólida (ramo `else`): continua lisa,
-           mas ganha brilho discreto no topo e borda escura para não
-           parecer chapada. Vale só para a Sólida — todas as outras
-           skins têm ramo próprio acima. */
         g.fillStyle = 'rgba(255, 255, 255, 0.07)';
         g.fillRect(px + m, py + m, tam, Math.max(1, cell * 0.14));
         g.strokeStyle = 'rgba(0, 0, 0, 0.25)';
@@ -11512,6 +13048,295 @@ function slitherRedimensionar() {
 function slitherParaTela(x, y) {
     return [x - slitherCam.x + slitherView.w / 2, y - slitherCam.y + slitherView.h / 2];
 }
+/* REMODEL GRUPO 5 (28/12/2026) — ramos de desenho por skin da Arena.
+   A Arena não tinha ligação com o botão EFEITOS (as pulsações dela —
+   pelotas, anel de proteção — usam performance.now() direto e seguem
+   assim, sem tocar). Os detalhes NOVOS das skins seguem a convenção
+   do jogo: tSkin = nexusEfeitosLigados() ? Date.now() : 0 — com
+   EFEITOS desligado tudo congela no quadro determinístico (fase 0),
+   o que também deixa as capturas do DEPOIS determinísticas.
+   Desempenho: nenhum gradiente novo por quadro (só traços e arcos com
+   cor sólida + alpha, sobre o mesmo Path2D do corpo); nenhum blur por
+   segmento; as linhas paralelas são 1 Path2D por cobra; os
+   pontinhos são amostrados com teto de ~14 por cobra. */
+let slitherPathAtual = null; /* Path2D do corpo da cobra sendo desenhada */
+/* fase de animação das skins da Arena (0 com EFEITOS desligado) */
+function slitherTempoSkin() {
+    return (typeof nexusEfeitosLigados === 'function' && nexusEfeitosLigados()) ? Date.now() : 0;
+}
+/* hash determinístico por índice (0..1): espalha os pontinhos sem sorteio */
+function slitherHash(i) {
+    const h = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+    return h - Math.floor(h);
+}
+/* Linha paralela ao corpo: Path2D pelos pontos da cobra (cabeça + 1 a
+   cada 2 elos do rastro, como o traço do corpo), deslocada na
+   perpendicular por desloc(i) px (constante ou seno). A normal é
+   sempre o mesmo lado do sentido do movimento, então a linha não
+   troca de lado nas curvas. */
+function slitherLinhaParalela(c, desloc) {
+    const p = new Path2D();
+    const pts = c.pontos;
+    const n = pts.length;
+    const ponto = (k) => (k < 0 ? { x: c.x, y: c.y } : pts[Math.min(k, n - 1)]);
+    let primeiro = true;
+    for (let i = -1; i < n; i += 2) {
+        const a = ponto(i - 1), b = ponto(i + 1);
+        let dx = b.x - a.x, dy = b.y - a.y;
+        const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+        const off = desloc(i + 1);
+        const q = ponto(i);
+        const [sx, sy] = slitherParaTela(q.x - dy * off, q.y + dx * off);
+        if (primeiro) { p.moveTo(sx, sy); primeiro = false; }
+        else p.lineTo(sx, sy);
+    }
+    return p;
+}
+/* Pontinhos amostrados ao longo do corpo (cabeça + rastro), no máximo
+   ~14 por cobra: {x, y} em tela + índice original (para o hash). */
+function slitherAmostraPontos(c, teto) {
+    const pts = c.pontos;
+    const passo = Math.max(2, Math.floor((pts.length + 1) / (teto || 14)));
+    const out = [];
+    for (let i = -1; i < pts.length; i += passo) {
+        const q = i < 0 ? { x: c.x, y: c.y } : pts[i];
+        const [sx, sy] = slitherParaTela(q.x, q.y);
+        out.push({ x: sx, y: sy, i: i + 1 });
+    }
+    return out;
+}
+/* Detalhes POR BAIXO do corpo (só brilhos largos: o corpo cobre o
+   centro e sobra o halo ao redor). Chamado depois do contorno preto
+   e antes do gradiente do corpo. */
+function slitherDetalheArenaBase(c) {
+    const r = c.raio;
+    const id = c.skinId;
+    if (id === 'limao') {
+        ctx.strokeStyle = 'rgba(190,255,0,.20)';
+        ctx.lineWidth = r * 3.4;
+    } else if (id === 'rosa') {
+        ctx.strokeStyle = 'rgba(255,92,225,.20)';
+        ctx.lineWidth = r * 3.4;
+    } else if (id === 'fogo') {
+        ctx.strokeStyle = 'rgba(255,90,20,.16)';
+        ctx.lineWidth = r * 2.9;
+    } else if (id === 'dourada') {
+        ctx.strokeStyle = 'rgba(255,190,60,.14)';
+        ctx.lineWidth = r * 2.8;
+    } else {
+        return;
+    }
+    ctx.stroke(slitherPathAtual);
+}
+/* Detalhes POR CIMA do corpo. Chamado depois do brilho central e da
+   passada de listras (que só roda sem skinId). */
+function slitherDetalheArenaTopo(c, t) {
+    const r = c.raio;
+    const id = c.skinId;
+    if (!id) return;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (id === 'verde') {
+        /* escamas: 2 fileiras de pontinhos escuros ao longo do corpo */
+        ctx.strokeStyle = 'rgba(8,60,28,.5)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([2.5, 7]);
+        ctx.stroke(slitherLinhaParalela(c, () => r * 0.45));
+        ctx.stroke(slitherLinhaParalela(c, () => -r * 0.45));
+        ctx.setLineDash([]);
+        /* nervura central + fio de luz na borda (rim light) */
+        ctx.strokeStyle = 'rgba(0,60,25,.6)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherPathAtual);
+        ctx.strokeStyle = 'rgba(220,255,230,.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherLinhaParalela(c, () => r * 0.62));
+    } else if (id === 'fogo') {
+        /* núcleo quente no centro do corpo */
+        ctx.strokeStyle = 'rgba(255,190,60,.85)';
+        ctx.lineWidth = Math.max(2, r * 0.85);
+        ctx.stroke(slitherPathAtual);
+        /* brasas ao longo do corpo (posições fixas por índice; só o
+           alpha pulsa com EFEITOS ligado) */
+        const pts = slitherAmostraPontos(c, 14);
+        for (const p of pts) {
+            const h = slitherHash(p.i);
+            const pulso = t ? 0.55 + 0.45 * Math.sin(t / 280 + p.i * 1.7) : 0.8;
+            const off = (h - 0.5) * r * 1.1;
+            ctx.globalAlpha = pulso;
+            ctx.fillStyle = h < 0.33 ? '#ffd166' : h < 0.66 ? '#ff6b35' : '#fff3b0';
+            ctx.beginPath();
+            ctx.arc(p.x + off * 0.7, p.y - Math.abs(off) * 0.4, 1.2 + h * 1.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        /* chama na nuca: 1 língua atrás da cabeça, com núcleo amarelo */
+        const [hx, hy] = slitherParaTela(c.x, c.y);
+        const ex = Math.cos(c.angulo), ey = Math.sin(c.angulo);
+        const bx = hx - ex * r * 1.15, by = hy - ey * r * 1.15;
+        const nx = -ey, ny = ex;
+        ctx.fillStyle = '#ff6b35';
+        ctx.beginPath();
+        ctx.moveTo(bx - ex * r * 0.85, by - ey * r * 0.85);
+        ctx.quadraticCurveTo(bx + nx * r * 0.55, by + ny * r * 0.55, bx, by);
+        ctx.quadraticCurveTo(bx - nx * r * 0.55, by - ny * r * 0.55, bx - ex * r * 0.85, by - ey * r * 0.85);
+        ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.moveTo(bx - ex * r * 0.5, by - ey * r * 0.5);
+        ctx.quadraticCurveTo(bx + nx * r * 0.3, by + ny * r * 0.3, bx, by);
+        ctx.quadraticCurveTo(bx - nx * r * 0.3, by - ny * r * 0.3, bx - ex * r * 0.5, by - ey * r * 0.5);
+        ctx.fill();
+    } else if (id === 'oceano') {
+        /* onda branca serpenteando pelo corpo + 2ª onda funda */
+        ctx.strokeStyle = 'rgba(255,255,255,.75)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke(slitherLinhaParalela(c, (i) => r * 0.45 * Math.sin(i * 0.5 + (t ? t / 900 : 0))));
+        ctx.strokeStyle = 'rgba(180,230,255,.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherLinhaParalela(c, (i) => r * 0.45 * Math.sin(i * 0.5 + Math.PI + (t ? t / 900 : 0))));
+        /* espuma: bolinhas brancas ao longo do corpo */
+        const pts = slitherAmostraPontos(c, 12);
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        for (const p of pts) {
+            const h = slitherHash(p.i);
+            ctx.beginPath();
+            ctx.arc(p.x + (h - 0.5) * r, p.y + (slitherHash(p.i + 40) - 0.5) * r, 1 + h, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (id === 'uva') {
+        /* textura de uva: pontinhos escuros + orvalho + fio de luz */
+        ctx.strokeStyle = 'rgba(60,10,90,.4)';
+        ctx.lineWidth = r * 1.2;
+        ctx.setLineDash([3, 12]);
+        ctx.stroke(slitherPathAtual);
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(240,220,255,.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherLinhaParalela(c, () => r * 0.62));
+        const pts = slitherAmostraPontos(c, 12);
+        ctx.fillStyle = 'rgba(255,255,255,.7)';
+        for (const p of pts) {
+            const h = slitherHash(p.i);
+            ctx.beginPath();
+            ctx.arc(p.x + (h - 0.5) * r * 0.8, p.y + (slitherHash(p.i + 90) - 0.5) * r * 0.8, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (id === 'limao' || id === 'rosa') {
+        /* tubo de neon: núcleo quase branco no centro do corpo */
+        ctx.strokeStyle = id === 'limao' ? 'rgba(245,255,200,.95)' : 'rgba(255,220,250,.95)';
+        ctx.lineWidth = Math.max(2, r * 0.55);
+        ctx.stroke(slitherPathAtual);
+    } else if (id === 'abelha') {
+        /* fio âmbar no centro, unindo as bandas */
+        ctx.strokeStyle = 'rgba(255,200,40,.6)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherPathAtual);
+        /* asas translúcidas atrás da cabeça (batem devagar com EFEITOS) */
+        const [hx, hy] = slitherParaTela(c.x, c.y);
+        const ex = Math.cos(c.angulo), ey = Math.sin(c.angulo);
+        const flap = t ? Math.sin(t / 240) * 0.18 : 0;
+        ctx.save();
+        ctx.translate(hx - ex * r * 0.5, hy - ey * r * 0.5);
+        ctx.rotate(c.angulo);
+        ctx.fillStyle = 'rgba(255,255,255,.38)';
+        for (const s of [-1, 1]) {
+            ctx.save();
+            ctx.rotate(s * (0.85 + flap * s));
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.55, 0, r * 0.95, r * 0.42, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        ctx.restore();
+        /* ferrão na ponta do rabo */
+        const pts = c.pontos;
+        const rabo = pts[pts.length - 1] || { x: c.x, y: c.y };
+        const pen = pts[Math.max(0, pts.length - 3)] || { x: c.x, y: c.y };
+        let dx = rabo.x - pen.x, dy = rabo.y - pen.y;
+        const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+        const [tx, ty] = slitherParaTela(rabo.x, rabo.y);
+        ctx.fillStyle = '#1a1a2e';
+        ctx.beginPath();
+        ctx.moveTo(tx + dx * r * 1.0, ty + dy * r * 1.0);
+        ctx.lineTo(tx - dy * r * 0.35, ty + dx * r * 0.35);
+        ctx.lineTo(tx + dy * r * 0.35, ty - dx * r * 0.35);
+        ctx.closePath();
+        ctx.fill();
+    } else if (id === 'menta') {
+        /* 2ª listra mais clara por cima das bandas, com outro passo:
+           as listras ganham variação ao longo do corpo */
+        ctx.strokeStyle = 'rgba(215,245,220,.7)';
+        ctx.lineWidth = r * 1.2;
+        ctx.setLineDash([4, 28]);
+        ctx.lineDashOffset = 14;
+        ctx.stroke(slitherPathAtual);
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+        /* folhinhas de menta ao longo do corpo */
+        const pts = slitherAmostraPontos(c, 6);
+        for (const p of pts) {
+            const h = slitherHash(p.i);
+            ctx.save();
+            ctx.translate(p.x, p.y + (h - 0.5) * r * 0.9);
+            ctx.rotate((h - 0.5) * 1.2);
+            ctx.fillStyle = 'rgba(216,243,220,.85)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 0.42, r * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(20,120,80,.6)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.35, 0);
+            ctx.lineTo(r * 0.35, 0);
+            ctx.stroke();
+            ctx.restore();
+        }
+        /* frescor: fio claro no centro */
+        ctx.strokeStyle = 'rgba(255,255,255,.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherPathAtual);
+    } else if (id === 'sangue') {
+        /* brilho molhado: faixa clara larga no centro */
+        ctx.strokeStyle = 'rgba(255,255,255,.28)';
+        ctx.lineWidth = Math.max(2, r * 0.9);
+        ctx.stroke(slitherPathAtual);
+        /* veias escuras serpenteando pelo corpo (2, em fases opostas) */
+        ctx.strokeStyle = 'rgba(120,0,20,.75)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke(slitherLinhaParalela(c, (i) => r * 0.35 * Math.sin(i * 0.45 + (t ? t / 1100 : 0))));
+        ctx.strokeStyle = 'rgba(120,0,20,.5)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke(slitherLinhaParalela(c, (i) => r * 0.35 * Math.sin(i * 0.45 + Math.PI + (t ? t / 1100 : 0))));
+        /* profundidade: bordas mais escuras nas laterais do corpo */
+        ctx.strokeStyle = 'rgba(90,0,15,.5)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke(slitherLinhaParalela(c, () => r * 0.75));
+        ctx.stroke(slitherLinhaParalela(c, () => -r * 0.75));
+    } else if (id === 'dourada') {
+        /* ouro metálico: faixa especular que desliza pelo corpo
+           (parada com EFEITOS desligado) + bordas douradas escuras.
+           Período 116 px (~o comprimento da cobra ao nascer): há
+           sempre uma faixa visível — com período 286 a faixa passava
+           ~60% do tempo fora do corpo e o brilho sumia. */
+        ctx.strokeStyle = 'rgba(255,245,200,.55)';
+        ctx.lineWidth = Math.max(2, r * 1.1);
+        ctx.setLineDash([26, 90]);
+        ctx.lineDashOffset = t ? -((t / 12) % 116) : 0;
+        ctx.lineCap = 'butt';
+        ctx.stroke(slitherPathAtual);
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(120,70,20,.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke(slitherLinhaParalela(c, () => r * 0.72));
+        ctx.stroke(slitherLinhaParalela(c, () => -r * 0.72));
+        ctx.strokeStyle = 'rgba(255,255,255,.3)';
+        ctx.lineWidth = 2;
+        ctx.stroke(slitherPathAtual);
+    }
+}
 function slitherDesenharCobra(c) {
     const [hx, hy] = slitherParaTela(c.x, c.y);
     const margem = c.comprimento + 60;
@@ -11522,11 +13347,16 @@ function slitherDesenharCobra(c) {
         const [px, py] = slitherParaTela(c.pontos[i].x, c.pontos[i].y);
         path.lineTo(px, py);
     }
+    slitherPathAtual = path; /* REMODEL GRUPO 5: os detalhes por skin usam este path */
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(0,0,0,.45)';
     ctx.lineWidth = c.raio * 2 + 3;
     ctx.stroke(path);
+    /* REMODEL GRUPO 5: brilho largo por baixo do corpo (só limao, rosa,
+       fogo e dourada; as outras não mudam nada aqui). */
+    const tSkinArena = slitherTempoSkin();
+    if (c.skinId) slitherDetalheArenaBase(c);
     /* v3 — gradiente ao longo do corpo: cabeça viva, rabo mais escuro
        (1 gradiente por cobra por quadro; os tons são pré-calculados
        na criação da cobra — antes o corpo era uma cor só). */
@@ -11545,14 +13375,30 @@ function slitherDesenharCobra(c) {
     ctx.lineWidth = Math.max(2, c.raio * 0.7);
     ctx.stroke(path);
     /* v4 — listras: uma passada tracejada com a segunda cor por cima
-       do corpo (1 stroke por cobra, só nas skins de listras). */
-    if (c.padrao === 'listras' && c.cor2) {
+       do corpo (1 stroke por cobra, só nas skins de listras).
+       REMODEL GRUPO 5: sem skinId, o comportamento antigo. Com skinId
+       (abelha/menta), as bandas usam butt caps — com cap redondo o vão
+       do tracejado some sob a largura do traço e a cobra fica quase
+       toda escura (era o visual do ANTES da abelha) — e o resto da
+       textura vive em slitherDetalheArenaTopo. */
+    if (c.padrao === 'listras' && c.cor2 && !c.skinId) {
         ctx.setLineDash([16, 16]);
         ctx.strokeStyle = c.cor2;
         ctx.lineWidth = c.raio * 2;
         ctx.stroke(path);
         ctx.setLineDash([]);
+    } else if (c.skinId === 'abelha' || c.skinId === 'menta') {
+        ctx.setLineDash(c.skinId === 'abelha' ? [13, 13] : [10, 14]);
+        ctx.strokeStyle = c.cor2;
+        ctx.lineWidth = c.raio * 2;
+        const capListras = ctx.lineCap;
+        ctx.lineCap = 'butt';
+        ctx.stroke(path);
+        ctx.lineCap = capListras;
+        ctx.setLineDash([]);
     }
+    /* REMODEL GRUPO 5: detalhes por skin por cima do corpo. */
+    if (c.skinId) slitherDetalheArenaTopo(c, tSkinArena);
     /* v3 — rastro de turbo mais bonito: pontos maiores e mais visíveis atrás do rabo. */
     if (c.turbo) {
         const n = Math.min(8, c.pontos.length - 1);
@@ -11573,7 +13419,10 @@ function slitherDesenharCobra(c) {
     const halo = ctx.createRadialGradient(hx, hy, c.raio * 0.4, hx, hy, c.raio * 2.4);
     halo.addColorStop(0, c.cor);
     halo.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = c.padrao === 'neon' ? 0.5 : 0.28;
+    /* REMODEL GRUPO 5: halo por skin — neon de verdade e fogo/dourada
+       mais quentes; o resto mantém o comportamento antigo. */
+    const slitherHaloPorSkin = { fogo: 0.45, limao: 0.6, rosa: 0.6, dourada: 0.38, oceano: 0.32 };
+    ctx.globalAlpha = slitherHaloPorSkin[c.skinId] || (c.padrao === 'neon' ? 0.5 : 0.28);
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(hx, hy, c.raio * 2.4, 0, Math.PI * 2);
@@ -11885,7 +13734,24 @@ function slitherDadosLocais() {
 }
 
 /* --- skins: grade + seleção --- */
+/* REMODEL GRUPO 5: a miniatura acompanha o novo visual de cada skin
+   (núcleo claro no neon, chama no fogo, metal multi-parada na dourada,
+   bandas mais legíveis na abelha/menta); o fallback genérico continua
+   para qualquer skin sem ramo próprio. */
 function slitherMiniSkin(skin) {
+    const MINIS = {
+        verde: 'linear-gradient(90deg, #a9f5c8, #4ade80 40%, #1f7a4d)',
+        fogo: 'linear-gradient(90deg, #ffd166, #ff6b35 45%, #c9184a)',
+        oceano: 'linear-gradient(90deg, #a5ecff, #4cc9f0 45%, #3a0ca3)',
+        uva: 'linear-gradient(90deg, #e0aaff, #c77dff 45%, #5a189a)',
+        limao: 'linear-gradient(90deg, #f4ffd6, #ccff00 45%, #588157)',
+        rosa: 'linear-gradient(90deg, #ffd6f5, #ff5ce1 45%, #9d4edd)',
+        abelha: 'repeating-linear-gradient(90deg, #ffd60a 0 8px, #22223b 8px 16px)',
+        menta: 'repeating-linear-gradient(90deg, #80ed99 0 8px, #2ec4b6 8px 16px)',
+        sangue: 'linear-gradient(90deg, #ff8fa3, #ff5e7a 45%, #a4133c)',
+        dourada: 'linear-gradient(90deg, #fff3c4, #ffd166 35%, #f4a261 60%, #9c6644)'
+    };
+    if (MINIS[skin.id]) return MINIS[skin.id];
     if (skin.padrao === 'listras' && skin.cor2) return `repeating-linear-gradient(90deg, ${skin.cor} 0 7px, ${skin.cor2} 7px 14px)`;
     return `linear-gradient(90deg, ${skin.cor}, ${skin.tomEscuro})`;
 }

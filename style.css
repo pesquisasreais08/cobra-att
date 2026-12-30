@@ -546,57 +546,57 @@ body.plataforma-mobile #alternarPrevia{ display: none; }
 }
 
 /* skins */
-.previa-Solida{ background: #00c060; }
-.previa-Listrada{ background: repeating-linear-gradient(45deg, #00c060, #00c060 6px, #007a3c 6px, #007a3c 12px); }
-.previa-Retro{ background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.25), transparent 60%), #00c060; border: 3px solid #000; }
-.previa-Gradiente{ background: linear-gradient(135deg, #00c060, #002010); }
-.previa-Gelo{ background: linear-gradient(135deg, #b6e6ff, #5aa0d8 55%, #28719e); box-shadow: inset 0 0 0 1px rgba(235, 252, 255, .8), 0 0 10px 2px rgba(159, 220, 255, .5); }
-.previa-Neon{ background: #00e0e0; box-shadow: 0 0 12px 3px #00e0e0; }
-.previa-Espinhada{ background: linear-gradient(180deg, #5c2b28, #3a1f1f 60%, #2a1414); box-shadow: inset 0 0 0 1px rgba(216, 203, 176, .3); }
-.previa-Camuflada{ background: #3d4d2c; background-image: radial-gradient(ellipse 8px 6px at 22% 28%, #26311a, transparent 70%), radial-gradient(ellipse 8px 6px at 68% 24%, #5a6b3a, transparent 70%), radial-gradient(ellipse 8px 6px at 30% 68%, #5a6b3a, transparent 70%), radial-gradient(ellipse 8px 6px at 72% 66%, #26311a, transparent 70%); }
-.previa-Fantasma{ background: rgba(200, 200, 255, .4); border-color: rgba(200, 200, 255, .9); }
-.previa-ArcoIris{ background: linear-gradient(90deg, #ff3b3b, #ff9f3b, #f6ff3b, #3bff57, #3bb0ff, #8a3bff); }
-.previa-Metalica{ background: linear-gradient(135deg, #ffffff, #8a8a94, #ffffff); }
-.previa-Fogo{ background: linear-gradient(0deg, #7a1400, #e8480a 55%, #ffb020); }
+.previa-Solida{ background: linear-gradient(180deg, #17c96b, #00a854 55%, #00683a); box-shadow: inset 0 0 0 1px rgba(0, 60, 30, .5); }
+.previa-Listrada{ background: repeating-linear-gradient(115deg, #067a38 0 9px, #c8ff5e 9px 12px, #067a38 12px 21px); }
+.previa-Retro{ background: #04140a; background-image: repeating-linear-gradient(0deg, transparent 0 6px, rgba(87,255,126,.28) 6px 7px), radial-gradient(circle at 30% 25%, rgba(87,255,126,.35), transparent 60%); border: 3px solid #0e3a1a; box-shadow: 0 0 10px 2px rgba(87,255,126,.35); }
+.previa-Gradiente{ background: linear-gradient(90deg, #00b3a0, #00c860 50%, #b8ff4d); }
+.previa-Gelo{ background: linear-gradient(135deg, #dff6ff, #8fcdf5 45%, #3f8fc9); box-shadow: inset 0 0 0 1px rgba(235, 252, 255, .9), 0 0 10px 2px rgba(159, 220, 255, .5); }
+.previa-Neon{ background: linear-gradient(180deg, #d8fbff, #00e5ff 45%, #0090b8); box-shadow: 0 0 14px 4px rgba(0, 229, 255, .65); }
+.previa-Espinhada{ background: linear-gradient(180deg, #6b322c, #452424 55%, #2a1414); box-shadow: inset 0 0 0 1px rgba(216, 203, 176, .45); }
+.previa-Camuflada{ background: linear-gradient(180deg, #4a5c31, #2c3a1e); background-image: radial-gradient(ellipse 22px 14px at 38% 42%, #26311a, transparent 70%), radial-gradient(ellipse 18px 12px at 72% 62%, #5a6b3a, transparent 70%), radial-gradient(ellipse 12px 8px at 68% 22%, #6d7a44, transparent 70%); }
+.previa-Fantasma{ background: radial-gradient(ellipse 70% 55% at 50% 42%, rgba(235, 238, 255, .95), rgba(201, 205, 245, .55) 65%, rgba(201, 205, 245, .15)); border-color: rgba(230, 233, 255, .9); }
+.previa-ArcoIris{ background: linear-gradient(90deg, #ff3b3b, #ff9f3b, #f6ff3b, #3bff57, #3bb0ff, #b03bff); }
+.previa-Metalica{ background: repeating-linear-gradient(0deg, #dcdce0 0 2px, #b9b9c0 2px 4px, #9a9aa2 4px 5px); box-shadow: inset 0 0 0 1px rgba(30, 30, 35, .5); }
+.previa-Fogo{ background: linear-gradient(0deg, #5c0e00, #c22e05 50%, #ff7a12); }
 .previa-Dourada{ background: linear-gradient(135deg, #8a6410, #ffd75a 35%, #fff3c4 50%, #e8b23a 65%, #6e4e0a); box-shadow: 0 0 10px 2px rgba(255, 207, 64, .55); }
-.previa-Toxica{ background: linear-gradient(180deg, #96ff32, #5ec414 50%, #2e6e08); box-shadow: 0 0 14px 3px #7cff2b; }
-.previa-Estelar{ background: radial-gradient(circle at 30% 30%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, #fff 0 2px, transparent 3px), radial-gradient(circle at 50% 80%, #fff 0 2px, transparent 3px), linear-gradient(160deg, #1c1848, #0c0a24); }
+.previa-Toxica{ background: linear-gradient(180deg, #a8ff3d, #5ec414 50%, #2e6e08); box-shadow: 0 0 14px 3px rgba(124, 255, 43, .8); }
+.previa-Estelar{ background: radial-gradient(circle at 65% 35%, rgba(123, 92, 255, .45), transparent 55%), radial-gradient(circle at 30% 30%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, #fff 0 2px, transparent 3px), radial-gradient(circle at 50% 80%, #fff 0 2px, transparent 3px), linear-gradient(160deg, #1c1748, #060514); }
 .previa-Cristal{ background: linear-gradient(135deg, #c4aaff, #f2ecff 50%, #8264dc); box-shadow: 0 0 12px 2px rgba(201, 178, 255, .6); }
-.previa-Sombria{ background: radial-gradient(circle at 50% 45%, #463278, #191430 60%, #07050c); box-shadow: 0 0 10px 2px rgba(140, 110, 220, .35); }
+.previa-Sombria{ background: radial-gradient(circle at 50% 45%, #7a5cc8, #3a2a63 55%, #0d0918); box-shadow: 0 0 12px 3px rgba(150, 110, 230, .5); }
 .previa-Aurora{ background: linear-gradient(175deg, transparent 20%, rgba(40, 240, 140, .75) 45%, rgba(90, 200, 255, .65) 65%, rgba(190, 120, 255, .6) 85%, transparent), #050816; box-shadow: 0 0 12px 2px rgba(60, 230, 160, .4); }
-.previa-Vulcanica{ background: linear-gradient(160deg, #2a1210, #140808 55%, rgba(255, 90, 0, .55)); box-shadow: 0 0 12px 3px rgba(255, 90, 0, .5); }
-.previa-Eletrica{ background: linear-gradient(180deg, #0c2a52, #4a7fd0 50%, #081c3a); box-shadow: 0 0 12px 3px #7ad0ff; }
-.previa-Prateada{ background: linear-gradient(135deg, #b8b8c0, #f4f4f8, #8c8c94); }
-.previa-Sanguinea{ background: radial-gradient(circle at 50% 45%, #dc1e3c, #7a0413 55%, #3c0208); box-shadow: 0 0 12px 3px rgba(192, 0, 24, .6); }
+.previa-Vulcanica{ background: linear-gradient(160deg, #3a1a12, #241009 55%, #120705); background-image: radial-gradient(circle at 72% 28%, rgba(255, 120, 20, .55), transparent 42%), radial-gradient(circle at 30% 70%, rgba(255, 220, 120, .35), transparent 30%); box-shadow: 0 0 12px 3px rgba(255, 90, 0, .55); }
+.previa-Eletrica{ background: linear-gradient(180deg, #123a6b, #1d5a9e 50%, #0a2244); background-image: linear-gradient(115deg, transparent 40%, rgba(240, 250, 255, .95) 46%, rgba(140, 200, 255, .7) 50%, transparent 56%), radial-gradient(ellipse 60% 22% at 50% 12%, rgba(8, 22, 46, .8), transparent 70%); box-shadow: 0 0 12px 3px rgba(122, 208, 255, .8); }
+.previa-Prateada{ background: linear-gradient(135deg, #f8f8fc, #ffffff 32%, #c9c9d2 50%, #ffffff 68%, #9a9aa4); }
+.previa-Sanguinea{ background: radial-gradient(circle at 50% 45%, #e02030, #7a0413 55%, #3c0208); background-image: linear-gradient(115deg, rgba(255, 255, 255, .35) 0 10%, transparent 32%); box-shadow: 0 0 12px 3px rgba(192, 0, 24, .6); }
 .previa-Realeza{ background: radial-gradient(circle at 30% 28%, #8a3ff0, #3a0a5c 62%, #1c0530); box-shadow: inset 0 0 0 1px rgba(255, 214, 90, .55), 0 0 8px rgba(255, 214, 90, .25); }
-.previa-Marinha{ background: linear-gradient(135deg, #00285a, #0082b4); }
-.previa-Celestial{ background: radial-gradient(circle at 50% 50%, #ffdf8a 0 8%, transparent 30%), linear-gradient(180deg, #1a1f4e, #283a7a 55%, #0c1030); }
+.previa-Marinha{ background: linear-gradient(180deg, #2fb3e0, #0a6ea8 55%, #043a63); background-image: radial-gradient(ellipse 34px 7px at 50% 40%, rgba(255, 255, 255, .75), transparent 70%), radial-gradient(ellipse 22px 5px at 68% 68%, rgba(255, 255, 255, .4), transparent 70%); }
+.previa-Celestial{ background: radial-gradient(circle at 50% 50%, #ffdf8a 0 14%, transparent 34%), radial-gradient(circle at 74% 24%, #dfe6ff 0 6%, transparent 9%), linear-gradient(180deg, #232a63, #1a2350 55%, #070a24); }
 .previa-Fenix{ background: radial-gradient(circle at 50% 50%, #fff6d0, #ffb020 40%, #ff5500 75%, #a01400); box-shadow: 0 0 14px 3px #ff6a00; }
 .previa-Dragao{ background: radial-gradient(circle at 50% 64%, rgba(255, 150, 40, .8) 0 6%, transparent 14%), linear-gradient(135deg, #062413, #2c8046 45%, #051c0e); box-shadow: 0 0 0 2px rgba(255, 215, 90, .5) inset; }
 .previa-DragaoLendario{ background: radial-gradient(circle at 50% 62%, rgba(255, 190, 60, .9) 0 8%, transparent 24%), linear-gradient(135deg, #4a0608, #7d0c12 55%, #2a0305); box-shadow: 0 0 12px 3px rgba(255, 180, 40, .5), inset 0 0 0 1px rgba(255, 200, 90, .55); }
-.previa-Cavaleiro{ background: linear-gradient(135deg, #61656e, #c9cfda 50%, #43464e); box-shadow: 0 0 0 2px rgba(190, 20, 40, .5) inset; }
+.previa-Cavaleiro{ background: linear-gradient(135deg, #6a6e78, #c9cfda 50%, #3f424b); background-image: radial-gradient(circle at 20% 20%, #14161c 0 3px, transparent 4px), radial-gradient(circle at 80% 20%, #14161c 0 3px, transparent 4px), radial-gradient(circle at 20% 80%, #14161c 0 3px, transparent 4px), radial-gradient(circle at 80% 80%, #14161c 0 3px, transparent 4px); box-shadow: 0 0 0 2px rgba(190, 20, 40, .5) inset; }
 .previa-CircuitoNeon{ background: #050b12; box-shadow: 0 0 12px 3px #00eaff, inset 0 0 0 1px rgba(0, 234, 255, .5); }
-.previa-Samurai{ background: linear-gradient(135deg, #5c0a12, #a8162a 50%, #3c060c); box-shadow: 0 0 0 2px rgba(255, 200, 80, .4) inset; }
-.previa-Runico{ background: radial-gradient(circle at 50% 50%, rgba(200, 120, 255, .5) 0 18%, transparent 40%), #26262e; box-shadow: 0 0 12px 3px #c878ff; }
-.previa-Titanio{ background: linear-gradient(135deg, #3a4048, #8a95a3, #20242a); box-shadow: 0 0 0 1px rgba(160, 190, 210, .6) inset; }
+.previa-Samurai{ background: linear-gradient(135deg, #6b0d16, #b81c30 50%, #42070d); background-image: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, .28) 38%, transparent 48%), radial-gradient(ellipse 40px 6px at 50% 55%, rgba(255, 200, 80, .7), transparent 70%); box-shadow: 0 0 0 2px rgba(255, 200, 80, .4) inset; }
+.previa-Runico{ background: linear-gradient(180deg, #35353f, #26262e 55%, #17171d); background-image: radial-gradient(circle at 50% 50%, transparent 0 28%, rgba(200, 120, 255, .65) 30% 33%, transparent 36%), radial-gradient(circle at 50% 50%, rgba(200, 120, 255, .5) 0 16%, transparent 34%); box-shadow: 0 0 12px 3px rgba(200, 120, 255, .6); }
+.previa-Titanio{ background: linear-gradient(180deg, #6b7683, #4a545f 55%, #333c46); box-shadow: 0 0 0 1px rgba(140, 170, 195, .4) inset; }
 .previa-Plasma{ background: radial-gradient(circle at 50% 50%, #f8e8ff, #c060ff 35%, #7020c0 70%, #1e0046 95%); box-shadow: 0 0 14px 3px #b040ff; }
-.previa-Obsidiana{ background: linear-gradient(135deg, #16121f, #060509 45%, #0d0a14 55%, #1d1830); box-shadow: 0 0 12px 3px rgba(150, 110, 255, .4), inset 0 0 0 1px rgba(120, 200, 170, .25); }
-.previa-Quimera{ background: linear-gradient(90deg, #ff5050, #50ff90, #5090ff, #ffe050); }
-.previa-Vazio{ background: #000; box-shadow: 0 0 0 3px rgba(120, 60, 200, .6) inset, 0 0 14px 2px rgba(120, 60, 200, .5); }
-.previa-Lendario{ background: linear-gradient(90deg, #ff3b3b, #ffb020, #f6ff3b, #3bff57, #3bb0ff, #b040ff); box-shadow: 0 0 16px 4px rgba(255, 215, 90, .6); }
-.previa-Aco{ background: linear-gradient(135deg, #4a4f57, #c4cad2, #2c3036); box-shadow: 0 0 0 1px rgba(200, 215, 230, .55) inset; }
-.previa-Nebulosa{ background: radial-gradient(circle at 32% 30%, #e6c2ff, #9a5ae0 38%, #401c8c 68%, #0d0620); box-shadow: 0 0 10px 2px rgba(154, 90, 224, .55); }
-.previa-Cromada{ background: linear-gradient(135deg, #dfe4ea, #6b7280, #ffffff, #4b5563); box-shadow: 0 0 10px 2px rgba(255, 255, 255, .5) inset; }
+.previa-Obsidiana{ background: linear-gradient(135deg, #1e1830, #050409 45%, #0c0916 55%, #2a2145); background-image: radial-gradient(circle at 24% 18%, rgba(230, 240, 255, .55), transparent 32%), radial-gradient(circle at 78% 82%, rgba(150, 110, 255, .5), transparent 34%); box-shadow: 0 0 12px 3px rgba(150, 110, 255, .4), inset 0 0 0 1px rgba(120, 200, 170, .25); }
+.previa-Quimera{ background: linear-gradient(90deg, #ff5050, #ff9a5e 18%, #50ff90 38%, #50c8ff 58%, #5090ff 74%, #c8a0ff 88%, #ffe050); }
+.previa-Vazio{ background: radial-gradient(circle at 50% 50%, #fff 0 3%, transparent 4%), radial-gradient(circle at 50% 50%, #2a1250 0 20%, #12082a 45%, #000 75%); box-shadow: 0 0 0 3px rgba(150, 90, 255, .7) inset, 0 0 14px 2px rgba(120, 60, 200, .5); }
+.previa-Lendario{ background: radial-gradient(circle at 50% 50%, #ffe9a0 0 8%, transparent 20%), radial-gradient(circle at 22% 22%, rgba(255, 215, 90, .5), transparent 30%), linear-gradient(180deg, #3a2070, #1c0d40 55%, #0e0620); box-shadow: 0 0 0 2px rgba(255, 215, 90, .7) inset, 0 0 16px 4px rgba(255, 215, 90, .6); }
+.previa-Aco{ background: linear-gradient(135deg, #5b6a7d, #b9c8d8 45%, #8a9aaf 55%, #39424e); box-shadow: 0 0 0 1px rgba(220, 235, 250, .6) inset; }
+.previa-Nebulosa{ background: radial-gradient(ellipse 40% 30% at 68% 62%, rgba(77, 216, 200, .55), transparent 70%), radial-gradient(ellipse 34% 26% at 30% 68%, rgba(255, 122, 217, .5), transparent 70%), radial-gradient(circle at 32% 30%, #e6c2ff, #9a5ae0 38%, #401c8c 68%, #0d0620); box-shadow: 0 0 10px 2px rgba(154, 90, 224, .55); }
+.previa-Cromada{ background: linear-gradient(180deg, #0e1013, #ffffff 35%, #6b7280 55%, #0e1013); box-shadow: 0 0 10px 2px rgba(255, 255, 255, .5) inset; }
 .previa-Vitral{ background: conic-gradient(from 45deg, #d84fff, #4f8fff, #4fff9f, #fff04f, #d84fff); border: 2px solid #0f0c18; box-shadow: 0 0 10px 2px rgba(120, 90, 255, .45); }
-.previa-BuracoNegro{ background: radial-gradient(circle at 50% 50%, #000 0 16%, #ffe6aa 18% 22%, rgba(170, 60, 255, .45) 48%, #000 78%); box-shadow: 0 0 12px 3px rgba(255, 170, 60, .5); }
-.previa-Holografica{ background: linear-gradient(135deg, #ff9fd6, #9fffde, #9fd6ff, #ffe9a0); box-shadow: 0 0 12px 2px rgba(255, 180, 240, .5); }
-.previa-Brasil{ background: linear-gradient(135deg, #009c3b 28%, #ffdf00 50%, #009c3b 72%); }
-.previa-Tribal{ background: repeating-linear-gradient(0deg, #120b08, #120b08 3px, #ff5a1f 3px, #ff5a1f 4px, #120b08 4px, #120b08 7px, #ffb347 7px, #ffb347 8px); }
+.previa-BuracoNegro{ background: radial-gradient(ellipse 72% 20% at 50% 50%, #ffe6aa 0 14%, #ff7a1f 32%, transparent 58%), radial-gradient(circle at 50% 50%, #000 0 16%, #ffe6aa 18% 22%, rgba(170, 60, 255, .45) 48%, #050208 78%); box-shadow: 0 0 12px 3px rgba(255, 170, 60, .5); }
+.previa-Holografica{ background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(40, 60, 120, .16) 5px 6px), linear-gradient(115deg, transparent 30%, rgba(255, 92, 225, .55) 42%, rgba(92, 225, 255, .55) 54%, transparent 66%), linear-gradient(135deg, #ff9fd6, #9fffde, #9fd6ff, #ffe9a0); box-shadow: 0 0 12px 2px rgba(255, 180, 240, .5); }
+.previa-Brasil{ background: radial-gradient(circle at 50% 50%, #002776 0 10%, transparent 11%), linear-gradient(115deg, transparent 40%, #ffdf00 40% 60%, transparent 60%), linear-gradient(180deg, #00b84a, #009c3b 55%, #007a2e); }
+.previa-Tribal{ background: radial-gradient(circle at 50% 50%, #ff7a1f 0 6%, transparent 13%), repeating-linear-gradient(115deg, transparent 0 8px, rgba(255, 122, 31, .85) 8px 10px, transparent 10px 18px), linear-gradient(180deg, #1c0f08, #120b08 55%, #0a0503); }
 .previa-Cometa{ background: radial-gradient(circle at 35% 35%, #ffffff, #9fd8ff 45%, rgba(40, 120, 220, .25)); box-shadow: 0 0 12px 3px rgba(142, 203, 255, .7); }
-.previa-Pixel{ background: conic-gradient(#00c060 25%, #007a3c 0 50%, #00c060 0 75%, #007a3c 0); background-size: 12px 12px; border: 2px solid #000; }
-.previa-Coracao{ background: #ff5c8a; }
+.previa-Pixel{ background: conic-gradient(#a4f06a 25%, #2fae5f 0 50%, #a4f06a 0 75%, #2fae5f 0); background-size: 14px 14px; border: 2px solid #000; }
+.previa-Coracao{ background: radial-gradient(circle at 35% 30%, #ffb3c8, transparent 45%), linear-gradient(180deg, #ff8fb0, #ff5c8a 55%, #d6336c); box-shadow: 0 0 12px 3px rgba(255, 92, 138, .5); }
 .previa-Abobora{ background: radial-gradient(circle at 50% 45%, transparent 0 26%, rgba(160, 64, 255, .35) 40%, transparent 60%), linear-gradient(180deg, #ff7518, #b34a00); box-shadow: 0 0 12px 3px rgba(160, 64, 255, .5); }
-.previa-Natalina{ background: radial-gradient(circle at 50% 42%, #ffe89a 0 10%, transparent 24%), radial-gradient(circle at 28% 62%, #ff3b3b 0 3px, transparent 4px), radial-gradient(circle at 68% 72%, #4da6ff 0 3px, transparent 4px), linear-gradient(180deg, #0c6e34, #084421); box-shadow: 0 0 12px 3px rgba(255, 215, 90, .45); }
+.previa-Natalina{ background: radial-gradient(circle at 50% 42%, #ffe89a 0 10%, transparent 24%), radial-gradient(circle at 24% 60%, #ff3b3b 0 5px, transparent 7px), radial-gradient(circle at 52% 72%, #ffe14d 0 5px, transparent 7px), radial-gradient(circle at 76% 58%, #4da6ff 0 5px, transparent 7px), radial-gradient(circle at 50% 50%, transparent 0 46%, rgba(47, 174, 95, .9) 47% 50%, transparent 51%), linear-gradient(180deg, #0e7a3c, #073d1e); box-shadow: 0 0 12px 3px rgba(255, 215, 90, .45); }
 
 /* =========================================================
    RANKING
