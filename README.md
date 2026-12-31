@@ -1,10 +1,12 @@
 <div align="center">
 
-<img width="100%" src="assets/banner.svg" alt="NEXUS — Beyond the Grid"/>
+<img width="100%" src="assets/banner.svg" alt="NEXUS — Beyond the Grid — banner animado"/>
 
-# A cobrinha que você conhece. O universo que você não esperava.
+# Python Snake
 
-**NEXUS — Beyond the Grid** é o clássico jogo da cobrinha levado a sério: 15 modos, uma história com 30 fases, 61 skins e ranking global. Tudo no navegador, sem instalar nada.
+**O jogo original do projeto NEXUS — Beyond the Grid**
+
+A cobrinha que você conhece. O universo que você não esperava.
 
 <a href="https://pesquisasreais08.github.io/cobra-att/">
   <img src="https://img.shields.io/badge/▶_JOGAR_AGORA-00C853?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Jogar agora"/>
@@ -22,7 +24,9 @@
 <img src="https://img.shields.io/badge/PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="PWA"/>
 <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase"/>
 
-**15 modos · 30 fases · 61 skins · 30 temas · 46 conquistas · 6 missões**
+<br/><br/>
+
+<img width="100%" src="assets/stats.svg" alt="15 modos · 30 fases · 61 skins · 30 temas · 46 conquistas · 6 missões"/>
 
 </div>
 
@@ -81,7 +85,7 @@ Trinta fases em duas jornadas, cada uma com tema, objetivo e mapa próprios. A h
 
 ## Arena Snake
 
-A Arena é o modo arena do NEXUS: movimento contínuo, como um slither. Siga o mouse no PC ou o dedo no celular, coma as bolinhas e desvie dos corpos.
+A Arena é o modo arena do projeto NEXUS: movimento contínuo, como um slither. Siga o mouse no PC ou o dedo no celular, coma as bolinhas e desvie dos corpos.
 
 8 bots com personalidades — agressivo, cauteloso, caçador — que perseguem, cercam e disputam a massa das mortes. Cada bot renasce 3 segundos depois de morrer. Pontos por comer, por sobreviver (+1 a cada 5 s) e por sequência de abates (+25, +35, +50, +75). Você nasce com 3 segundos de proteção e o ranking da partida fica ao vivo na tela.
 
@@ -178,7 +182,7 @@ Se o projeto te divertiu, deixe uma estrela. Ela ajuda a próxima evolução a c
 
 <br/>
 
-Feito por [**Diego Alves**](https://github.com/pesquisasreais08) · NEXUS — Beyond the Grid
+Feito por [**Diego Alves**](https://github.com/pesquisasreais08) · Python Snake — projeto NEXUS
 
 <br/><br/>
 
